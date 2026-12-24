@@ -109,7 +109,7 @@ ok((await page.textContent('#modalCard h3')).includes('Tạo phiếu xuất từ
 ok(await page.locator('#xuatItemsContainer .itemRow').count() === 2 && await page.inputValue('#fDoiTac') === 'KH1', 'form phiếu xuất điền sẵn khách + 2 dòng hàng');
 ok((await page.textContent('#modalCard .hopGhiChu')).includes('Kho chưa đủ'), 'cảnh báo kho chưa đủ trước khi lưu', await page.textContent('#modalCard .hopGhiChu'));
 await page.click('#modalCard .modalActions button:has-text("Lưu phiếu")'); await cho(900);
-ok((await page.textContent('#toast')).includes('KHONG_DU_TON_KHO'), 'máy chủ chặn bán quá tồn', await page.textContent('#toast'));
+ok((await page.textContent('#toast')).includes('chỉ còn'), 'máy chủ chặn bán quá tồn', await page.textContent('#toast'));
 await page.click('#modalCard .modalActions button:has-text("Huỷ")'); await cho(300);
 
 // --- Nhập tồn đầu kỳ từ form sửa hàng hoá (đúng chỗ anh hỏi) ---

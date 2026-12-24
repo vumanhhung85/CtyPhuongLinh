@@ -737,3 +737,60 @@ body.matDoGon .chanBang{padding:6px 12px;}
 @media (max-width:700px){
   table.cotDauDinh thead th:nth-child(-n+2),table.cotDauDinh tbody td:nth-child(-n+2){position:static;box-shadow:none;}
 }
+
+/* ---------- Báo cáo chốt sổ ---------- */
+.nutKy{display:flex;gap:6px;align-self:flex-end;}
+.toolbar .field.oChonDT{position:relative;flex:1 1 280px;max-width:420px;}
+.oChonDT .hhComboList{text-align:left;}
+table.bangBC td.dienGiai{min-width:220px;white-space:normal;}
+table.bangBC tfoot td{font-weight:700;background:var(--surface-2);border-top:1px solid var(--line-strong);padding:11px 12px;}
+table.bangBC th.soCot,table.bangBC td.soCot{white-space:nowrap;font-variant-numeric:tabular-nums;}
+table.bangNXT thead th:first-child,table.bangNXT tbody td:first-child,table.bangNXT tfoot td:first-child{position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:8px 0 8px -8px rgba(0,0,0,.22);}
+table.bangNXT thead th:first-child,table.bangNXT tfoot td:first-child{background:var(--surface-2);}
+@media (max-width:600px){
+  .nutKy{flex:1 1 100%;}
+  .toolbar .field.oChonDT{max-width:none;flex-basis:100%;}
+  table.bangBC td.dienGiai{min-width:180px;}
+  table.bangNXT td.dienGiai{min-width:140px;}
+}
+
+/* ---------- Trả hàng ---------- */
+.oKhoaSo{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;color:var(--ink-soft);vertical-align:middle;}
+.oKhoaSo svg{width:16px;height:16px;}
+.oTimRong{width:100%;padding:11px 14px;border:1px solid var(--line-strong);border-radius:4px;font-size:15px;background:var(--surface);color:var(--ink);box-sizing:border-box;}
+.oTimRong:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);}
+.dsChon{margin-top:10px;max-height:min(52vh,460px);overflow-y:auto;border:1px solid var(--line);border-radius:var(--radius);}
+.dsMuc{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;padding:11px 14px;min-height:48px;border:none;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14.5px;text-align:left;cursor:pointer;}
+.dsMuc:last-child{border-bottom:none;}
+.dsMuc:hover,.dsMuc:focus-visible{background:var(--primary-soft);outline:none;}
+.dsMuc small{grid-column:1/-1;color:var(--ink-soft);font-size:12.5px;}
+.khungDongTra{max-height:44vh;overflow-y:auto;}
+.itemsTable.bangTra th:nth-child(1),.itemsTable.bangTra td:nth-child(1){width:36%;}
+.itemsTable.bangTra th:not(:first-child),.itemsTable.bangTra td:not(:first-child){width:16%;}
+.itemsTable.bangTra .oSLTra{width:100%;max-width:110px;min-height:38px;padding:7px 9px;border:1px solid var(--line-strong);border-radius:4px;font-size:15px;text-align:right;background:var(--surface);color:var(--ink);box-sizing:border-box;}
+.itemsTable.bangTra .oSLTra:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);}
+.hangTongTra{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin:10px 0 16px;}
+#tongTra{text-align:right;margin-left:auto;}
+.tongTraSo{font-size:15px;}
+@media (max-width:560px){
+  .itemsTable.bangTra td:nth-child(n){width:auto !important;}
+  .itemsTable.bangTra td{align-items:center;}
+}
+#nccHoanWrap .panel,#hoanKhachWrap .panel{margin-bottom:14px;}
+
+/* ---------- Khoá sổ ---------- */
+.ksThe{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 20px;margin-bottom:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);}
+.ksThe>div:nth-child(2){flex:1 1 280px;}
+.ksThe b{font-size:17px;}
+.ksThe p{margin:4px 0 0;}
+.ksIcon{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;background:var(--surface-2);color:var(--ink-soft);flex:0 0 auto;}
+.ksIcon svg{width:22px;height:22px;}
+.ksThe.dangKhoa .ksIcon{background:var(--primary-soft);color:var(--good);}
+.ksNut{display:flex;gap:8px;flex-wrap:wrap;}
+#ksKetQua h3{margin:18px 0 8px;font-size:15.5px;}
+.ksMuc{border:1px solid var(--line);border-radius:var(--radius);padding:0 14px;margin-bottom:8px;}
+.ksMuc summary{padding:12px 0;cursor:pointer;min-height:24px;}
+.ksMuc summary small{display:block;margin:4px 0 0 18px;font-size:13px;}
+.ksMuc ul{margin:0 0 10px;padding-left:22px;max-height:220px;overflow-y:auto;font-size:14px;line-height:1.7;}
+.ksMuc .btn{margin-bottom:12px;}
+b.xau{color:var(--bad);}

@@ -152,9 +152,9 @@ function switchTab(tab) {
     dashboard: renderDashboard, danhmuc: renderHangHoaTable, nhapkho: renderNhapKhoTable,
     xuatban: renderXuatBanTable, suachua: renderSuaChuaTable, giacong: renderGiaCongTable,
     congno: renderCongNo, doitac: () => { renderKhachHangTable(); renderNhaCungCapTable(); },
-    baogia: renderBaoGiaTable, kiemke: renderKiemKeTable,
+    baogia: renderBaoGiaTable, trahang: renderTraHangTable, kiemke: renderKiemKeTable,
     nguoidung: renderNguoiDungTable, soquy: renderSoQuy,
-    baocao: () => { renderSoSanhThang(); renderCongNoTheoDoiTac(); }
+    baocao: () => { renderSoSanhThang(); renderCongNoTheoDoiTac(); lamMoiBaoCaoChot(); renderKhoaSo(); }
   };
   if (renderers[tab]) renderers[tab]();
 }
@@ -201,6 +201,7 @@ function loadAllData() {
   // 2) Gọi ngầm lấy dữ liệu mới nhất từ server (nguồn đúng/đầy đủ), ghi đè lại khi có kết quả.
   apiCall('getInitData').then(data => {
     STATE.hangHoaList = data.hangHoaList; STATE.khachHangList = data.khachHangList; STATE.nhaCungCapList = data.nhaCungCapList;
+    STATE.ngayKhoaSo = data.ngayKhoaSo || '';
     STATE.nhapKhoList = data.nhapKhoList; STATE.xuatBanList = data.xuatBanList; STATE.suaChuaList = data.suaChuaList; STATE.giaCongList = data.giaCongList;
     luuDanhMucVaoLocalStorage();
     renderDashboard();

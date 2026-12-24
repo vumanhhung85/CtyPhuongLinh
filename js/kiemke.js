@@ -22,7 +22,7 @@ function drawKiemKeTable() {
       <td class="rowActions">
         <button class="iconBtn" title="In biên bản" onclick="inBienBanKiemKe('${p.IDPhieu}')">${ICON_IN}</button>
         <button class="iconBtn" title="Xem" onclick="xemPhieuKiemKe('${p.IDPhieu}')">${ICON_XEM}</button>
-        <button class="iconBtn iconDanger" title="Xoá" onclick="xoaKiemKeUI('${p.IDPhieu}')">${ICON_XOA}</button>
+        ${daKhoaSo(p.Ngay) ? oKhoaSo() : `<button class="iconBtn iconDanger" title="Xoá" onclick="xoaKiemKeUI('${p.IDPhieu}')">${ICON_XOA}</button>`}
       </td></tr>`).join('')}
   </tbody></table>`;
 }

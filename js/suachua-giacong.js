@@ -33,12 +33,12 @@ function drawSuaChuaTable() {
         <td>${conNo > 0 ? `<span class="tag warn">${fmtMoney(conNo)}</span>` : '<span class="tag good">Đã thu đủ</span>'}</td>
         <td>${s.NguoiPhuTrach || ''}</td>
         <td class="rowActions">
-          ${s.TrangThaiHD !== 'DaXuat' ? `<button class="iconBtn" title="Sửa phiếu" onclick="openSuaPhieuSuaChuaForm('${s.IDPhieu}')">${ICON_SUA}</button>` : ''}
+          ${s.TrangThaiHD !== 'DaXuat' && !daKhoaSo(s.Ngay) ? `<button class="iconBtn" title="Sửa phiếu" onclick="openSuaPhieuSuaChuaForm('${s.IDPhieu}')">${ICON_SUA}</button>` : ''}
           <button class="iconBtn" title="In phiếu sửa chữa" onclick="inPhieuSuaChua('${s.IDPhieu}')">${ICON_IN}</button>
           <button class="iconBtn" title="Xem" onclick="viewPhieuSuaChua('${s.IDPhieu}')">${ICON_XEM}</button>
           <button class="iconBtn" title="Cập nhật trạng thái" onclick="openCapNhatTrangThaiSC('${s.IDPhieu}')">${ICON_TRANGTHAI}</button>
           <button class="iconBtn iconPrimary" title="Cập nhật hoá đơn" onclick="openCapNhatHD('suachua','${s.IDPhieu}')">${ICON_HD}</button>
-          <button class="iconBtn iconDanger" title="Xoá" onclick="xoaPhieuGeneric('xoaPhieuSuaChua','${s.IDPhieu}',renderSuaChuaTable)">${ICON_XOA}</button>
+          ${daKhoaSo(s.Ngay) ? oKhoaSo() : `<button class="iconBtn iconDanger" title="Xoá" onclick="xoaPhieuGeneric('xoaPhieuSuaChua','${s.IDPhieu}',renderSuaChuaTable)">${ICON_XOA}</button>`}
         </td>
       </tr>`; }).join('')}
     </tbody></table>`;
@@ -294,12 +294,12 @@ function drawGiaCongTable() {
           <td>${trangThaiGCTag(g.TrangThai)}</td><td>${fmtMoney(g.ChiPhiGiaCong)}</td>
           <td>${conNo > 0 ? `<span class="tag warn">${fmtMoney(conNo)}</span>` : '<span class="tag good">Đã xong</span>'}</td>
           <td class="rowActions">
-            ${g.TrangThaiHD !== 'DaXuat' ? `<button class="iconBtn" title="Sửa phiếu" onclick="openSuaPhieuGiaCongForm('${g.IDPhieu}')">${ICON_SUA}</button>` : ''}
+            ${g.TrangThaiHD !== 'DaXuat' && !daKhoaSo(g.Ngay) ? `<button class="iconBtn" title="Sửa phiếu" onclick="openSuaPhieuGiaCongForm('${g.IDPhieu}')">${ICON_SUA}</button>` : ''}
             <button class="iconBtn" title="In biên bản nghiệm thu" onclick="inBienBanGiaCong('${g.IDPhieu}')">${ICON_IN}</button>
             <button class="iconBtn" title="Xem" onclick="viewPhieuGiaCong('${g.IDPhieu}')">${ICON_XEM}</button>
             <button class="iconBtn" title="Cập nhật trạng thái" onclick="openCapNhatTrangThaiGC('${g.IDPhieu}')">${ICON_TRANGTHAI}</button>
             <button class="iconBtn iconPrimary" title="Cập nhật hoá đơn" onclick="openCapNhatHD('giacong','${g.IDPhieu}')">${ICON_HD}</button>
-            <button class="iconBtn iconDanger" title="Xoá" onclick="xoaPhieuGeneric('xoaPhieuGiaCong','${g.IDPhieu}',renderGiaCongTable)">${ICON_XOA}</button>
+            ${daKhoaSo(g.Ngay) ? oKhoaSo() : `<button class="iconBtn iconDanger" title="Xoá" onclick="xoaPhieuGeneric('xoaPhieuGiaCong','${g.IDPhieu}',renderGiaCongTable)">${ICON_XOA}</button>`}
           </td>
         </tr>`;
       }).join('')}

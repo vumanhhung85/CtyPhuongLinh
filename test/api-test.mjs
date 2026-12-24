@@ -14,6 +14,14 @@ let TOKEN = '';
 async function api(action, extra = {}) { const r = await goi({ action, token: TOKEN, ...extra }); if (!r.success) throw new Error(action + ': ' + r.error); return r.data; }
 async function apiLoi(action, extra = {}) { const r = await goi({ action, token: TOKEN, ...extra }); return r.success ? null : r.error; }
 const sha256b64 = s => createHash('sha256').update(s, 'utf8').digest('base64');
+// Phiếu đã xuất hoá đơn hoặc đã thu/chi thì không xoá thẳng được: bỏ số hoá đơn, huỷ các khoản rồi mới xoá.
+const HD_CUA = { xoaPhieuXuat: ['XuatBan', 'capNhatHoaDonXuatBan'], xoaPhieuSuaChua: ['SuaChua', 'capNhatHoaDonSuaChua'], xoaPhieuGiaCong: ['GiaCong', 'capNhatHoaDonGiaCong'], xoaPhieuNhap: ['NhapKho', null] };
+async function donVaXoa(action, idPhieu) {
+  const [bang, actHD] = HD_CUA[action];
+  if (actHD) await api(actHD, { idPhieu, soHDDT: '', kyHieuHD: '' });
+  for (const q of (await api('getSoQuyList', {})).filter(r => r.NguonGoc === `${bang}:${idPhieu}`)) await api('huyThanhToan', { idPhieu: q.IDPhieu });
+  return api(action, { idPhieu });
+}
 
 console.log('1. Khởi tạo & chuyển dữ liệu tối thiểu');
 ok((await mig('migrate.initSchema')).success, 'initSchema');
@@ -92,7 +100,7 @@ ok(topCap && topCap.soLuong === 200 && topCap.dvt === 'Mét', 'top bán chạy c
 ok(bc.topKhachHang.length === 2 && bc.topKhachHang.some(k => k.ten === 'Khách lẻ'), 'top khách hàng gộp khách lẻ', bc.topKhachHang);
 
 console.log('6. Xoá phiếu -> tồn tính lại từ sổ (bản GAS hoàn 1 thay vì 300 khi phiếu theo Cuộn)');
-await api('xoaPhieuXuat', { idPhieu: xb2.idPhieu });
+await donVaXoa('xoaPhieuXuat', xb2.idPhieu);
 let hh = await api('getHangHoaList');
 ok(hh.find(h => h.MaHH === 'CAP').TonKho === 250, 'xoá phiếu bán 0,5 Cuộn -> tồn cáp về 250', hh.find(h => h.MaHH === 'CAP'));
 const tl = await api('tinhLaiTonKho', { maHH: 'CAP' });
@@ -143,7 +151,7 @@ ok(await apiLoi('capNhatThanhToanGiaCong', { idPhieu: gc.idPhieu, loaiTien: 'Ton
 const gc2 = await api('saveGiaCong', { data: { Loai: 'NhanGiaCongChoKhach', Ngay: '2026-09-05', TenDoiTac: 'Khách B', MoTaCongViec: 'Bấm cáp', ChiPhiGiaCong: 200000, ThueSuatGiaCong: '10',
   items: [{ MaHH: 'CAP', SoLuong: 20, DonGia: 0, ThueSuat: '0', DVT: 'Mét' }] } });
 ok(gc2.tonKhoCapNhat.CAP.TonKho === 230, 'gia công dùng 20 Mét cáp -> tồn 230');
-await api('xoaPhieuGiaCong', { idPhieu: gc2.idPhieu });
+await donVaXoa('xoaPhieuGiaCong', gc2.idPhieu);
 hh = await api('getHangHoaList');
 ok(hh.find(h => h.MaHH === 'CAP').TonKho === 250, 'xoá phiếu gia công -> tồn về 250');
 
@@ -224,15 +232,15 @@ console.log('11b. Chống nhập trùng hoá đơn khi số HĐ lệch số 0 đ
   const choPhep = await api('saveNhapKho', { data: { Ngay: '2026-07-05', MaNCC: nccNS.MaNCC, SoHDMuaVao: '000555', choPhepTrungSoHD: true,
     items: [{ MaHH: ssd.MaHH, SoLuong: 1, DonGia: 1, ThueSuat: '0', DonViDaChon: 'goc' }] } });
   ok(!!choPhep.idPhieu, 'người dùng xác nhận là hoá đơn khác -> vẫn lưu được');
-  await api('xoaPhieuNhap', { idPhieu: choPhep.idPhieu });
+  await donVaXoa('xoaPhieuNhap', choPhep.idPhieu);
   const namKhac = await api('saveNhapKho', { data: { Ngay: '2025-07-05', MaNCC: nccNS.MaNCC, SoHDMuaVao: '555',
     items: [{ MaHH: ssd.MaHH, SoLuong: 1, DonGia: 1, ThueSuat: '0', DonViDaChon: 'goc' }] } });
   ok(!!namKhac.idPhieu, 'cùng số HĐ nhưng khác năm (số HĐ đánh lại từ đầu mỗi năm) -> không chặn');
-  await api('xoaPhieuNhap', { idPhieu: namKhac.idPhieu });
+  await donVaXoa('xoaPhieuNhap', namKhac.idPhieu);
   const bkNamSau = await api('importChiTietBKMVBR', { invoices: [{ loai: 'nhap', ngay: '2027-01-05', soHD: '0000555', mst: '0301234567', tenDoiTac: 'Công ty Ngôi Sao Lớn',
     items: [{ tenHang: 'Phí dịch vụ năm sau', dvt: '', soLuong: 1, donGia: 1000, thueSuat: '0', loaiHangHoa: 'DichVu' }] }] });
   ok(bkNamSau.thanhCong === 1 && bkNamSau.daTonTai === 0, 'bảng kê năm sau trùng số 555 -> vẫn nhập (khác năm)', bkNamSau);
-  await api('xoaPhieuNhap', { idPhieu: tay.idPhieu });
+  await donVaXoa('xoaPhieuNhap', tay.idPhieu);
   ok(await tonSSD() === ton0, 'dọn dữ liệu thử, tồn SSD trở lại như cũ');
 }
 
@@ -379,7 +387,7 @@ console.log('15. Sửa phiếu (Xuất bán/Sửa chữa/Gia công) khi chưa xu
   ok(await apiLoi('suaPhieuXuat', { idPhieu: 'KHONGCO', data: { items: [{ MaHH: 'CAP', SoLuong: 1, DonGia: 1, ThueSuat: '0' }] } }) === 'KHONG_TIM_THAY_PHIEU', 'sửa phiếu không tồn tại -> báo lỗi rõ ràng');
 
   // Dọn dẹp: xoá phiếu vừa tạo để trả tồn CAP về đúng như trước mục 15 (không làm lệch các test khác dựa vào tồn CAP)
-  await api('xoaPhieuXuat', { idPhieu: xbSua.idPhieu });
+  await donVaXoa('xoaPhieuXuat', xbSua.idPhieu);
   const hhDonDep = await api('getHangHoaList');
   ok(hhDonDep.find(h => h.MaHH === 'CAP').TonKho === capTruoc, 'dọn dẹp: xoá phiếu test sửa -> tồn CAP trả về như trước mục 15', hhDonDep.find(h => h.MaHH === 'CAP'));
 }
@@ -425,7 +433,7 @@ console.log('16. Thông tin công ty, báo giá -> chốt thành phiếu xuất,
   ok((await apiLoi('saveXuatBan', { data: { IDBaoGia: 'KHONGCO', items: [{ MaHH: 'CHUOT', SoLuong: 1, DonGia: 1, ThueSuat: '0' }] } })) === 'KHONG_TIM_THAY_BAO_GIA', 'phiếu xuất trỏ tới báo giá không tồn tại bị chặn');
   const hhSauChot = await api('getHangHoaList');
   ok(hhSauChot.find(h => h.MaHH === 'CHUOT').TonKho === tonChuotTruoc - 3, 'chốt báo giá trừ kho đúng 1 lần');
-  await api('xoaPhieuXuat', { idPhieu: xbBG.idPhieu });
+  await donVaXoa('xoaPhieuXuat', xbBG.idPhieu);
   dsBG = await api('getBaoGiaList', { gioiHan: 200 });
   bgSau = dsBG.find(b => b.IDPhieu === bg.idPhieu);
   ok(bgSau.TrangThai === 'DaGui' && !bgSau.IDPhieuXuat, 'xoá phiếu xuất -> báo giá mở lại "Đã gửi"', bgSau);
@@ -483,7 +491,7 @@ console.log('16. Thông tin công ty, báo giá -> chốt thành phiếu xuất,
   await api('deleteNguoiDung', { maNV: ndKT.maNV });
 
   // --- Dọn dẹp ---
-  await api('xoaPhieuXuat', { idPhieu: xbCam.idPhieu });
+  await donVaXoa('xoaPhieuXuat', xbCam.idPhieu);
   await api('xoaKiemKe', { idPhieu: tdk.idPhieu });
   camHH = (await api('getHangHoaList')).find(h => h.MaHH === cam.maHH);
   ok(camHH.TonKho === 0, 'dọn dẹp: tồn camera test về 0', camHH);
@@ -492,6 +500,109 @@ console.log('16. Thông tin công ty, báo giá -> chốt thành phiếu xuất,
   ok(!(await api('getBaoGiaList', { gioiHan: 0 })).length, 'dọn dẹp: xoá hết báo giá test');
   const hhCuoi = await api('getHangHoaList');
   ok(hhCuoi.find(h => h.MaHH === 'CHUOT').TonKho === tonChuotTruoc && hhCuoi.find(h => h.MaHH === 'CAP').TonKho === tonCapTruoc, 'dọn dẹp: tồn CHUOT/CAP đúng như trước mục 16');
+}
+
+console.log('17. Vá chỗ hở (xoá phiếu, huỷ thanh toán, công nợ theo mã) + 3 báo cáo chốt năm (tự dọn)');
+{
+  const sh = await api('saveHangHoa', { data: { TenHH: 'Hàng thử báo cáo', Loai: 'HangHoa', DVT: 'Cái', GiaBan: 300 } });
+  const HH = sh.hangHoa.MaHH;
+  const kh1 = { MaKH: (await api('saveKhachHang', { data: { TenKH: 'Trùng Tên', MST: '111' } })).id, TenKH: 'Trùng Tên' };
+  const kh2 = { MaKH: (await api('saveKhachHang', { data: { TenKH: 'Trùng Tên', MST: '222' } })).id, TenKH: 'Trùng Tên' };
+  const ncc = { MaNCC: (await api('saveNhaCungCap', { data: { TenNCC: 'NCC thử báo cáo' } })).id, TenNCC: 'NCC thử báo cáo' };
+  const dong = (sl, gia) => [{ MaHH: HH, SoLuong: sl, DonGia: gia, ThueSuat: '0', DVT: 'Cái' }];
+  const nk1 = await api('saveNhapKho', { data: { Ngay: '2025-12-10', MaNCC: ncc.MaNCC, TenNCC: ncc.TenNCC, items: dong(10, 100) } });
+  const nk2 = await api('saveNhapKho', { data: { Ngay: '2026-01-05', MaNCC: ncc.MaNCC, TenNCC: ncc.TenNCC, items: dong(10, 200) } });
+  const x1 = await api('saveXuatBan', { data: { Ngay: '2025-12-20', MaKH: kh1.MaKH, TenKH: kh1.TenKH, items: dong(4, 300) } });
+  const x2 = await api('saveXuatBan', { data: { Ngay: '2026-02-01', MaKH: kh1.MaKH, TenKH: 'Tên cũ trên phiếu', items: dong(5, 300) } });
+  const x3 = await api('saveXuatBan', { data: { Ngay: '2026-02-02', MaKH: kh2.MaKH, TenKH: kh2.TenKH, items: dong(1, 300) } });
+  const quyTruoc = await api('getSoDuQuy');
+
+  const t1 = await api('capNhatDaThuKH', { idPhieu: x2.idPhieu, soTien: 600, phuongThuc: 'TienMat' });
+  let loiXoa = await apiLoi('xoaPhieuXuat', { idPhieu: x2.idPhieu });
+  ok(/^PHIEU_DA_THU_CHI: .*600 đ/.test(loiXoa || ''), 'phiếu đã thu tiền -> không xoá được, báo rõ số tiền', loiXoa);
+  await api('capNhatHoaDonXuatBan', { idPhieu: x2.idPhieu, soHDDT: '77', kyHieuHD: '1C26' });
+  loiXoa = await apiLoi('xoaPhieuXuat', { idPhieu: x2.idPhieu });
+  ok(/^DA_XUAT_HOA_DON/.test(loiXoa || ''), 'phiếu đã xuất hoá đơn -> không xoá được', loiXoa);
+  let hhT = (await api('getHangHoaList')).find(h => h.MaHH === HH);
+  ok(hhT.TonKho === 10, 'bị chặn xoá thì tồn không đổi (20 nhập - 10 bán)', hhT);
+
+  const tokAdmin = TOKEN;
+  const ndBC = await api('saveNguoiDung', { data: { HoTen: 'Kế toán 3', TenDangNhap: 'ketoan3', VaiTro: 'KeToan', MatKhauMoi: 'ketoan789' } });
+  TOKEN = (await goi({ action: 'login', tenDangNhap: 'ketoan3', password: 'ketoan789' })).token;
+  ok(await apiLoi('huyThanhToan', { idPhieu: t1.banGhiQuy.IDPhieu }) === 'KHONG_CO_QUYEN', 'kế toán không huỷ được khoản thu');
+  ok(await apiLoi('capNhatHoaDonXuatBan', { idPhieu: x2.idPhieu, soHDDT: '', kyHieuHD: '' }) === 'KHONG_CO_QUYEN', 'kế toán không bỏ được đánh dấu đã xuất hoá đơn');
+  ok((await api('getDoiTuongCongNo', { loaiDT: 'KH' })).length > 0, 'kế toán xem được báo cáo đối chiếu');
+  TOKEN = tokAdmin;
+
+  await api('deleteNguoiDung', { maNV: ndBC.maNV });
+
+  // --- Công nợ gộp theo mã ---
+  const nhom = (await api('getCongNoTheoDoiTac')).phaiThuTheoKH;
+  const n1 = nhom.find(k => k.ma === kh1.MaKH), n2 = nhom.find(k => k.ma === kh2.MaKH);
+  ok(n1 && n2 && n1.tongNo === 1200 + 900 && n1.soLanNo === 2 && n2.tongNo === 300, 'hai khách trùng tên tách riêng, phiếu ghi tên cũ vẫn gộp đúng mã', nhom);
+
+  // --- Đối chiếu công nợ ---
+  const dc = await api('getDoiChieuCongNo', { loaiDT: 'KH', khoa: kh1.MaKH, tuNgay: '2026-01-01', denNgay: '2099-12-31' });
+  ok(dc.soDuDauKy === 1200 && dc.tongPhatSinh === 1500 && dc.tongThanhToan === 600 && dc.soDuCuoiKy === 2100, 'đối chiếu: đầu 1200 + bán 1500 - trả 600 = 2100', dc);
+  ok(dc.dong.length === 2 && dc.dong[0].soDu === 2700 && dc.dong[1].soDu === 2100, 'đối chiếu: số dư chạy đúng thứ tự', dc.dong);
+  const cnNCC = await api('getDoiChieuCongNo', { loaiDT: 'NCC', khoa: ncc.MaNCC, tuNgay: '2026-01-01', denNgay: '2099-12-31' });
+  ok(cnNCC.soDuDauKy === 1000 && cnNCC.soDuCuoiKy === 3000, 'đối chiếu nhà cung cấp: 1000 + 2000', cnNCC);
+  // Tổng dư cuối của mọi đối tác phải bằng tổng công nợ trên tab Công nợ.
+  const cnTat = await api('getCongNo');
+  for (const [loaiDT, ds] of [['KH', cnTat.phaiThu], ['NCC', cnTat.phaiTra]]) {
+    const tongDT = (await api('getDoiTuongCongNo', { loaiDT })).reduce((s, d) => s + Math.max(0, d.conNo), 0);
+    const tongKhachLe = loaiDT === 'KH' ? ds.filter(x => !x.maDoiTac && x.doiTac === 'Khách lẻ').reduce((s, x) => s + x.conNo, 0) : 0;
+    ok(gan(tongDT + tongKhachLe, ds.reduce((s, x) => s + x.conNo, 0), 1), `tổng công nợ đối chiếu (${loaiDT}) khớp tab Công nợ`, { tongDT, tongKhachLe });
+  }
+
+  // --- Nhập xuất tồn + thẻ kho ---
+  const tatCa = await api('getNhapXuatTon', { tuNgay: '2000-01-01', denNgay: '2099-12-31' });
+  const dsHH = await api('getHangHoaList');
+  const lech = dsHH.filter(h => h.Loai === 'HangHoa').filter(h => !gan((tatCa.find(x => x.MaHH === h.MaHH) || { tonCuoi: 0 }).tonCuoi, h.TonKho, 1e-3));
+  ok(!lech.length, 'nhập-xuất-tồn toàn thời gian khớp tồn kho của mọi mặt hàng', lech);
+  const k1 = (await api('getNhapXuatTon', { tuNgay: '2025-01-01', denNgay: '2025-12-31' })).find(x => x.MaHH === HH);
+  const k2 = (await api('getNhapXuatTon', { tuNgay: '2026-01-01', denNgay: '2099-12-31' })).find(x => x.MaHH === HH);
+  ok(k1.tonDau === 0 && k1.nhap === 10 && k1.xuat === 4 && k1.tonCuoi === 6 && k1.gtNhap === 1000 && k1.gtXuat === 400 && k1.gtCuoi === 600, 'kỳ 2025 đúng số lượng và giá trị', k1);
+  ok(k2.tonDau === k1.tonCuoi && k2.gtDau === k1.gtCuoi && k2.nhap === 10 && k2.xuat === 6 && k2.tonCuoi === 10, 'kỳ sau nối đúng kỳ trước', k2);
+  ok(k2.gtDau + k2.gtNhap - k2.gtXuat === k2.gtCuoi && k2.gtCuoi === 10 * 163, 'giá trị: đầu + nhập - xuất = cuối (giá bình quân 162,5 -> 163)', k2);
+  const the = await api('getTheKho', { maHH: HH, tuNgay: '2026-01-01', denNgay: '2099-12-31' });
+  ok(the.tonDau === 6 && the.dong.length === 3 && the.dong[0].ton === 16 && the.dong[2].ton === 10 && the.tonCuoi === k2.tonCuoi, 'thẻ kho chạy đúng', the);
+  ok(await apiLoi('getNhapXuatTon', { tuNgay: '2026-02-01', denNgay: '2026-01-01' }) === 'KHOANG_NGAY_KHONG_HOP_LE', 'ngày đầu sau ngày cuối -> báo lỗi');
+
+  // --- Sổ quỹ theo kỳ ---
+  const soDuNay = await api('getSoDuQuy');
+  for (const [pt, khoa] of [['TienMat', 'tienMat'], ['ChuyenKhoan', 'chuyenKhoan'], ['The', 'the']]) {
+    const sq = await api('getSoQuyKy', { tuNgay: '2000-01-01', denNgay: '2099-12-31', phuongThuc: pt });
+    ok(gan(sq.soDuCuoiKy, soDuNay[khoa].soDu, 1), `sổ quỹ ${pt}: tồn cuối khớp số dư trên tab Sổ quỹ`, { sq: sq.soDuCuoiKy, tab: soDuNay[khoa].soDu });
+  }
+  const sqDau = await api('getSoQuyKy', { tuNgay: '2000-01-01', denNgay: '2026-09-05' });
+  const sqSau = await api('getSoQuyKy', { tuNgay: '2026-09-06', denNgay: '2099-12-31' });
+  ok(sqDau.soDuCuoiKy === sqSau.soDuDauKy && sqSau.dong.length && sqSau.dong[sqSau.dong.length - 1].soDu === sqSau.soDuCuoiKy, 'sổ quỹ: kỳ sau nối đúng kỳ trước', { a: sqDau.soDuCuoiKy, b: sqSau.soDuDauKy });
+  ok(sqSau.dong.every((d, i) => !i || d.Ngay >= sqSau.dong[i - 1].Ngay), 'sổ quỹ xếp theo ngày tăng dần');
+
+  // --- Huỷ thanh toán ---
+  await api('huyThanhToan', { idPhieu: t1.banGhiQuy.IDPhieu });
+  let p2 = (await api('getXuatBanList')).find(p => p.IDPhieu === x2.idPhieu);
+  ok(p2.DaThu === 0 && gan((await api('getSoDuQuy')).tienMat.soDu, quyTruoc.tienMat.soDu), 'huỷ khoản thu -> "đã thu" về 0, số dư quỹ về như trước', p2);
+  ok(await apiLoi('huyThanhToan', { idPhieu: t1.banGhiQuy.IDPhieu }) === 'KHONG_TIM_THAY', 'huỷ lần hai -> không trừ tiếp');
+  const tay = await api('saveThuChi', { data: { Loai: 'Thu', Ngay: '2026-09-06', NhomMuc: 'ThuKhac', SoTien: 10, PhuongThuc: 'TienMat' } });
+  const idTay = tay.IDPhieu || (tay.banGhi && tay.banGhi.IDPhieu) || (await api('getSoQuyList', {})).find(r => r.NguonGoc === 'TuDo' && r.SoTien === 10).IDPhieu;
+  ok(await apiLoi('huyThanhToan', { idPhieu: idTay }) === 'KHONG_PHAI_THANH_TOAN_PHIEU', 'khoản nhập tay không huỷ bằng chức năng này');
+  await api('xoaThuChi', { idPhieu: idTay });
+
+  // --- Khoản mồ côi (phiếu bị xoá từ trước bản vá) ---
+  await mig('migrate.insert', { table: 'SoQuy', rows: [{ IDPhieu: 'SQ_MOCOI', Ngay: '2026-03-01', Loai: 'Thu', NhomMuc: 'BanHang', SoTien: 999, PhuongThuc: 'TienMat', NguonGoc: 'XuatBan:PHIEUDAXOA', MoTa: '', NguoiTao: 'admin', Timestamp: '2026-03-01 08:00:00' }] });
+  const moCoi = (await api('getSoQuyList', {})).find(r => r.IDPhieu === 'SQ_MOCOI');
+  ok(moCoi && moCoi.MoCoi === true, 'khoản của phiếu đã xoá được đánh dấu', moCoi);
+  ok((await api('huyThanhToan', { idPhieu: 'SQ_MOCOI' })).huy, 'huỷ được khoản mồ côi');
+
+  // --- Dọn dẹp ---
+  for (const id of [x3.idPhieu, x2.idPhieu, x1.idPhieu]) await donVaXoa('xoaPhieuXuat', id);
+  for (const id of [nk2.idPhieu, nk1.idPhieu]) await donVaXoa('xoaPhieuNhap', id);
+  await api('deleteHangHoa', { maHH: HH });
+  for (const k of [kh1, kh2]) await api('deleteKhachHang', { maKH: k.MaKH });
+  await api('deleteNhaCungCap', { maNCC: ncc.MaNCC });
+  ok(!(await api('getHangHoaList')).some(h => h.MaHH === HH), 'dọn dẹp mục 17');
 }
 
 const cors = await fetch(API + '/', { method: 'POST', body: JSON.stringify({ action: 'pingPhien', token: TOKEN }), headers: { Origin: 'https://trang-la.com' } });

@@ -8,6 +8,8 @@ function renderCongNo() {
       { label: 'Tổng phải trả', val: fmtMoney(tongTra), mau: 'gray', phu: res.phaiTra.length + ' phiếu' },
       { label: 'Chênh lệch (thu − trả)', val: fmtMoney(tongThu - tongTra), mau: tongThu - tongTra >= 0 ? 'green' : 'red' }
     ]);
+    veCanHoan('hoanKhachWrap', res.hoanKhach, 'xuat', 'Phải hoàn tiền cho khách trả hàng');
+    veCanHoan('nccHoanWrap', res.nccHoan, 'nhap', 'Nhà cung cấp còn phải hoàn tiền hàng trả');
     const thuWrap = document.getElementById('phaiThuWrap');
     if (!res.phaiThu.length) { thuWrap.innerHTML = trangThaiRong({ bieuTuong: 'tick', tieuDe: 'Không có khoản phải thu', moTa: 'Khách đã thanh toán đủ mọi phiếu.' }); }
     else {
@@ -25,16 +27,50 @@ function renderCongNo() {
   }).catch(err => showToast('Lỗi: ' + err.message));
 }
 
+function veCanHoan(idWrap, ds, loaiPhieu, tieuDe) {
+  const w = document.getElementById(idWrap);
+  w.innerHTML = !ds || !ds.length ? '' : `<div class="panel canhBao"><h3>${tieuDe}</h3><div class="tableWrap"><table><thead><tr><th>Ngày</th><th>Đối tác</th><th>Phiếu gốc</th><th>Số tiền phải hoàn</th><th></th></tr></thead><tbody>
+    ${ds.map(x => `<tr><td>${fmtDate(x.ngay)}</td><td>${thoat(x.doiTac || '—')}</td><td>${thoat(x.idPhieu)}</td><td>${fmtMoney(x.canHoan)}</td><td class="rowActions"><button class="btn secondary small" onclick="moPhieuCanHoan('${loaiPhieu}','${thoat(x.idPhieu)}')">Ghi hoàn tiền</button></td></tr>`).join('')}</tbody></table></div></div>`;
+}
+// Phiếu cần hoàn có thể đã cũ, chưa nằm trong danh sách đang tải -> lấy từ máy chủ trước khi mở.
+function moPhieuCanHoan(loaiPhieu, idPhieu) {
+  const loai = loaiTraCua(loaiPhieu);
+  apiCall('getPhieuDeTra', { loai, idPhieu }).then(res => { capNhatPhieuGoc(loai, res.phieu); viewPhieuNhapXuat(loaiPhieu, idPhieu); }).catch(err => showToast('Lỗi: ' + err.message));
+}
+
 /* ================= SỔ QUỸ ================= */
 const NHOM_MUC_THU_LABEL = { BanHang: 'Bán hàng', SuaChua: 'Sửa chữa', GiaCong: 'Gia công', ThuKhac: 'Thu khác' };
 const NHOM_MUC_CHI_LABEL = { MuaHang: 'Mua hàng', Luong: 'Lương nhân viên', ThueMatBang: 'Thuê mặt bằng', DienNuoc: 'Điện nước', HoaHong: 'Hoa hồng', ChiKhac: 'Chi khác' };
-function nhomMucLabel(loai, nhomMuc) { return (loai === 'Thu' ? NHOM_MUC_THU_LABEL : NHOM_MUC_CHI_LABEL)[nhomMuc] || nhomMuc; }
+function nhomMucLabel(loai, nhomMuc) { return (loai === 'Thu' ? NHOM_MUC_THU_LABEL : NHOM_MUC_CHI_LABEL)[nhomMuc] || { GiaCong: 'Gia công', HoanTienKhach: 'Hoàn tiền khách trả hàng', NccHoanTien: 'Nhà cung cấp hoàn tiền' }[nhomMuc] || nhomMuc; }
 function phuongThucLabel(pt) { return { TienMat: 'Tiền mặt', ChuyenKhoan: 'Chuyển khoản', The: 'Thẻ' }[pt] || pt; }
-function nguonGocLabel(ng) {
+function nguonGocLabel(ng, r) {
   if (!ng || ng === 'TuDo') return '<span class="muted">Nhập tay</span>';
   const [sheet, id] = ng.split(':');
   const map = { XuatBan: 'Xuất bán', NhapKho: 'Nhập kho', SuaChua: 'Sửa chữa', GiaCong: 'Gia công' };
-  return `${map[sheet] || sheet} <span class="muted">${id || ''}</span>`;
+  const them = r && r.MoCoi ? ' <span class="tag bad">phiếu đã xoá</span>' : (r && r.DoiTacGoc ? `<br><span class="muted">${thoat(r.DoiTacGoc)}</span>` : '');
+  return `${map[sheet] || sheet} <span class="muted">${id || ''}</span>${them}`;
+}
+// Khoản thu/chi gắn với phiếu: Admin huỷ được khi ghi nhầm (hoặc để xoá phiếu). Khoản nhập tay thì xoá như cũ.
+function nutXoaKhoanQuy(r) {
+  if (daKhoaSo(r.Ngay)) return oKhoaSo();
+  if (r.NguonGoc === 'TuDo') return `<button class="iconBtn iconDanger" title="Xoá" onclick="xoaThuChiUI('${r.IDPhieu}')">${ICON_XOA}</button>`;
+  if (!STATE.user || STATE.user.vaiTro !== 'Admin') return '';
+  return `<button class="iconBtn iconDanger" title="Huỷ khoản thanh toán" onclick="huyThanhToanUI('${r.IDPhieu}')">${ICON_XOA}</button>`;
+}
+async function huyThanhToanUI(idPhieu) {
+  const r = (STATE.soQuyList || []).find(x => x.IDPhieu === idPhieu);
+  if (!r) return;
+  const [, maPhieu] = String(r.NguonGoc).split(':');
+  const laThu = r.Loai === 'Thu';
+  const ok = await xacNhan({
+    tieuDe: laThu ? 'Huỷ khoản thu này?' : 'Huỷ khoản chi này?', kieu: 'nguyHiem', nhanDongY: 'Huỷ khoản này', nhanHuy: 'Giữ lại',
+    noiDung: `${fmtDate(r.Ngay)} — ${vnd(r.SoTien)} — phiếu ${maPhieu}\n\n` + (r.MoCoi
+      ? 'Phiếu này đã bị xoá, khoản tiền đang nằm lại trong Sổ quỹ. Huỷ để số dư quỹ đúng.'
+      : ['HoanTienKhach', 'NccHoanTien'].includes(r.NhomMuc) ? 'Đây là tiền hoàn của hàng trả lại. Dòng này bị xoá khỏi Sổ quỹ và phiếu gốc trở lại trạng thái chưa hoàn tiền.'
+      : `Dòng này bị xoá khỏi Sổ quỹ và số "${laThu ? 'đã thu' : 'đã trả'}" trên phiếu giảm tương ứng. Công nợ của phiếu tăng lại.`)
+  });
+  if (!ok) return;
+  apiCall('huyThanhToan', { idPhieu }).then(() => { showToast('Đã huỷ khoản thanh toán.'); renderSoQuy(); }).catch(err => showToast('Lỗi: ' + err.message));
 }
 
 (function initQuyDates() {
@@ -95,9 +131,9 @@ function renderSoQuy() {
         <td>${nhomMucLabel(r.Loai, r.NhomMuc)}</td>
         <td>${fmtMoney(r.SoTien)}</td>
         <td>${phuongThucLabel(r.PhuongThuc)}</td>
-        <td>${nguonGocLabel(r.NguonGoc)}</td>
+        <td>${nguonGocLabel(r.NguonGoc, r)}</td>
         <td class="muted">${r.MoTa || ''}</td>
-        <td class="rowActions"><button class="iconBtn" title="In phiếu ${r.Loai === 'Thu' ? 'thu' : 'chi'}" onclick="inPhieuThuChi('${r.IDPhieu}')">${ICON_IN}</button>${r.NguonGoc === 'TuDo' ? `<button class="iconBtn iconDanger" title="Xoá" onclick="xoaThuChiUI('${r.IDPhieu}')">${ICON_XOA}</button>` : ''}</td>
+        <td class="rowActions"><button class="iconBtn" title="In phiếu ${r.Loai === 'Thu' ? 'thu' : 'chi'}" onclick="inPhieuThuChi('${r.IDPhieu}')">${ICON_IN}</button>${nutXoaKhoanQuy(r)}</td>
       </tr>`).join('')}
     </tbody></table>`;
   }).catch(err => showToast('Lỗi: ' + err.message));

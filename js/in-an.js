@@ -159,6 +159,7 @@ table.thongTin td:first-child { width: 31%; }
 .choKy { height: 74px; }
 .maPhieu { margin-top: 18px; font-size: 9.5pt; color: #666; }
 `;
+const CSS_IN_NGANG = `@page { size: A4 landscape; margin: 12mm; } @media screen { .trang { width: 297mm; min-height: 210mm; padding: 12mm; } }`;
 let _banIn = null; // { tieuDe, tenFile, ve, tuyChon, giaTri }
 function moBanIn(cauHinh) {
   _banIn = { ...cauHinh, giaTri: {} };
@@ -179,9 +180,9 @@ function moBanIn(cauHinh) {
 }
 function htmlBanIn() {
   const noiDung = _banIn.ve(_banIn.giaTri);
-  return `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escIn(_banIn.tenFile || _banIn.tieuDe)}</title><style>${CSS_BAN_IN}</style></head>
+  return `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escIn(_banIn.tenFile || _banIn.tieuDe)}</title><style>${CSS_BAN_IN}${_banIn.ngang ? CSS_IN_NGANG : ''}</style></head>
 <body><div class="trang">${noiDung}</div>
-<script>(function(){function z(){var w=document.documentElement.clientWidth,f=210*96/25.4+24;document.documentElement.style.setProperty('--z',Math.min(1,w/f));}z();addEventListener('resize',z);})();<\/script>
+<script>(function(){function z(){var w=document.documentElement.clientWidth,f=${_banIn.ngang ? 297 : 210}*96/25.4+24;document.documentElement.style.setProperty('--z',Math.min(1,w/f));}z();addEventListener('resize',z);})();<\/script>
 </body></html>`;
 }
 function veLaiBanIn() {
@@ -351,7 +352,7 @@ function inPhieuThuChi(idPhieu) {
     ve: () => {
       const dt = timDoiTacTheoNguonGoc(r.NguonGoc);
       const tenBang = dt ? ({ XuatBan: 'phiếu bán hàng', NhapKho: 'phiếu nhập kho', SuaChua: 'phiếu sửa chữa', GiaCong: 'phiếu gia công' }[dt.bang]) : '';
-      const lyDo = r.MoTa || (dt ? `${laThu ? 'Thu tiền' : 'Chi trả tiền'} ${tenBang} ${dt.phieu.IDPhieu}${dt.phieu.SoHDDT ? ' (HĐ số ' + dt.phieu.SoHDDT + ')' : (dt.phieu.SoHDMuaVao ? ' (HĐ số ' + dt.phieu.SoHDMuaVao + ')' : '')}` : nhomMucLabel(r.Loai, r.NhomMuc));
+      const lyDo = r.MoTa || (dt ? `${{ HoanTienKhach: 'Hoàn tiền khách trả lại hàng của', NccHoanTien: 'Nhà cung cấp hoàn tiền hàng trả lại của' }[r.NhomMuc] || (laThu ? 'Thu tiền' : 'Chi trả tiền')} ${tenBang} ${dt.phieu.IDPhieu}${dt.phieu.SoHDDT ? ' (HĐ số ' + dt.phieu.SoHDDT + ')' : (dt.phieu.SoHDMuaVao ? ' (HĐ số ' + dt.phieu.SoHDMuaVao + ')' : '')}` : nhomMucLabel(r.Loai, r.NhomMuc));
       return `${khoiDauMauKeToan(ct, laThu ? '01 - TT' : '02 - TT')}
         <div class="tieuDe">${laThu ? 'Phiếu thu' : 'Phiếu chi'}</div>
         <div class="phuDe i">${ngayChu(r.Ngay)}</div>
@@ -492,6 +493,37 @@ function inBienBanKiemKe(idPhieu) {
         <p>Ý kiến giải quyết số chênh lệch: ${CHAM(70)}</p>
         ${khoiKyTen([{ chuc: 'Giám đốc', ghi: '(Ý kiến giải quyết số chênh lệch)<br>(Ký, họ tên, đóng dấu)', ten: ct.DaiDien }, { chuc: 'Kế toán trưởng', ghi: '(Ký, họ tên)' }, { chuc: 'Thủ kho', ghi: '(Ký, họ tên)' }, { chuc: 'Trưởng ban kiểm kê', ghi: '(Ký, họ tên)' }], ngayChu(p.Ngay))}
         <div class="maPhieu">Mã phiếu: ${escIn(p.IDPhieu)}</div>`;
+    }
+  }));
+}
+
+// 8) BIÊN BẢN TRẢ LẠI HÀNG (khách trả / trả nhà cung cấp) — kèm hồ sơ lập hoá đơn điều chỉnh
+function inBienBanTraHang(idPhieu) {
+  const t = timTraHang(idPhieu);
+  if (!t) return;
+  chuanBiIn(() => apiCall('getTraHangDetail', { idPhieu }), (ct, res) => ({
+    tieuDe: 'Biên bản trả lại hàng', tenFile: `BienBanTraHang_${ngaySo(t.Ngay).replace(/\//g, '')}_${tenFileAn(t.TenDoiTac || 'KhachLe')}`,
+    ve: () => {
+      const khachTra = t.Loai === 'TraBan', dt = khachTra ? timKhachHang(t.MaDoiTac) : timNCC(t.MaDoiTac);
+      const congTy = { ten: ct.Ten, diaChi: ct.DiaChi, mst: ct.MST, daiDien: ct.DaiDien, chucVu: ct.ChucVu };
+      const doiTac = { ten: t.TenDoiTac, diaChi: dt && dt.DiaChi, mst: dt && dt.MST };
+      const benTra = khachTra ? doiTac : congTy, benNhan = khachTra ? congTy : doiTac;
+      const ben = (nhan, b) => `<div class="ben"><div class="tenBen">${nhan}: ${escIn(b.ten || '') || CHAM(70)}</div>
+        <div>Địa chỉ: ${b.diaChi ? escIn(b.diaChi) : CHAM(90)}</div><div>Mã số thuế: ${b.mst ? escIn(b.mst) : CHAM(30)}</div>
+        <div class="dongDoi"><div>Đại diện: ${b.daiDien ? '<b>' + escIn(b.daiDien) + '</b>' : CHAM(45)}</div><div>Chức vụ: ${b.chucVu ? escIn(b.chucVu) : CHAM(30)}</div></div></div>`;
+      return `${khoiQuocHieu()}
+        <div class="tieuDe">Biên bản trả lại hàng hoá</div>
+        <div class="phuDe"></div>
+        <p>Hôm nay, ${ngayChu(t.Ngay)}, chúng tôi gồm:</p>
+        ${ben('Bên trả hàng (Bên A)', benTra)}
+        ${ben('Bên nhận lại hàng (Bên B)', benNhan)}
+        <p>Hai bên thống nhất Bên A trả lại Bên B số hàng đã giao nhận ngày ${ngaySo(t.NgayGoc)}${t.SoHDGoc ? `, theo hoá đơn số <b>${escIn(t.SoHDGoc)}</b>` : ''}, chi tiết như sau:</p>
+        ${bangHangHoa(res.items || [], { truoc: t.TongTienTruocThue, thue: t.TongTienThue, tong: t.TongTien })}
+        <p>Lý do trả hàng: ${t.LyDo ? escIn(t.LyDo) : CHAM(80)}</p>
+        ${t.SoHD ? `<p>Hoá đơn cho phần hàng trả lại: số <b>${escIn(t.SoHD)}</b>${t.KyHieuHD ? ', ký hiệu ' + escIn(t.KyHieuHD) : ''}.</p>` : '<p>Hai bên căn cứ biên bản này để lập hoá đơn cho phần hàng trả lại theo quy định và điều chỉnh công nợ tương ứng.</p>'}
+        <p>Bên B đã kiểm tra và nhận lại đủ số hàng trên. Biên bản được lập thành 02 (hai) bản có giá trị như nhau, mỗi bên giữ 01 (một) bản.</p>
+        ${khoiKyTen([{ chuc: 'ĐẠI DIỆN BÊN TRẢ HÀNG', ten: benTra.daiDien }, { chuc: 'ĐẠI DIỆN BÊN NHẬN LẠI', ten: benNhan.daiDien }])}
+        <div class="maPhieu">Mã phiếu: ${escIn(t.IDPhieu)} · Phiếu gốc: ${escIn(t.IDPhieuGoc)}</div>`;
     }
   }));
 }

@@ -1,0 +1,62 @@
+// Nâng cấp CSDL đang chạy thật lên bản có Trả hàng + Khoá sổ: chạy Worker CŨ (mặc định 734c7b5, bản trên máy chủ trước 24/12/2026),
+// nạp dữ liệu bằng chính bộ api-test của bản cũ, rồi chạy Worker MỚI trên cùng D1 và so từng con số trước / sau.
+// Chạy: WRANGLER=... node test/nang-cap-tra-hang-test.mjs [git-ref-ban-cu]
+import { execSync, spawn, spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+const ROOT = new URL('..', import.meta.url).pathname, WR = process.env.WRANGLER, REF = process.argv[2] || '734c7b5';
+if (!WR) { console.error('Đặt biến WRANGLER = đường dẫn wrangler'); process.exit(2); }
+const TMP = process.env.TMPDIR_NANGCAP || '/tmp/nangcap-trahang', API = 'http://localhost:8787', KEY = 'khoa-chuyen-du-lieu-test-123';
+let pass = 0, fail = 0;
+const ok = (dk, ten, ct) => { if (dk) { pass++; console.log('  ✓', ten); } else { fail++; console.log('  ✗', ten, ct !== undefined ? JSON.stringify(ct).slice(0, 500) : ''); } };
+const goi = async body => (await fetch(API, { method: 'POST', body: JSON.stringify(body), headers: { Origin: 'http://localhost:8000' } })).json();
+const ngu = ms => new Promise(r => setTimeout(r, ms));
+const dung = () => { try { execSync('pkill -f "wrangler dev"; pkill -f workerd', { stdio: 'ignore' }); } catch (e) { /* không có tiến trình */ } };
+async function chay(toml) {
+  dung(); await ngu(1500);
+  spawn(WR, ['dev', '--config', toml, '--port', '8787', '--local', '--persist-to', TMP + '/d1', '--var', 'MIGRATE_KEY:' + KEY, '--var', 'ALLOWED_ORIGINS:http://localhost:8000'], { cwd: TMP, detached: true, stdio: 'ignore' }).unref();
+  for (let i = 0; i < 60; i++) { try { if ((await goi({ action: 'ping' })).error === 'AUTH_FAILED') return; } catch (e) { /* chưa lên */ } await ngu(1000); }
+  throw new Error('Worker không khởi động được');
+}
+rmSync(TMP, { recursive: true, force: true }); mkdirSync(TMP + '/cu', { recursive: true });
+writeFileSync(TMP + '/cu/index.js', execSync(`git show ${REF}:worker/src/index.js`, { cwd: ROOT }));
+writeFileSync(TMP + '/api-cu.mjs', execSync(`git show ${REF}:test/api-test.mjs`, { cwd: ROOT }));
+const toml = (ten, main) => `name = "${ten}"\nmain = "${main}"\ncompatibility_date = "2025-09-01"\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "phuonglinh_erp_test"\ndatabase_id = "00000000-0000-0000-0000-00000000test"\n`;
+writeFileSync(TMP + '/cu.toml', toml('pl-cu', 'cu/index.js')); writeFileSync(TMP + '/moi.toml', toml('pl-moi', ROOT + 'worker/src/index.js'));
+
+console.log(`1. Worker cũ (${REF}) + dữ liệu`);
+await chay(TMP + '/cu.toml');
+const kq = spawnSync('node', [TMP + '/api-cu.mjs'], { encoding: 'utf8' });
+ok(kq.status === 0, 'nạp dữ liệu bằng api-test của bản cũ', (kq.stdout || '').split('\n').filter(l => l.includes('✗')).slice(0, 5));
+let token = (await goi({ action: 'login', tenDangNhap: 'admin', password: 'phuonglinh2026' })).token;
+const api = async (action, x = {}) => { const r = await goi({ action, token, ...x }); if (!r.success) throw new Error(action + ': ' + r.error); return r.data; };
+const boTien = ds => ds.map(({ TienTraLai, ...x }) => x);
+async function chup() {
+  const ky = { tuNgay: '2000-01-01', denNgay: '2099-12-31' }, bc = await api('getBaoCaoDoanhThu', ky), db = await api('getDashboard'), cn = await api('getCongNo');
+  delete bc.hangBanTraLai; delete bc.hangMuaTraLai;
+  const gon = ds => ds.map(x => [x.idPhieu, x.tongTien, x.conNo]);
+  return { bc, thu: gon(cn.phaiThu), tra: gon(cn.phaiTra), nhom: (await api('getCongNoTheoDoiTac')).phaiThuTheoKH.reduce((s, x) => s + x.tongNo, 0), quy: await api('getSoDuQuy'), hang: await api('getHangHoaList'),
+    xb: boTien(await api('getXuatBanList')), nk: boTien(await api('getNhapKhoList')), sq: (await api('getSoQuyList')).map(({ DoiTacGoc, MoCoi, ...x }) => x),
+    db: { t: db.chuoi12Thang, dt: db.doanhThuThangNay, nk: db.nhapKhoThangNay, hd: db.soHoaDonChuaXuat, th: db.tienChuaXuatHD, qh: db.noQuaHan } };
+}
+const truoc = await chup();
+ok(truoc.xb.length >= 5 && truoc.nk.length >= 5, `bản cũ có dữ liệu: ${truoc.xb.length} phiếu bán, ${truoc.nk.length} phiếu nhập, ${truoc.sq.length} dòng quỹ`);
+
+console.log('2. Worker mới trên CHÍNH CSDL đó');
+await chay(TMP + '/moi.toml');
+token = (await goi({ action: 'login', tenDangNhap: 'admin', password: 'phuonglinh2026' })).token;
+const sau = await chup();
+for (const k of Object.keys(truoc)) ok(JSON.stringify(truoc[k]) === JSON.stringify(sau[k]), `"${k}" giống hệt trước khi nâng cấp`, { truoc: truoc[k], sau: sau[k] });
+ok((await api('getKhoaSo')).ngayKhoa === '' && (await api('getTraHangList')).length === 0, 'mặc định chưa khoá sổ, chưa có phiếu trả');
+const ex = await api('exportTable', { table: 'XuatBan' });
+ok(ex.cols.includes('TienTraLai') && ex.rows.every(r => r.TienTraLai === ''), 'cột TienTraLai có thật, dòng cũ để trống', ex.rows[0]);
+const goc = sau.xb.find(x => x.TongTien > 0), ct = await api('getPhieuDeTra', { loai: 'TraBan', idPhieu: goc.IDPhieu });
+const t = await api('saveTraHang', { data: { Loai: 'TraBan', IDPhieuGoc: goc.IDPhieu, items: ct.items.map(x => ({ IDCT: x.ID, SoLuong: x.ConTraDuoc })) } });
+ok(Math.abs(t.phieuGoc.TienTraLai - goc.TongTien) < 1, 'lập được phiếu trả cho phiếu có từ bản cũ', t.phieu);
+await api('xoaTraHang', { idPhieu: t.idPhieu });
+const cuoi = await chup();
+ok(JSON.stringify(cuoi.hang) === JSON.stringify(truoc.hang) && JSON.stringify(cuoi.bc) === JSON.stringify(truoc.bc), 'xoá phiếu trả: mọi số về như cũ');
+await chay(TMP + '/moi.toml');
+ok((await goi({ action: 'login', tenDangNhap: 'admin', password: 'phuonglinh2026' })).success, 'khởi động lại lần nữa không lỗi');
+dung();
+console.log(`\nKẾT QUẢ NÂNG CẤP TRẢ HÀNG: ${pass} đạt, ${fail} lỗi`);
+process.exit(fail ? 1 : 0);

@@ -33,6 +33,10 @@ function showToast(msg, tuyChon) {
   const tc = tuyChon || {};
   const t = document.getElementById('toast'); if (!t) return;
   msg = String(msg == null ? '' : msg);
+  // Lỗi cần đọc kỹ (bị khoá sổ, còn phiếu trả hàng, đã hoàn tiền...) hiện thành hộp, không trôi mất sau vài giây.
+  const hop = /^Lỗi: (DA_KHOA_SO|PHIEU_CO_TRA_HANG|PHIEU_DA_HOAN_TIEN|PHIEU_DA_THU_CHI|DA_XUAT_HOA_DON): ([\s\S]+)$/.exec(msg);
+  if (hop) { thongBaoHop(hop[1] === 'DA_KHOA_SO' ? 'Kỳ này đã khoá sổ' : 'Chưa làm được', hop[2]); return; }
+  msg = msg.replace(/^Lỗi: [A-Z]+(?:_[A-Z]+)+: (\S)/, (_, c) => 'Lỗi: ' + c.toUpperCase());
   const loai = tc.loai || (/^(Lỗi|Không thể|Không tải|Không kết nối)/.test(msg) ? 'loi' : /^(Đã |Xong)/.test(msg) ? 'ok' : 'tin');
   t.className = 'toast toast-' + loai;
   t.textContent = '';
@@ -308,7 +312,8 @@ function nhomChucNang() {
     ds.push({ nhom: 'Đi tới', ten, phu: '', hanhDong: () => switchTab(b.dataset.tab) });
   });
   const them = [
-    ['Tạo phiếu bán hàng', 'xuatban', 'btnAddXuat'], ['Tạo phiếu nhập kho', 'nhapkho', 'btnAddNhap'], ['Tạo báo giá', 'baogia', 'btnAddBaoGia']
+    ['Tạo phiếu bán hàng', 'xuatban', 'btnAddXuat'], ['Tạo phiếu nhập kho', 'nhapkho', 'btnAddNhap'], ['Tạo báo giá', 'baogia', 'btnAddBaoGia'],
+    ['Khách trả hàng', 'trahang', 'btnKhachTra'], ['Trả hàng nhà cung cấp', 'trahang', 'btnTraNCC']
   ];
   them.forEach(([ten, tab, idNut]) => {
     if (document.getElementById(idNut)) ds.unshift({ nhom: 'Tạo mới', ten, phu: '', hanhDong: () => { switchTab(tab); setTimeout(() => { const n = document.getElementById(idNut); if (n) n.click(); }, 60); } });

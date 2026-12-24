@@ -19,6 +19,8 @@ function renderBaoCao() {
       { label: '— Doanh thu bán hàng', val: fmtMoney(d.doanhThuBanHang), cls: '' },
       { label: '— Doanh thu sửa chữa', val: fmtMoney(d.doanhThuSuaChua), cls: '' },
       { label: '— Doanh thu nhận gia công', val: fmtMoney(d.doanhThuGiaCongThu), cls: '' },
+      ...(d.hangBanTraLai ? [{ label: '— Hàng bán bị trả lại (đã trừ ở trên)', val: '−' + fmtMoney(d.hangBanTraLai), cls: 'warn' }] : []),
+      ...(d.hangMuaTraLai ? [{ label: '— Hàng trả nhà cung cấp (đã trừ vào tổng nhập)', val: '−' + fmtMoney(d.hangMuaTraLai), cls: 'warn' }] : []),
       { label: 'Thuế GTGT đầu ra (thu hộ)', val: fmtMoney(d.thueDauRa), cls: 'warn' },
       { label: 'Thuế GTGT đầu vào (được khấu trừ)', val: fmtMoney(d.thueDauVao), cls: 'warn' },
       { label: 'Số phiếu xuất bán', val: d.soPhieuXuat, cls: '' },

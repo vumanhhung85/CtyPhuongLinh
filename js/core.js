@@ -158,6 +158,19 @@ document.getElementById('modalBg').addEventListener('click', e => {
   if (e.target.id === 'modalBg' && _modalMouseDownOnBg) closeModal();
   _modalMouseDownOnBg = false;
 });
+// Còn nợ của phiếu bán / phiếu nhập, đã trừ hàng trả lại. Âm = thu/trả dư, thường là chờ hoàn tiền hàng trả.
+const conNoXuat = x => (Number(x.TongTien) || 0) - (Number(x.TienTraLai) || 0) - (Number(x.DaThu) || 0);
+const conNoNhap = n => (Number(n.TongTien) || 0) - (Number(n.TienTraLai) || 0) - (Number(n.DaTra) || 0);
+const chuaXuatHD = x => x.TrangThaiHD !== 'DaXuat' && !(Number(x.TienTraLai) > 0 && Number(x.TienTraLai) >= Number(x.TongTien));
+function oConNo(no, p, nhanDu) {
+  if (no > 0) return `<span class="tag warn">${fmtMoney(no)}</span>`;
+  if (no < -0.5 && Number(p.TienTraLai) > 0) return `<span class="tag bad">Cần hoàn ${fmtMoney(-no)}</span>`;
+  return `<span class="tag good">${nhanDu}</span>`;
+}
+const nhanTraLai = p => Number(p.TienTraLai) > 0 ? `<div class="muted">Đã trả lại hàng ${fmtMoney(p.TienTraLai)}</div>` : '';
+// Chứng từ thuộc kỳ đã khoá sổ: thay nút Sửa/Xoá bằng hình ổ khoá (máy chủ vẫn là nơi chặn thật).
+const daKhoaSo = ngay => !!STATE.ngayKhoaSo && String(ngay || '').slice(0, 10) <= STATE.ngayKhoaSo;
+const oKhoaSo = () => `<span class="oKhoaSo" title="Đã khoá sổ, chỉ xem và in" aria-label="Đã khoá sổ">${ICON_KHOA}</span>`;
 function vaiTroLabel(v) { return { Admin: 'Quản trị viên', BanHang: 'Bán hàng', KyThuat: 'Kỹ thuật', KeToan: 'Kế toán' }[v] || v; }
 function trangThaiSCLabel(v) { return { TiepNhan: 'Tiếp nhận', DangSua: 'Đang sửa', ChoLinhKien: 'Chờ linh kiện', HoanThanh: 'Hoàn thành', DaGiaoTra: 'Đã giao trả', Huy: 'Huỷ' }[v] || v; }
 function trangThaiSCTag(v) {

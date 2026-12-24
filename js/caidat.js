@@ -14,7 +14,7 @@ document.getElementById('btnKiemTraKetNoi').addEventListener('click', () => {
    không mất số 0 đầu. Dùng làm bản sao lưu định kỳ luôn được. */
 const BANG_XUAT_EXCEL = ['HangHoa', 'KhachHang', 'NhaCungCap', 'NhapKho', 'NhapKhoCT', 'XuatBan', 'XuatBanCT',
   'SuaChua', 'SuaChuaCT', 'GiaCong', 'GiaCongCT', 'SoQuy', 'NguoiDung', 'Config', 'NhatKyHoatDong', 'DieuChinhKho', 'SePayGiaoDich',
-  'BaoGia', 'BaoGiaCT', 'KiemKe', 'KiemKeCT'];
+  'BaoGia', 'BaoGiaCT', 'KiemKe', 'KiemKeCT', 'TraHang', 'TraHangCT', 'KhoaSo'];
 document.getElementById('btnXuatExcel').addEventListener('click', async () => {
   const btn = document.getElementById('btnXuatExcel');
   const trangThai = document.getElementById('xuatExcelTrangThai');
