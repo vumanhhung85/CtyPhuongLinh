@@ -38,7 +38,7 @@ const ADMIN_ONLY_ACTIONS = new Set([
   'xoaThuChi', 'huyThanhToan', 'capNhatSoDuDauKy', 'getCauHinhThanhToan', 'capNhatCauHinhThanhToan',
   'exportTable', 'apDungDonViDongCu',
   'capNhatThongTinCongTy', 'xoaBaoGia', 'saveKiemKe', 'xoaKiemKe',
-  'xoaTraHang', 'khoaSo', 'moKhoaSo'
+  'xoaTraHang', 'khoaSo', 'moKhoaSo', 'huyCanTru', 'capNhatCauHinhCongNo'
 ]);
 
 const WRITE_ACTIONS = new Set([
@@ -53,7 +53,8 @@ const WRITE_ACTIONS = new Set([
   'bulkCapNhatHoaDon', 'importLichSuTuBangKe', 'importChiTietBKMVBR',
   'saveThuChi', 'xoaThuChi', 'capNhatSoDuDauKy', 'capNhatCauHinhThanhToan',
   'capNhatThongTinCongTy', 'saveBaoGia', 'capNhatTrangThaiBaoGia', 'xoaBaoGia', 'saveKiemKe', 'xoaKiemKe',
-  'saveTraHang', 'xoaTraHang', 'capNhatHoaDonTraHang', 'hoanTienTraHang', 'khoaSo', 'moKhoaSo'
+  'saveTraHang', 'xoaTraHang', 'capNhatHoaDonTraHang', 'hoanTienTraHang', 'khoaSo', 'moKhoaSo',
+  'saveThanhToan', 'chuyenDuVaoUngTruoc', 'hoanUngTruoc', 'huyCanTru', 'capNhatHanThanhToan', 'capNhatCauHinhCongNo'
 ]);
 
 // ================== CẤU TRÚC DỮ LIỆU (NGUỒN DUY NHẤT — schema.sql sinh ra từ đây) ==================
@@ -64,11 +65,11 @@ const SCHEMA = {
   NguoiDung: { pk: 'MaNV', cols: { MaNV: T, HoTen: T, TenDangNhap: T, MatKhauHash: T, VaiTro: T, TrangThai: T, NgayTao: T, SoLanSai: R, KhoaDenLuc: T } },
   Phien: { pk: 'TokenHash', cols: { TokenHash: T, MaNV: T, CreatedAt: T } },
   HangHoa: { pk: 'MaHH', cols: { MaHH: T, TenHH: T, Loai: T, DVT: T, GiaVonTB: R, GiaBan: R, TonKho: R, TonKhoToiThieu: R, GhiChu: T, NgayTao: T, DVTNhap: T, HeSoQuyDoi: R } },
-  NhaCungCap: { pk: 'MaNCC', cols: { MaNCC: T, TenNCC: T, MST: T, DiaChi: T, SDT: T, Email: T, GhiChu: T } },
-  KhachHang: { pk: 'MaKH', cols: { MaKH: T, TenKH: T, MST: T, DiaChi: T, SDT: T, Email: T, GhiChu: T } },
-  NhapKho: { pk: 'IDPhieu', cols: { IDPhieu: T, Ngay: T, MaNCC: T, TenNCC: T, SoHDMuaVao: T, GhiChu: T, TongTienTruocThue: R, TongTienThue: R, TongTien: R, DaTra: R, NguoiTao: T, Timestamp: T, TienTraLai: R } },
+  NhaCungCap: { pk: 'MaNCC', cols: { MaNCC: T, TenNCC: T, MST: T, DiaChi: T, SDT: T, Email: T, GhiChu: T, SoNgayNo: R } },
+  KhachHang: { pk: 'MaKH', cols: { MaKH: T, TenKH: T, MST: T, DiaChi: T, SDT: T, Email: T, GhiChu: T, SoNgayNo: R, HanMucNo: R } },
+  NhapKho: { pk: 'IDPhieu', cols: { IDPhieu: T, Ngay: T, MaNCC: T, TenNCC: T, SoHDMuaVao: T, GhiChu: T, TongTienTruocThue: R, TongTienThue: R, TongTien: R, DaTra: R, NguoiTao: T, Timestamp: T, TienTraLai: R, SoCT: T, HanThanhToan: T } },
   NhapKhoCT: { auto: 'ID', cols: CT_COLS },
-  XuatBan: { pk: 'IDPhieu', cols: { IDPhieu: T, Ngay: T, MaKH: T, TenKH: T, MSTKhachHang: T, SoHDDT: T, KyHieuHD: T, GhiChu: T, TongTienTruocThue: R, TongTienThue: R, TongTien: R, DaThu: R, TrangThaiHD: T, NguoiTao: T, Timestamp: T, TienTraLai: R } },
+  XuatBan: { pk: 'IDPhieu', cols: { IDPhieu: T, Ngay: T, MaKH: T, TenKH: T, MSTKhachHang: T, SoHDDT: T, KyHieuHD: T, GhiChu: T, TongTienTruocThue: R, TongTienThue: R, TongTien: R, DaThu: R, TrangThaiHD: T, NguoiTao: T, Timestamp: T, TienTraLai: R, SoCT: T, HanThanhToan: T } },
   XuatBanCT: { auto: 'ID', cols: { ...CT_COLS, GiaVon: R } },
   SuaChua: {
     pk: 'IDPhieu', cols: {
@@ -76,7 +77,7 @@ const SCHEMA = {
       NguoiPhuTrach: T, TrangThai: T, NgayHenTra: T, NgayHoanThanh: T,
       TienCong: R, TienCongThueSuat: T, TienCongThue: R, TongTienLinhKien: R, TongTienLinhKienThue: R,
       TongTienTruocThue: R, TongTienThue: R, TongTien: R, DaThu: R,
-      SoHDDT: T, KyHieuHD: T, TrangThaiHD: T, BaoHanhNgay: R, GhiChu: T, NguoiTao: T, Timestamp: T
+      SoHDDT: T, KyHieuHD: T, TrangThaiHD: T, BaoHanhNgay: R, GhiChu: T, NguoiTao: T, Timestamp: T, SoCT: T
     }
   },
   SuaChuaCT: { auto: 'ID', cols: CT_COLS },
@@ -85,11 +86,11 @@ const SCHEMA = {
       IDPhieu: T, Loai: T, Ngay: T, MaDoiTac: T, TenDoiTac: T, MoTaCongViec: T, SoLuongSanPham: R, DonViTinh: T,
       ChiPhiGiaCongTruocThue: R, ThueSuatGiaCong: T, TienThueGiaCong: R, ChiPhiGiaCong: R,
       TrangThai: T, NgayHenTra: T, NgayHoanThanh: T, DaThu: R, DaTra: R,
-      SoHDDT: T, KyHieuHD: T, TrangThaiHD: T, GhiChu: T, NguoiTao: T, Timestamp: T
+      SoHDDT: T, KyHieuHD: T, TrangThaiHD: T, GhiChu: T, NguoiTao: T, Timestamp: T, SoCT: T
     }
   },
   GiaCongCT: { auto: 'ID', cols: CT_COLS },
-  SoQuy: { pk: 'IDPhieu', cols: { IDPhieu: T, Ngay: T, Loai: T, NhomMuc: T, SoTien: R, PhuongThuc: T, NguonGoc: T, MoTa: T, NguoiTao: T, Timestamp: T } },
+  SoQuy: { pk: 'IDPhieu', cols: { IDPhieu: T, Ngay: T, Loai: T, NhomMuc: T, SoTien: R, PhuongThuc: T, NguonGoc: T, MoTa: T, NguoiTao: T, Timestamp: T, SoCT: T, MaNhom: T } },
   NhatKyHoatDong: { auto: 'ID', cols: { Timestamp: T, NguoiDung: T, HanhDong: T, ChiTiet: T } },
   // Mới: dòng điều chỉnh tồn (hiện chỉ sinh khi chuyển dữ liệu, để giữ đúng số tồn thực tế trên Sheet cũ).
   // Được cộng vào sổ kho như mọi phiếu khác. DonGiaQuyDoi (nếu có) là giá vốn/đơn vị chính của phần tăng thêm.
@@ -108,7 +109,7 @@ const SCHEMA = {
   BaoGiaCT: { auto: 'ID', cols: CT_COLS },
   // Phiếu kiểm kê / nhập tồn đầu kỳ (thêm 10/2026). Phần làm thay đổi tồn kho nằm ở DieuChinhKho (cùng IDPhieu);
   // KiemKeCT chỉ lưu lại số sổ sách / thực tế / chênh lệch lúc lập để xem lại và in biên bản.
-  KiemKe: { pk: 'IDPhieu', cols: { IDPhieu: T, Ngay: T, Loai: T, GhiChu: T, SoMatHang: R, GiaTriChenhLech: R, NguoiTao: T, Timestamp: T } },
+  KiemKe: { pk: 'IDPhieu', cols: { IDPhieu: T, Ngay: T, Loai: T, GhiChu: T, SoMatHang: R, GiaTriChenhLech: R, NguoiTao: T, Timestamp: T, SoCT: T } },
   KiemKeCT: { auto: 'ID', cols: { IDPhieu: T, MaHH: T, TenHH: T, DVT: T, TonSo: R, ThucTe: R, ChenhLech: R, DonGia: R, LyDo: T } },
   // Phiếu trả hàng (thêm 12/2026): Loai 'TraBan' = khách trả lại hàng đã bán, 'TraMua' = mình trả lại nhà cung cấp. Luôn gắn
   // với 1 phiếu gốc; TraHangCT.IDCTGoc là ID dòng của XuatBanCT (TraBan) hoặc NhapKhoCT (TraMua). Tổng tiền hàng trả chép sang
@@ -117,13 +118,19 @@ const SCHEMA = {
   TraHang: {
     pk: 'IDPhieu', cols: {
       IDPhieu: T, Loai: T, IDPhieuGoc: T, LanTra: R, Ngay: T, MaDoiTac: T, TenDoiTac: T, LyDo: T, SoHD: T, KyHieuHD: T,
-      TongTienTruocThue: R, TongTienThue: R, TongTien: R, NguoiTao: T, Timestamp: T
+      TongTienTruocThue: R, TongTienThue: R, TongTien: R, NguoiTao: T, Timestamp: T, SoCT: T
     }
   },
   TraHangCT: { auto: 'ID', cols: { ...CT_COLS, Loai: T, IDCTGoc: R, GiaVon: R } },
   // Lịch sử khoá / mở khoá sổ, kèm số dư chụp lúc khoá để sau này kiểm lại kỳ đã khoá có bị lệch không.
   // Ngày đang khoá nằm ở Config 'NgayKhoaSo'.
   KhoaSo: { auto: 'ID', cols: { ThaoTac: T, NgayKhoa: T, NgayKhoaCu: T, LyDo: T, TienMat: R, ChuyenKhoan: R, The: R, PhaiThu: R, PhaiTra: R, GiaTriTon: R, NguoiTao: T, Timestamp: T } },
+  // Tiền ứng trước (thêm 12/2026). Tiền vào/ra là dòng Sổ quỹ có NguonGoc 'UngTruoc:KH:<MaKH>' / 'UngTruoc:NCC:<MaNCC>'.
+  // Dùng tiền đó trả cho phiếu = 1 dòng CanTru (không có tiền mặt chạy): SoTien > 0 trừ ứng trước vào phiếu, < 0 chuyển tiền
+  // thu dư của phiếu thành ứng trước. Còn ứng trước của đối tác = tiền trong Sổ quỹ - tổng CanTru.
+  CanTru: { pk: 'IDCanTru', cols: { IDCanTru: T, Ngay: T, LoaiDT: T, MaDoiTac: T, Bang: T, IDPhieu: T, SoTien: R, NguoiTao: T, Timestamp: T } },
+  // Mỗi lần bấm Lưu 1 khoản tiền gửi kèm 1 khoá; trùng khoá -> cả giao dịch bị huỷ, không ghi tiền 2 lần (xem ghiTienMotLan).
+  GuiMotLan: { pk: 'Khoa', cols: { Khoa: T, Timestamp: T } },
   // Mới: mỗi giao dịch SePay đã xử lý 1 dòng, MaGiaoDich là khoá chính -> chặn xử lý trùng.
   SePayGiaoDich: { pk: 'MaGiaoDich', cols: { MaGiaoDich: T, ThoiGian: T, SoTien: R, NoiDung: T, IDPhieu: T, KetQua: T, Timestamp: T } }
 };
@@ -148,19 +155,23 @@ const INDEXES = [
   ['ix_baogia_xuat', 'BaoGia', ['IDPhieuXuat']], ['ix_baogiact_phieu', 'BaoGiaCT', ['IDPhieu']], ['ix_baogiact_mahh', 'BaoGiaCT', ['MaHH']],
   ['ix_kiemke_ts', 'KiemKe', ['Timestamp']], ['ix_kiemkect_phieu', 'KiemKeCT', ['IDPhieu']],
   ['ix_trahang_ngay', 'TraHang', ['Ngay']], ['ix_trahang_goc', 'TraHang', ['IDPhieuGoc', 'LanTra'], true],
-  ['ix_trahangct_phieu', 'TraHangCT', ['IDPhieu']], ['ix_trahangct_mahh', 'TraHangCT', ['MaHH']], ['ix_trahangct_goc', 'TraHangCT', ['IDCTGoc']]
+  ['ix_trahangct_phieu', 'TraHangCT', ['IDPhieu']], ['ix_trahangct_mahh', 'TraHangCT', ['MaHH']], ['ix_trahangct_goc', 'TraHangCT', ['IDCTGoc']],
+  ['ix_cantru_phieu', 'CanTru', ['IDPhieu']], ['ix_cantru_doitac', 'CanTru', ['MaDoiTac']], ['ix_soquy_nhom', 'SoQuy', ['MaNhom']], ['ix_soquy_soct', 'SoQuy', ['SoCT']],
+  ...['XuatBan', 'NhapKho', 'SuaChua', 'GiaCong', 'TraHang', 'KiemKe'].map(b => ['ix_' + b.toLowerCase() + '_soct', b, ['SoCT'], true])
 ];
 
 // ===== TỰ NÂNG CẤP CẤU TRÚC CSDL ĐANG CHẠY THẬT =====
 // CSDL thật đã có dữ liệu nhiều tháng, không tạo lại được. Khi bản mới thêm BẢNG hoặc CỘT, Worker tự bổ sung ngay lần
 // đầu chạy (mỗi lần Cloudflare khởi động lại Worker kiểm 1 lần, ~3-4 lượt gọi D1):
 //   (1) bảng HangHoa chưa có -> CSDL trống, KHÔNG tự tạo (vẫn khởi tạo qua migrate.html như cũ);
-//   (2) với mỗi cột thêm SAU khi CSDL đã chạy (khai trong COT_THEM_SAU): thử SELECT cột đó, báo "no such column" thì
-//       ALTER TABLE ADD COLUMN (chỉ THÊM cột, dữ liệu cũ giữ nguyên);
+//   (2) cột thêm SAU khi CSDL đã chạy (khai trong COT_THEM_SAU) mà còn thiếu thì ALTER TABLE ADD COLUMN (chỉ THÊM cột);
 //   (3) CREATE TABLE / INDEX IF NOT EXISTS cho mọi bảng (bảng mới như BaoGia, KiemKe được tạo ở đây).
-// Không dùng PRAGMA (D1 bản thật có thể chặn). Lỗi ở bước này KHÔNG chặn app: ghi log, 60 giây sau thử lại.
-// THÊM CỘT MỚI VÀO BẢNG CŨ VỀ SAU: khai vào SCHEMA + thêm 1 dòng [bảng, cột] vào COT_THEM_SAU.
-const COT_THEM_SAU = [['DieuChinhKho', 'IDPhieu'], ['XuatBan', 'TienTraLai'], ['NhapKho', 'TienTraLai']];
+// Không dùng PRAGMA (D1 bản thật có thể chặn); cột đang có đọc từ câu CREATE TABLE trong sqlite_master (SQLite tự cập nhật khi
+// thêm cột) nên mỗi lần khởi động chỉ tốn 1 câu, mọi ALTER gom 1 batch. Lỗi ở bước này KHÔNG chặn app: ghi log, 60 giây sau thử lại.
+// THÊM CỘT MỚI VÀO BẢNG CŨ VỀ SAU: khai vào SCHEMA + thêm [bảng, cột] vào COT_THEM_SAU.
+const COT_THEM_SAU = [['DieuChinhKho', 'IDPhieu'], ['XuatBan', 'TienTraLai'], ['NhapKho', 'TienTraLai'],
+  ['KhachHang', 'SoNgayNo'], ['KhachHang', 'HanMucNo'], ['NhaCungCap', 'SoNgayNo'], ['XuatBan', 'HanThanhToan'], ['NhapKho', 'HanThanhToan'], ['SoQuy', 'MaNhom'],
+  ...['XuatBan', 'NhapKho', 'SuaChua', 'GiaCong', 'TraHang', 'KiemKe', 'SoQuy'].map(b => [b, 'SoCT'])];
 let _cauTruc = { xong: false, henThuLai: 0, dangChay: null };
 async function damBaoCauTruc(env) {
   if (_cauTruc.xong) return;
@@ -168,23 +179,52 @@ async function damBaoCauTruc(env) {
   if (Date.now() < _cauTruc.henThuLai) return;
   _cauTruc.dangChay = (async () => {
     const db = env.DB;
-    const coLoi = async sql => { try { await db.prepare(sql).all(); return ''; } catch (e) { return String((e && e.message) || e); } };
-    const loiHH = await coLoi(`SELECT 1 FROM "HangHoa" LIMIT 0`);
-    if (/no such table/i.test(loiHH)) return; // CSDL trống -> để migrate.initSchema tạo (lần sau kiểm lại)
-    if (loiHH) throw new Error(loiHH);
-    for (const [bang, cot] of COT_THEM_SAU) {
-      // Dùng [tên] chứ KHÔNG dùng "tên": SQLite coi "tên-cột-không-tồn-tại" là CHUỖI chữ -> SELECT vẫn chạy, không phát hiện thiếu cột.
-      const l = await coLoi(`SELECT [${cot}] FROM "${bang}" LIMIT 0`);
-      if (/no such column/i.test(l)) {
-        try { await db.prepare(`ALTER TABLE "${bang}" ADD COLUMN "${cot}" ${SCHEMA[bang].cols[cot]}`).run(); }
-        catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; } // 2 Worker cùng thêm 1 lúc
-      } else if (l && !/no such table/i.test(l)) throw new Error(l);
+    const docBang = async () => { const m = {}; (await db.prepare(`SELECT name, sql FROM sqlite_master WHERE type = 'table'`).all()).results.forEach(t => { m[t.name] = String(t.sql || ''); }); return m; };
+    const bang = await docBang();
+    if (!bang.HangHoa) return; // CSDL trống -> để migrate.initSchema tạo (lần sau kiểm lại)
+    const conThieu = ds => COT_THEM_SAU.filter(([b, c]) => ds[b] && !new RegExp(`["\\[\`\\s(,]${c}["\\]\`\\s]`).test(ds[b]));
+    const thieu = conThieu(bang);
+    if (thieu.length) {
+      try { await db.batch(thieu.map(([b, c]) => db.prepare(`ALTER TABLE "${b}" ADD COLUMN "${c}" ${SCHEMA[b].cols[c]}`))); }
+      catch (e) { if (conThieu(await docBang()).length) throw e; } // 2 Worker cùng thêm 1 lúc: Worker kia đã thêm xong thì đi tiếp
     }
     await db.batch(schemaStatements().map(s => db.prepare(s)));
+    await danhSoPhieuCu(env);
     _cauTruc.xong = true;
   })().catch(e => { _cauTruc.henThuLai = Date.now() + 60000; console.error('[phuonglinh-erp] damBaoCauTruc', String((e && e.message) || e)); })
     .finally(() => { _cauTruc.dangChay = null; });
   return _cauTruc.dangChay;
+}
+
+// ===== SỐ CHỨNG TỪ THEO NĂM: XB26-0001, NK26-0001, PT26-0001... =====
+// IDPhieu vẫn là khoá thật (liên kết dữ liệu, nội dung chuyển khoản SePay); SoCT chỉ để người đọc. Số cấp NGAY TRONG giao dịch ghi
+// phiếu = số lớn nhất của năm + 1 nên không trùng; hoàn tác / xoá phiếu mới nhất thì số đó được dùng lại.
+const TIEN_TO_SO = { XuatBan: 'XB', NhapKho: 'NK', SuaChua: 'SC', GiaCong: 'GC', TraHang: 'TH', KiemKe: 'KK' };
+const tienToSo = (bang, row) => (bang === 'SoQuy' ? (row.Loai === 'Thu' ? 'PT' : 'PC') : TIEN_TO_SO[bang]) + String(row.Ngay || '').slice(2, 4) + '-';
+const soCT = p => p.SoCT || p.IDPhieu || '';
+// rows: các dòng VỪA INSERT trong cùng batch ({ IDPhieu, Ngay, Loai, MaNhom }). Các dòng Sổ quỹ cùng MaNhom (1 phiếu thu trả nhiều phiếu) chung 1 số.
+function lenhDanhSo(env, bang, rows) {
+  const nhom = {};
+  rows.forEach(x => { if (!/^\d{4}-/.test(String(x.Ngay || ''))) return; const t = tienToSo(bang, x); (nhom[t] = nhom[t] || []).push(x); });
+  const khoa = bang === 'SoQuy' ? `COALESCE("SoQuy"."MaNhom","SoQuy"."IDPhieu")` : `"${bang}"."IDPhieu"`;
+  return Object.entries(nhom).map(([t, ds]) => env.DB.prepare(`UPDATE "${bang}" SET "SoCT" = ?1 || printf('%04d',
+      (SELECT COALESCE(MAX(CAST(substr("SoCT",6) AS INTEGER)),0) FROM "${bang}" WHERE "SoCT" >= ?1 AND "SoCT" < ?2) + 1 + (SELECT j.key FROM json_each(?3) j WHERE j.value = ${khoa}))
+    WHERE "IDPhieu" IN (SELECT value FROM json_each(?4))`).bind(t, t.slice(0, -1) + '.', JSON.stringify(duyNhat(ds.map(x => (bang === 'SoQuy' && x.MaNhom) || x.IDPhieu))), JSON.stringify(ds.map(x => x.IDPhieu))));
+}
+async function docSoCT(env, bang, id) { const x = await first(env, `SELECT "SoCT" FROM "${bang}" WHERE "IDPhieu" = ?1`, id); return (x && x.SoCT) || null; }
+// Sửa phiếu sang năm khác thì cấp số mới theo năm đó.
+const lenhDoiNam = (env, bang, phieuCu, ngayMoi) => String(phieuCu.Ngay || '').slice(0, 4) === String(ngayMoi || '').slice(0, 4) && phieuCu.SoCT ? [] : lenhDanhSo(env, bang, [{ IDPhieu: phieuCu.IDPhieu, Ngay: ngayMoi }]);
+// Lần đầu có cột SoCT: đánh số cho toàn bộ phiếu cũ theo thứ tự ngày trong từng năm. Bảng đã có dù chỉ 1 số thì thôi.
+async function danhSoPhieuCu(env) {
+  const bangs = [...Object.keys(TIEN_TO_SO), 'SoQuy'];
+  const r = await first(env, `SELECT ${bangs.map(b => `(SELECT COUNT(*) FROM (SELECT 1 FROM "${b}" WHERE "SoCT" IS NOT NULL LIMIT 1)) "${b}_co", (SELECT COUNT(*) FROM (SELECT 1 FROM "${b}" LIMIT 1)) "${b}_dong"`).join(', ')}`);
+  const can = bangs.filter(b => !r[b + '_co'] && r[b + '_dong']);
+  if (!can.length) return;
+  await env.DB.batch(can.map(b => {
+    const tt = b === 'SoQuy' ? `CASE "Loai" WHEN 'Thu' THEN 'PT' ELSE 'PC' END` : `'${TIEN_TO_SO[b]}'`;
+    return env.DB.prepare(`UPDATE "${b}" SET "SoCT" = t.so FROM (SELECT "IDPhieu" id, ${tt} || substr("Ngay",3,2) || '-' || printf('%04d', ROW_NUMBER() OVER (PARTITION BY ${b === 'SoQuy' ? '"Loai", ' : ''}substr("Ngay",1,4) ORDER BY "Ngay", "Timestamp", rowid)) so
+      FROM "${b}" WHERE "Ngay" LIKE '20__-%') t WHERE t.id = "${b}"."IDPhieu"`);
+  }));
 }
 
 function schemaStatements() {
@@ -505,21 +545,21 @@ async function docSuKienKho(env, maHHs) {
   // D1 chỉ cho tối đa 5 SELECT nối bằng UNION trong 1 câu -> hàng trả lại đọc bằng câu riêng rồi trộn vào.
   const j = JSON.stringify(maHHs), db = env.DB;
   const [chinh, tra] = await db.batch([db.prepare(`
-    SELECT c."MaHH" AS MaHH, h."Ngay" AS Ngay, h."Timestamp" AS TS, 1 AS K, c."ID" AS ID, c."SoLuongQuyDoi" AS Q, c."ThanhTien" AS TT, h."IDPhieu" AS Phieu, h."TenNCC" AS DoiTac
+    SELECT c."MaHH" AS MaHH, h."Ngay" AS Ngay, h."Timestamp" AS TS, 1 AS K, c."ID" AS ID, c."SoLuongQuyDoi" AS Q, c."ThanhTien" AS TT, h."IDPhieu" AS Phieu, h."SoCT" AS SoCT, h."TenNCC" AS DoiTac
       FROM "NhapKhoCT" c JOIN "NhapKho" h ON h."IDPhieu" = c."IDPhieu" WHERE c."MaHH" IN (SELECT value FROM json_each(?1))
-    UNION ALL SELECT c."MaHH", h."Ngay", h."Timestamp", 2, c."ID", -c."SoLuongQuyDoi", c."GiaVon", h."IDPhieu", h."TenKH"
+    UNION ALL SELECT c."MaHH", h."Ngay", h."Timestamp", 2, c."ID", -c."SoLuongQuyDoi", c."GiaVon", h."IDPhieu", h."SoCT", h."TenKH"
       FROM "XuatBanCT" c JOIN "XuatBan" h ON h."IDPhieu" = c."IDPhieu" WHERE c."MaHH" IN (SELECT value FROM json_each(?1))
-    UNION ALL SELECT c."MaHH", h."Ngay", h."Timestamp", 3, c."ID", -c."SoLuongQuyDoi", NULL, h."IDPhieu", h."TenKH"
+    UNION ALL SELECT c."MaHH", h."Ngay", h."Timestamp", 3, c."ID", -c."SoLuongQuyDoi", NULL, h."IDPhieu", h."SoCT", h."TenKH"
       FROM "SuaChuaCT" c JOIN "SuaChua" h ON h."IDPhieu" = c."IDPhieu" WHERE c."MaHH" IN (SELECT value FROM json_each(?1))
-    UNION ALL SELECT c."MaHH", h."Ngay", h."Timestamp", 4, c."ID", -c."SoLuongQuyDoi", NULL, h."IDPhieu", h."TenDoiTac"
+    UNION ALL SELECT c."MaHH", h."Ngay", h."Timestamp", 4, c."ID", -c."SoLuongQuyDoi", NULL, h."IDPhieu", h."SoCT", h."TenDoiTac"
       FROM "GiaCongCT" c JOIN "GiaCong" h ON h."IDPhieu" = c."IDPhieu" WHERE c."MaHH" IN (SELECT value FROM json_each(?1))
-    UNION ALL SELECT d."MaHH", d."Ngay", d."Timestamp", 5, d."ID", d."SoLuongQuyDoi", d."DonGiaQuyDoi", d."IDPhieu", d."LyDo"
+    UNION ALL SELECT d."MaHH", d."Ngay", d."Timestamp", 5, d."ID", d."SoLuongQuyDoi", d."DonGiaQuyDoi", d."IDPhieu", (SELECT k."SoCT" FROM "KiemKe" k WHERE k."IDPhieu" = d."IDPhieu"), d."LyDo"
       FROM "DieuChinhKho" d WHERE d."MaHH" IN (SELECT value FROM json_each(?1))
     ORDER BY MaHH, Ngay, TS, K, ID`).bind(j), db.prepare(`
     SELECT c."MaHH" AS MaHH, h."Ngay" AS Ngay, h."Timestamp" AS TS, CASE h."Loai" WHEN 'TraBan' THEN 6 ELSE 7 END AS K, c."ID" AS ID,
         CASE h."Loai" WHEN 'TraBan' THEN c."SoLuongQuyDoi" ELSE -c."SoLuongQuyDoi" END AS Q,
         CASE h."Loai" WHEN 'TraBan' THEN NULLIF(c."GiaVon",0) ELSE c."ThanhTien" / NULLIF(c."SoLuongQuyDoi",0) END AS TT,
-        h."IDPhieu" AS Phieu, h."TenDoiTac" AS DoiTac, c."IDCTGoc" AS Goc
+        h."IDPhieu" AS Phieu, h."SoCT" AS SoCT, h."TenDoiTac" AS DoiTac, c."IDCTGoc" AS Goc
       FROM "TraHangCT" c JOIN "TraHang" h ON h."IDPhieu" = c."IDPhieu" WHERE c."MaHH" IN (SELECT value FROM json_each(?1))
     ORDER BY MaHH, Ngay, TS, K, ID`).bind(j)]);
   const a = chinh.results, b = tra.results;
@@ -733,8 +773,13 @@ const NOI_DUNG_THAM_CHIEU = {
   NhaCungCap: [['NhapKho', 'MaNCC', 'phiếu nhập'], ['GiaCong', 'MaDoiTac', 'phiếu gia công']],
   KhachHang: [['XuatBan', 'MaKH', 'phiếu bán'], ['SuaChua', 'MaKH', 'phiếu sửa chữa'], ['GiaCong', 'MaDoiTac', 'phiếu gia công'], ['BaoGia', 'MaKH', 'báo giá']]
 };
+const GOC_UNG_TRUOC = { KhachHang: 'UngTruoc:KH:', NhaCungCap: 'UngTruoc:NCC:' };
 async function xoaDanhMucAnToan(env, bang, field, value) {
   if (!value) throw loi('KHONG_TIM_THAY');
+  if (GOC_UNG_TRUOC[bang]) {
+    const u = await first(env, `SELECT COUNT(*) n FROM "SoQuy" WHERE "NguonGoc" = ?1`, GOC_UNG_TRUOC[bang] + value);
+    if (Number(u.n)) throw loi('DANG_DUOC_SU_DUNG: Không xoá được — đối tác này còn khoản tiền ứng trước trong Sổ quỹ.');
+  }
   const ds = NOI_DUNG_THAM_CHIEU[bang];
   const r = await env.DB.batch(ds.map(([b, cot]) => env.DB.prepare(`SELECT COUNT(*) n FROM "${b}" WHERE "${cot}" = ?1`).bind(value)));
   const conDung = ds.map(([, , ten], i) => ({ ten, n: Number(r[i].results[0].n) || 0 })).filter(x => x.n > 0);
@@ -755,13 +800,20 @@ async function saveDoiTac(env, bang, idField, prefix, data) {
   data = data || {};
   const tenField = bang === 'KhachHang' ? 'TenKH' : 'TenNCC';
   const ten = data.TenNCC || data.TenKH;
+  // Số ngày nợ (trống = theo mức chung), hạn mức nợ (trống = không giới hạn, chỉ khách hàng).
+  const soHoacTrong = (v, ten2, max) => { if (v === '' || v === null || v === undefined) return null; const n = Number(v); if (!Number.isFinite(n) || n < 0 || n > max) throw loi(`SO_KHONG_HOP_LE: ${ten2}`); return Math.round(n); };
+  const them = {};
+  if ('SoNgayNo' in data) them.SoNgayNo = soHoacTrong(data.SoNgayNo, 'số ngày nợ từ 0 đến 999', 999);
+  if (bang === 'KhachHang' && 'HanMucNo' in data) them.HanMucNo = soHoacTrong(data.HanMucNo, 'hạn mức nợ', 1e13);
   if (data[idField]) {
-    const kq = await run(env, `UPDATE "${bang}" SET "${tenField}"=?2,"MST"=?3,"DiaChi"=?4,"SDT"=?5,"Email"=?6,"GhiChu"=?7 WHERE "${idField}"=?1`,
-      data[idField], ten || '', String(data.MST || ''), data.DiaChi || '', String(data.SDT || ''), data.Email || '', data.GhiChu || '');
-    if (kq.meta.changes) return { updated: true };
+    if (!String(ten || '').trim()) throw loi('THIEU_TEN: nhập tên đối tác');
+    const cot = Object.keys(them);
+    const kq = await run(env, `UPDATE "${bang}" SET "${tenField}"=?2,"MST"=?3,"DiaChi"=?4,"SDT"=?5,"Email"=?6,"GhiChu"=?7${cot.map((c, i) => `,"${c}"=?${8 + i}`).join('')} WHERE "${idField}"=?1`,
+      data[idField], ten || '', String(data.MST || ''), data.DiaChi || '', String(data.SDT || ''), data.Email || '', data.GhiChu || '', ...cot.map(c => them[c]));
+    if (kq.meta.changes) return { updated: true, id: data[idField] };
   }
   const id = taoId(prefix);
-  await env.DB.batch(lenhThem(env.DB, bang, [{ [idField]: id, [tenField]: ten, MST: data.MST || '', DiaChi: data.DiaChi || '', SDT: data.SDT || '', Email: data.Email || '', GhiChu: data.GhiChu || '' }]));
+  await env.DB.batch(lenhThem(env.DB, bang, [{ [idField]: id, [tenField]: ten, MST: data.MST || '', DiaChi: data.DiaChi || '', SDT: data.SDT || '', Email: data.Email || '', GhiChu: data.GhiChu || '', ...them }]));
   return { created: true, id };
 }
 
@@ -797,6 +849,13 @@ async function kiemTraTrungHoaDonNhap(env, data) {
 }
 
 // ================== LƯU PHIẾU (mỗi phiếu = 1 giao dịch) ==================
+// Hạn thanh toán riêng của phiếu; để trống = ngày phiếu + số ngày nợ của đối tác (xem taoTinhHan).
+function kiemHan(han, ngayPhieu) {
+  if (!han) return null;
+  if (!laNgayISO(han)) throw loi('NGAY_KHONG_HOP_LE: hạn thanh toán không đúng');
+  if (han < String(ngayPhieu || '').slice(0, 10)) throw loi('NGAY_KHONG_HOP_LE: hạn thanh toán phải từ ngày lập phiếu trở đi');
+  return han;
+}
 async function luuPhieuNhap(env, data, user) {
   data = data || {};
   const items = data.items || [];
@@ -812,15 +871,16 @@ async function luuPhieuNhap(env, data, user) {
     IDPhieu: idPhieu, Ngay: data.Ngay || homNayVN(), MaNCC: data.MaNCC || '', TenNCC: data.TenNCC || '',
     SoHDMuaVao: data.SoHDMuaVao || '', GhiChu: data.GhiChu || '',
     TongTienTruocThue: tongTienTruocThue, TongTienThue: tongTienThue, TongTien: tongTien,
-    DaTra: 0, NguoiTao: user.TenDangNhap, Timestamp: bayGio()
+    DaTra: 0, NguoiTao: user.TenDangNhap, Timestamp: bayGio(), HanThanhToan: kiemHan(data.HanThanhToan, data.Ngay || homNayVN())
   };
   const maHHs = duyNhat(dong.map(d => d.MaHH));
   await env.DB.batch([
-    ...lenhThem(env.DB, 'NhapKho', [phieu]),
+    ...lenhThem(env.DB, 'NhapKho', [phieu]), ...lenhDanhSo(env, 'NhapKho', [phieu]),
     ...lenhThem(env.DB, 'NhapKhoCT', dong.map(d => ({ ...d, IDPhieu: idPhieu }))),
     lenhTinhLaiTon(env.DB, maHHs)
   ]);
   const tonKhoCapNhat = await sauKhiGhiKho(env, maHHs);
+  phieu.SoCT = await docSoCT(env, 'NhapKho', idPhieu);
   return { idPhieu, tongTien, tongTienTruocThue, tongTienThue, phieu, tonKhoCapNhat };
 }
 
@@ -846,17 +906,18 @@ async function luuPhieuXuat(env, data, user) {
     IDPhieu: idPhieu, Ngay: data.Ngay || homNayVN(), MaKH: data.MaKH || '', TenKH: data.TenKH || '',
     MSTKhachHang: data.MSTKhachHang || '', SoHDDT: data.SoHDDT || '', KyHieuHD: data.KyHieuHD || '', GhiChu: data.GhiChu || '',
     TongTienTruocThue: tongTienTruocThue, TongTienThue: tongTienThue, TongTien: tongTien,
-    DaThu: 0, TrangThaiHD: data.SoHDDT ? 'DaXuat' : 'ChuaXuat', NguoiTao: user.TenDangNhap, Timestamp: bayGio()
+    DaThu: 0, TrangThaiHD: data.SoHDDT ? 'DaXuat' : 'ChuaXuat', NguoiTao: user.TenDangNhap, Timestamp: bayGio(), HanThanhToan: kiemHan(data.HanThanhToan, data.Ngay || homNayVN())
   };
   const maHHs = duyNhat(dong.map(d => d.MaHH));
   const lenh = [
-    ...lenhThem(env.DB, 'XuatBan', [phieu]),
+    ...lenhThem(env.DB, 'XuatBan', [phieu]), ...lenhDanhSo(env, 'XuatBan', [phieu]),
     ...lenhThem(env.DB, 'XuatBanCT', dong.map(d => ({ ...d, IDPhieu: idPhieu }))),
     lenhTinhLaiTon(env.DB, maHHs)
   ];
   if (idBaoGia) lenh.push(env.DB.prepare(`UPDATE "BaoGia" SET "TrangThai" = 'DaChot', "IDPhieuXuat" = ?2 WHERE "IDPhieu" = ?1`).bind(idBaoGia, idPhieu));
   await env.DB.batch(lenh);
   const tonKhoCapNhat = await sauKhiGhiKho(env, maHHs);
+  phieu.SoCT = await docSoCT(env, 'XuatBan', idPhieu);
   return { idPhieu, tongTien, tongTienTruocThue, tongTienThue, phieu, tonKhoCapNhat, idBaoGia: idBaoGia || undefined };
 }
 
@@ -886,10 +947,11 @@ async function luuPhieuSuaChua(env, data, user) {
     GhiChu: data.GhiChu || '', NguoiTao: user.TenDangNhap, Timestamp: bayGio()
   };
   const maHHs = duyNhat(dong.map(d => d.MaHH));
-  const lenh = [...lenhThem(env.DB, 'SuaChua', [phieu])];
+  const lenh = [...lenhThem(env.DB, 'SuaChua', [phieu]), ...lenhDanhSo(env, 'SuaChua', [phieu])];
   if (dong.length) lenh.push(...lenhThem(env.DB, 'SuaChuaCT', dong.map(d => ({ ...d, IDPhieu: idPhieu }))), lenhTinhLaiTon(env.DB, maHHs));
   await env.DB.batch(lenh);
   const tonKhoCapNhat = dong.length ? await sauKhiGhiKho(env, maHHs) : {};
+  phieu.SoCT = await docSoCT(env, 'SuaChua', idPhieu);
   return { idPhieu, tongTien, tongTienTruocThue, tongTienThue, phieu, tonKhoCapNhat };
 }
 
@@ -914,10 +976,11 @@ async function luuPhieuGiaCong(env, data, user) {
     NguoiTao: user.TenDangNhap, Timestamp: bayGio()
   };
   const maHHs = duyNhat(dong.map(d => d.MaHH));
-  const lenh = [...lenhThem(env.DB, 'GiaCong', [phieu])];
+  const lenh = [...lenhThem(env.DB, 'GiaCong', [phieu]), ...lenhDanhSo(env, 'GiaCong', [phieu])];
   if (dong.length) lenh.push(...lenhThem(env.DB, 'GiaCongCT', dong.map(d => ({ ...d, IDPhieu: idPhieu }))), lenhTinhLaiTon(env.DB, maHHs));
   await env.DB.batch(lenh);
   const tonKhoCapNhat = dong.length ? await sauKhiGhiKho(env, maHHs) : {};
+  phieu.SoCT = await docSoCT(env, 'GiaCong', idPhieu);
   return { idPhieu, chiPhiSauThue, phieu, tonKhoCapNhat };
 }
 
@@ -954,16 +1017,42 @@ function banGhiSoQuy(loai, nhomMuc, soTien, phuongThuc, nguonGoc, moTa, nguoiTao
 }
 
 const NHOM_MUC_THEO_BANG = { XuatBan: 'BanHang', NhapKho: 'MuaHang', SuaChua: 'SuaChua', GiaCong: 'GiaCong' };
+// Ngày thu/chi tiền: chọn được ngày đã qua, không nhận ngày sau hôm nay, không ghi vào kỳ đã khoá sổ.
+async function kiemNgayTien(env, ngay) {
+  const n = ngay || homNayVN();
+  if (!laNgayISO(n)) throw loi('NGAY_KHONG_HOP_LE: chọn lại ngày thu, chi');
+  if (n > homNayVN()) throw loi('NGAY_KHONG_HOP_LE: ngày thu, chi không được sau hôm nay');
+  await chanKhoaSo(env, n);
+  return n;
+}
+// Ghi tiền đúng 1 lần: khoaGui do trình duyệt tạo khi mở form. kiemSau = các điều kiện "phải KHÔNG có dòng nào" kiểm sau khi ghi,
+// ngay trong giao dịch: có dòng thì chèn lại chính khoá đó -> trùng khoá -> huỷ cả giao dịch. [{ sql: 'SELECT 1 ...', thamSo }]
+async function ghiTienMotLan(env, khoaGui, lenh, kiemSau = []) {
+  const khoa = String(khoaGui || '').slice(0, 80) || crypto.randomUUID(), db = env.DB;
+  try {
+    return (await db.batch([
+      db.prepare(`DELETE FROM "GuiMotLan" WHERE "Timestamp" < ?1`).bind(new Date(Date.now() - 3 * 86400e3).toISOString()),
+      db.prepare(`INSERT INTO "GuiMotLan" ("Khoa","Timestamp") VALUES (?1, ?2)`).bind(khoa, bayGio()), ...lenh,
+      ...kiemSau.map(k => db.prepare(`INSERT INTO "GuiMotLan" ("Khoa") SELECT ?1 WHERE EXISTS (${k.sql})`).bind(khoa, ...k.thamSo))
+    ])).slice(2, 2 + lenh.length);
+  } catch (e) {
+    if (!/GuiMotLan/.test(String(e.message))) throw e;
+    if (await first(env, `SELECT 1 co FROM "GuiMotLan" WHERE "Khoa" = ?1`, khoa)) throw loi('DA_GHI_ROI: khoản này đã được ghi, không ghi thêm lần nữa');
+    throw loi('PHIEU_VUA_THAY_DOI: số nợ vừa thay đổi, mở lại để xem số mới rồi ghi');
+  }
+}
 // Cộng tiền đã thu/đã trả + ghi Sổ quỹ trong CÙNG 1 giao dịch (bản GAS là 2 bước rời, có thể lệch nhau).
-async function capNhatThanhToan(env, bang, cot, idPhieu, soTien, phuongThuc, tenNguoiDung, lenhThemVao = []) {
+async function capNhatThanhToan(env, bang, cot, idPhieu, soTien, phuongThuc, tenNguoiDung, o = {}) {
   if (!['DaThu', 'DaTra'].includes(cot)) throw loi('LOAI_TIEN_KHONG_HOP_LE');
-  const found = await first(env, `SELECT "IDPhieu" FROM "${bang}" WHERE "IDPhieu" = ?1`, idPhieu);
+  const found = await first(env, `SELECT * FROM "${bang}" WHERE "IDPhieu" = ?1`, idPhieu);
   if (!found) throw loi('KHONG_TIM_THAY_PHIEU');
+  if (bang === 'GiaCong' && cot !== (found.Loai === 'NhanGiaCongChoKhach' ? 'DaThu' : 'DaTra')) throw loi('LOAI_TIEN_KHONG_HOP_LE');
   const so = Number(soTien) || 0;
-  const banGhiQuy = banGhiSoQuy(cot === 'DaThu' ? 'Thu' : 'Chi', NHOM_MUC_THEO_BANG[bang] || 'ChiKhac', so, phuongThuc, `${bang}:${idPhieu}`, '', tenNguoiDung);
-  const lenh = [...lenhThemVao, env.DB.prepare(`UPDATE "${bang}" SET "${cot}" = COALESCE("${cot}",0) + ?2 WHERE "IDPhieu" = ?1`).bind(idPhieu, so)];
-  if (banGhiQuy) lenh.push(...lenhThem(env.DB, 'SoQuy', [banGhiQuy]));
-  await env.DB.batch(lenh);
+  if (so <= 0) throw loi('SO_TIEN_KHONG_HOP_LE');
+  const banGhiQuy = banGhiSoQuy(cot === 'DaThu' ? 'Thu' : 'Chi', NHOM_MUC_THEO_BANG[bang] || 'ChiKhac', so, phuongThuc, `${bang}:${idPhieu}`, o.moTa || '', tenNguoiDung, await kiemNgayTien(env, o.ngay));
+  await ghiTienMotLan(env, o.khoaGui, [...(o.lenhThemVao || []), env.DB.prepare(`UPDATE "${bang}" SET "${cot}" = COALESCE("${cot}",0) + ?2 WHERE "IDPhieu" = ?1`).bind(idPhieu, so),
+    ...lenhThem(env.DB, 'SoQuy', [banGhiQuy]), ...lenhDanhSo(env, 'SoQuy', [banGhiQuy])]);
+  banGhiQuy.SoCT = await docSoCT(env, 'SoQuy', banGhiQuy.IDPhieu);
   return { updated: true, banGhiQuy };
 }
 
@@ -1016,13 +1105,15 @@ async function xoaPhieu(env, bang, idPhieu) {
   if (!found) throw loi('KHONG_TIM_THAY_PHIEU');
   await chanKhoaSo(env, found.Ngay);
   await chanNeuCoTraHang(env, idPhieu, 'xoá');
-  if (found.TrangThaiHD === 'DaXuat') throw loi(`DA_XUAT_HOA_DON: Phiếu ${idPhieu} đã xuất hoá đơn điện tử${found.SoHDDT ? ' (số ' + found.SoHDDT + ')' : ''} nên không xoá được. ${HUONG_DAN_HOA_DON}`);
+  if (found.TrangThaiHD === 'DaXuat') throw loi(`DA_XUAT_HOA_DON: Phiếu ${soCT(found)} đã xuất hoá đơn điện tử${found.SoHDDT ? ' (số ' + found.SoHDDT + ')' : ''} nên không xoá được. ${HUONG_DAN_HOA_DON}`);
   // Đã thu/chi thì phải huỷ khoản trong Sổ quỹ trước — không tự xoá tiền, cũng không để dòng quỹ mồ côi.
   const quy = await allRaw(env, `SELECT "Ngay","SoTien" FROM "SoQuy" WHERE "NguonGoc" = ?1 ORDER BY "Ngay","Timestamp"`, `${bang}:${idPhieu}`);
   if (quy.length) {
     const ds = quy.slice(0, 5).map(q => `${ngayVN(q.Ngay)}: ${tienVN(q.SoTien)} đ`).join('; ');
-    throw loi(`PHIEU_DA_THU_CHI: Phiếu ${idPhieu} đang có ${quy.length} khoản trong Sổ quỹ (${ds}${quy.length > 5 ? '; …' : ''}). Vào tab Sổ quỹ, bấm huỷ các khoản này trước rồi mới xoá phiếu.`);
+    throw loi(`PHIEU_DA_THU_CHI: Phiếu ${soCT(found)} đang có ${quy.length} khoản trong Sổ quỹ (${ds}${quy.length > 5 ? '; …' : ''}). Vào tab Sổ quỹ, bấm huỷ các khoản này trước rồi mới xoá phiếu.`);
   }
+  const canTru = await first(env, `SELECT COUNT(*) n FROM "CanTru" WHERE "IDPhieu" = ?1`, idPhieu);
+  if (Number(canTru.n)) throw loi(`PHIEU_DA_THU_CHI: Phiếu ${soCT(found)} đang có dòng trừ tiền ứng trước. Mở phiếu, huỷ các dòng đó ở phần "Các lần thanh toán" rồi mới xoá phiếu.`);
   const ct = await allRaw(env, `SELECT "MaHH" FROM "${bangCT}" WHERE "IDPhieu" = ?1`, idPhieu);
   const maHHs = duyNhat(ct.map(r => r.MaHH));
   const lenh = [
@@ -1047,11 +1138,17 @@ async function xoaPhieu(env, bang, idPhieu) {
 // dòng mới có đủ tồn hay không — chỉ khi qua được bước này mới phát 1 batch duy nhất để ghi thật.
 async function chanNeuDaXuatHD(phieuCu, idPhieu) {
   if (!phieuCu) throw loi('KHONG_TIM_THAY_PHIEU');
-  if (phieuCu.TrangThaiHD === 'DaXuat') throw loi(`DA_XUAT_HOA_DON: Phiếu ${idPhieu} đã xuất hoá đơn điện tử (số ${phieuCu.SoHDDT || ''}), không sửa trực tiếp được. ${HUONG_DAN_HOA_DON}`);
+  if (phieuCu.TrangThaiHD === 'DaXuat') throw loi(`DA_XUAT_HOA_DON: Phiếu ${soCT(phieuCu)} đã xuất hoá đơn điện tử (số ${phieuCu.SoHDDT || ''}), không sửa trực tiếp được. ${HUONG_DAN_HOA_DON}`);
+}
+// Phiếu đã trừ tiền ứng trước của khách A thì không đổi sang khách B (tiền ứng của A đang nằm trong phiếu).
+async function chanDoiDoiTac(env, idPhieu, maCu, maMoi) {
+  if (String(maCu || '') === String(maMoi || '')) return;
+  const c = await first(env, `SELECT COUNT(*) n FROM "CanTru" WHERE "IDPhieu" = ?1`, idPhieu);
+  if (Number(c.n)) throw loi('PHIEU_DA_THU_CHI: Phiếu đang dùng tiền ứng trước của đối tác hiện tại nên không đổi sang đối tác khác được. Mở phiếu, huỷ dòng trừ ứng trước rồi sửa lại.');
 }
 async function chanNeuCoTraHang(env, idPhieu, viec) {
-  const r = await first(env, `SELECT COUNT(*) n, MIN("IDPhieu") ma FROM "TraHang" WHERE "IDPhieuGoc" = ?1`, idPhieu);
-  if (Number(r.n)) throw loi(`PHIEU_CO_TRA_HANG: Phiếu ${idPhieu} đang có ${r.n} phiếu trả hàng (${r.ma}${r.n > 1 ? ', …' : ''}) nên không ${viec} được. Xoá phiếu trả hàng ở tab Trả hàng trước.`);
+  const r = await first(env, `SELECT COUNT(*) n, MIN(COALESCE("SoCT","IDPhieu")) ma FROM "TraHang" WHERE "IDPhieuGoc" = ?1`, idPhieu);
+  if (Number(r.n)) throw loi(`PHIEU_CO_TRA_HANG: Phiếu này đang có ${r.n} phiếu trả hàng (${r.ma}${r.n > 1 ? ', …' : ''}) nên không ${viec} được. Xoá phiếu trả hàng ở tab Trả hàng trước.`);
 }
 async function chuanBiSuaPhieu(env, bangCT, idPhieu, items, choPhepTonKhoAm) {
   const ctCu = await allRaw(env, `SELECT "MaHH","SoLuongQuyDoi" FROM "${bangCT}" WHERE "IDPhieu" = ?1`, idPhieu);
@@ -1074,15 +1171,18 @@ async function suaPhieuXuat(env, idPhieu, data) {
   await chanNeuDaXuatHD(phieuCu, idPhieu);
   await chanKhoaSo(env, phieuCu.Ngay, data.Ngay || phieuCu.Ngay);
   await chanNeuCoTraHang(env, idPhieu, 'sửa');
+  await chanDoiDoiTac(env, idPhieu, phieuCu.MaKH, data.MaKH);
   const { dong: dongTho, hhMap, maHHCu } = await chuanBiSuaPhieu(env, 'XuatBanCT', idPhieu, items, data.choPhepTonKhoAm);
   const dong = dongTho.map(d => ({ ...d, GiaVon: hhMap[d.MaHH] ? Number(hhMap[d.MaHH].GiaVonTB) || 0 : 0 }));
   const tongTienTruocThue = tong(dong, d => d.ThanhTien), tongTienThue = tong(dong, d => d.TienThue);
   const tongTien = tongTienTruocThue + tongTienThue;
   const maHHHopNhat = duyNhat([...maHHCu, ...dong.map(d => d.MaHH)]);
+  const han = data.HanThanhToan === undefined ? phieuCu.HanThanhToan : kiemHan(data.HanThanhToan, data.Ngay || phieuCu.Ngay);
   await env.DB.batch([
     env.DB.prepare(`DELETE FROM "XuatBanCT" WHERE "IDPhieu" = ?1`).bind(idPhieu),
-    env.DB.prepare(`UPDATE "XuatBan" SET "Ngay"=?2,"MaKH"=?3,"TenKH"=?4,"MSTKhachHang"=?5,"GhiChu"=?6,"TongTienTruocThue"=?7,"TongTienThue"=?8,"TongTien"=?9 WHERE "IDPhieu"=?1`)
-      .bind(idPhieu, data.Ngay || phieuCu.Ngay, data.MaKH || '', data.TenKH || '', data.MSTKhachHang || '', data.GhiChu || '', tongTienTruocThue, tongTienThue, tongTien),
+    env.DB.prepare(`UPDATE "XuatBan" SET "Ngay"=?2,"MaKH"=?3,"TenKH"=?4,"MSTKhachHang"=?5,"GhiChu"=?6,"TongTienTruocThue"=?7,"TongTienThue"=?8,"TongTien"=?9,"HanThanhToan"=?10 WHERE "IDPhieu"=?1`)
+      .bind(idPhieu, data.Ngay || phieuCu.Ngay, data.MaKH || '', data.TenKH || '', data.MSTKhachHang || '', data.GhiChu || '', tongTienTruocThue, tongTienThue, tongTien, han || null),
+    ...lenhDoiNam(env, 'XuatBan', phieuCu, data.Ngay || phieuCu.Ngay),
     ...lenhThem(env.DB, 'XuatBanCT', dong.map(d => ({ ...d, IDPhieu: idPhieu }))),
     lenhTinhLaiTon(env.DB, maHHHopNhat)
   ]);
@@ -1097,6 +1197,7 @@ async function suaPhieuSuaChua(env, idPhieu, data) {
   const phieuCu = await first(env, `SELECT * FROM "SuaChua" WHERE "IDPhieu" = ?1`, idPhieu);
   await chanNeuDaXuatHD(phieuCu, idPhieu);
   await chanKhoaSo(env, phieuCu.Ngay, data.Ngay || phieuCu.Ngay);
+  await chanDoiDoiTac(env, idPhieu, phieuCu.MaKH, data.MaKH);
   const { dong, maHHCu } = await chuanBiSuaPhieu(env, 'SuaChuaCT', idPhieu, items, data.choPhepTonKhoAm);
   const tongTienLinhKien = tong(dong, d => d.ThanhTien), tongTienLinhKienThue = tong(dong, d => d.TienThue);
   const tienCong = Number(data.TienCong) || 0;
@@ -1116,6 +1217,7 @@ async function suaPhieuSuaChua(env, idPhieu, data) {
         Number(data.BaoHanhNgay) || 0, tienCong, data.TienCongThueSuat || '0', tienCongThue,
         tongTienLinhKien, tongTienLinhKienThue, tongTienTruocThue, tongTienThue, tongTien, data.GhiChu || '')
   ];
+  lenh.push(...lenhDoiNam(env, 'SuaChua', phieuCu, data.Ngay || phieuCu.Ngay));
   if (dong.length) lenh.push(...lenhThem(env.DB, 'SuaChuaCT', dong.map(d => ({ ...d, IDPhieu: idPhieu }))));
   if (maHHHopNhat.length) lenh.push(lenhTinhLaiTon(env.DB, maHHHopNhat));
   await env.DB.batch(lenh);
@@ -1130,6 +1232,7 @@ async function suaPhieuGiaCong(env, idPhieu, data) {
   const phieuCu = await first(env, `SELECT * FROM "GiaCong" WHERE "IDPhieu" = ?1`, idPhieu);
   await chanNeuDaXuatHD(phieuCu, idPhieu);
   await chanKhoaSo(env, phieuCu.Ngay, data.Ngay || phieuCu.Ngay);
+  await chanDoiDoiTac(env, idPhieu, phieuCu.MaDoiTac, data.MaDoiTac);
   const { dong, maHHCu } = await chuanBiSuaPhieu(env, 'GiaCongCT', idPhieu, items, data.choPhepTonKhoAm);
   const chiPhiTruocThue = Number(data.ChiPhiGiaCong) || 0;
   const tienThueGiaCong = tinhTienThue(chiPhiTruocThue, data.ThueSuatGiaCong);
@@ -1144,6 +1247,7 @@ async function suaPhieuGiaCong(env, idPhieu, data) {
         Number(data.SoLuongSanPham) || 0, data.DonViTinh || '', chiPhiTruocThue, data.ThueSuatGiaCong || '0',
         tienThueGiaCong, chiPhiSauThue, data.NgayHenTra || '', data.GhiChu || '')
   ];
+  lenh.push(...lenhDoiNam(env, 'GiaCong', phieuCu, data.Ngay || phieuCu.Ngay));
   if (dong.length) lenh.push(...lenhThem(env.DB, 'GiaCongCT', dong.map(d => ({ ...d, IDPhieu: idPhieu }))));
   if (maHHHopNhat.length) lenh.push(lenhTinhLaiTon(env.DB, maHHHopNhat));
   await env.DB.batch(lenh);
@@ -1240,9 +1344,9 @@ async function ghiLo(env, bo, cacPhieu) {
   const maHHs = duyNhat(cacPhieu.flatMap(p => p.dong.map(d => d.MaHH)));
   const lenh = [
     ...lenhThem(env.DB, 'KhachHang', bo.khMoi), ...lenhThem(env.DB, 'NhaCungCap', bo.nccMoi), ...lenhThem(env.DB, 'HangHoa', bo.hhMoi),
-    ...lenhThem(env.DB, 'XuatBan', xb.map(p => p.phieu)), ...lenhThem(env.DB, 'XuatBanCT', xb.flatMap(p => p.dong)),
-    ...lenhThem(env.DB, 'NhapKho', nk.map(p => p.phieu)), ...lenhThem(env.DB, 'NhapKhoCT', nk.flatMap(p => p.dong)),
-    ...lenhThem(env.DB, 'SoQuy', cacPhieu.map(p => p.quy).filter(Boolean))
+    ...lenhThem(env.DB, 'XuatBan', xb.map(p => p.phieu)), ...lenhDanhSo(env, 'XuatBan', xb.map(p => p.phieu)), ...lenhThem(env.DB, 'XuatBanCT', xb.flatMap(p => p.dong)),
+    ...lenhThem(env.DB, 'NhapKho', nk.map(p => p.phieu)), ...lenhDanhSo(env, 'NhapKho', nk.map(p => p.phieu)), ...lenhThem(env.DB, 'NhapKhoCT', nk.flatMap(p => p.dong)),
+    ...lenhThem(env.DB, 'SoQuy', cacPhieu.map(p => p.quy).filter(Boolean)), ...lenhDanhSo(env, 'SoQuy', cacPhieu.map(p => p.quy).filter(Boolean))
   ];
   if (maHHs.length) lenh.push(lenhTinhLaiTon(env.DB, maHHs));
   if (lenh.length) await env.DB.batch(lenh);
@@ -1364,15 +1468,15 @@ function ngayLuiVN(soNgay) {
   d.setUTCDate(d.getUTCDate() - soNgay);
   return d.toISOString().slice(0, 10);
 }
-const SO_NGAY_NO_QUA_HAN = 30; // khoản phải thu quá 30 ngày kể từ ngày lập phiếu thì tính là "quá hạn" (app chưa có ngày hẹn thanh toán)
+const SO_NGAY_NO_MAC_DINH = 30; // khi Cài đặt chưa khai số ngày nợ chung
 const SO_NGAY_BAO_GIA_CHO = 7; // báo giá "Đã gửi khách" quá 7 ngày chưa có phản hồi
 
 async function getDashboard(env) {
   const thang = thangVN();
   const thangDau = thangVN(-11); // chuỗi 12 tháng gần nhất (gồm tháng này)
-  const hanNo = ngayLuiVN(SO_NGAY_NO_QUA_HAN), hanBaoGia = ngayLuiVN(SO_NGAY_BAO_GIA_CHO);
+  const hanBaoGia = ngayLuiVN(SO_NGAY_BAO_GIA_CHO);
   const db = env.DB;
-  // Các khoản còn nợ của khách (bán hàng + sửa chữa + nhận gia công) — dùng chung cho đếm và liệt kê nợ quá hạn
+  // Các khoản còn nợ của khách (bán hàng + sửa chữa + nhận gia công)
   const PHAI_THU = `SELECT 'Bán hàng' loai, "Ngay" ngay, COALESCE(NULLIF("TenKH",''),'Khách lẻ') doiTac, ${NO_BAN} no FROM "XuatBan"
                     UNION ALL SELECT 'Sửa chữa', "Ngay", COALESCE(NULLIF("TenKH",''),'Khách lẻ'), COALESCE("TongTien",0) - COALESCE("DaThu",0) FROM "SuaChua"
                     UNION ALL SELECT 'Gia công', "Ngay", COALESCE(NULLIF("TenDoiTac",''),'Khách lẻ'), COALESCE("ChiPhiGiaCong",0) - COALESCE("DaThu",0) FROM "GiaCong" WHERE "Loai" = 'NhanGiaCongChoKhach'`;
@@ -1398,12 +1502,11 @@ async function getDashboard(env) {
     db.prepare(`SELECT substr(ngay,1,7) t, COALESCE(SUM(v),0) v FROM ${GIA_VON_BAN} WHERE substr(ngay,1,7) >= ?1 GROUP BY t`).bind(thangDau),
     db.prepare(`SELECT substr("Ngay",1,7) t, COALESCE(SUM(${GC_TRUOC_THUE}),0) v FROM "GiaCong" WHERE "Loai" = 'ThueNgoaiGiaCong' AND substr("Ngay",1,7) >= ?1 GROUP BY t`).bind(thangDau),
     db.prepare(`SELECT substr(ngay,1,7) t, COALESCE(SUM(v),0) v FROM ${NHAP_THUAN} WHERE substr(ngay,1,7) >= ?1 GROUP BY t`).bind(thangDau),
-    // ---- "cần xử lý" (16..19) ----
+    // ---- "cần xử lý" (16..17) ----
     db.prepare(`SELECT COUNT(*) n, COALESCE(SUM(COALESCE("TongTien",0) - COALESCE("TienTraLai",0)),0) v FROM "XuatBan" WHERE ${CHUA_XUAT_HD}`),
-    db.prepare(`SELECT COUNT(*) n, COALESCE(SUM(no),0) v FROM (${PHAI_THU}) WHERE no > 0 AND ngay <= ?1`).bind(hanNo),
-    db.prepare(`SELECT loai, ngay, doiTac, no FROM (${PHAI_THU}) WHERE no > 0 AND ngay <= ?1 ORDER BY ngay ASC, no DESC LIMIT 5`).bind(hanNo),
     db.prepare(`SELECT COUNT(*) n, COALESCE(SUM(COALESCE("TongTien",0)),0) v FROM "BaoGia" WHERE "TrangThai" = 'DaGui' AND "Ngay" <= ?1`).bind(hanBaoGia)
   ]);
+  const quaHan = (await getCongNo(env)).phaiThu.filter(x => x.soNgayQua > 0).sort((a, b) => b.soNgayQua - a.soNgayQua || b.conNo - a.conNo);
   const v = i => Number(r[i].results[0].v) || 0;
   const theoThang = i => { const m = {}; r[i].results.forEach(x => { m[x.t] = Number(x.v) || 0; }); return m; };
   const [xb, sc, gcThu, giaVon, gcTra, nhap] = [10, 11, 12, 13, 14, 15].map(theoThang);
@@ -1425,9 +1528,8 @@ async function getDashboard(env) {
     doanhThuNam: chuoi12Thang.filter(m => m.thang.startsWith(namHienTai)).reduce((s, m) => s + m.doanhThu, 0),
     soThangDaQuaTrongNam: Number(thang.slice(5, 7)),
     tienChuaXuatHD: v(16),
-    noQuaHan: { soNgay: SO_NGAY_NO_QUA_HAN, so: Number(r[17].results[0].n) || 0, tong: Number(r[17].results[0].v) || 0,
-      ds: r[18].results.map(x => ({ loai: x.loai, ngay: x.ngay, doiTac: x.doiTac, conNo: Number(x.no) || 0 })) },
-    baoGiaCho: { soNgay: SO_NGAY_BAO_GIA_CHO, so: Number(r[19].results[0].n) || 0, tong: Number(r[19].results[0].v) || 0 }
+    noQuaHan: { so: quaHan.length, tong: tong(quaHan, x => x.conNo), ds: quaHan.slice(0, 5).map(x => ({ loai: x.loai, ngay: x.ngay, han: x.han, soNgayQua: x.soNgayQua, doiTac: x.doiTac, conNo: x.conNo })) },
+    baoGiaCho: { soNgay: SO_NGAY_BAO_GIA_CHO, so: Number(r[17].results[0].n) || 0, tong: Number(r[17].results[0].v) || 0 }
   };
 }
 
@@ -1500,26 +1602,71 @@ async function getSoSanhThangHienTai(env) {
   };
 }
 
+// ================== HẠN THANH TOÁN ==================
+// Hạn của phiếu = hạn ghi riêng trên phiếu, nếu trống = ngày phiếu + số ngày nợ của đối tác, đối tác chưa khai thì theo mức chung ở Cài đặt.
+const KHOA_NGAY_NO = { KH: 'SoNgayNoKH', NCC: 'SoNgayNoNCC' };
+const soNgayNoChung = (cfg, loaiDT) => { const v = cfg[KHOA_NGAY_NO[loaiDT]]; return v === undefined || v === null || v === '' || !Number.isFinite(Number(v)) ? SO_NGAY_NO_MAC_DINH : Number(v); };
+const congNgay = (iso, n) => { const t = Date.parse(String(iso).slice(0, 10) + 'T00:00:00Z'); return Number.isNaN(t) ? '' : new Date(t + n * 86400e3).toISOString().slice(0, 10); };
+const soNgayGiua = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400e3);
+function tinhHan(cfg, loaiDT, ngay, hanRieng, dt) {
+  const rieng = dt && dt.SoNgayNo !== '' && dt.SoNgayNo !== null && dt.SoNgayNo !== undefined;
+  const han = hanRieng || congNgay(ngay, rieng ? Number(dt.SoNgayNo) : soNgayNoChung(cfg, loaiDT));
+  return { han, soNgayQua: han ? Math.max(0, soNgayGiua(han, homNayVN())) : 0 };
+}
+async function getCauHinhCongNo(env) { const c = await docConfig(env); return { SoNgayNoKH: soNgayNoChung(c, 'KH'), SoNgayNoNCC: soNgayNoChung(c, 'NCC') }; }
+async function capNhatCauHinhCongNo(env, data) {
+  const lenh = Object.values(KHOA_NGAY_NO).filter(k => data && data[k] !== undefined).map(k => {
+    const n = Number(data[k]); if (data[k] === '' || !Number.isInteger(n) || n < 0 || n > 999) throw loi('SO_KHONG_HOP_LE: số ngày nợ từ 0 đến 999');
+    return lenhGhiConfig(env, k, String(n));
+  });
+  if (lenh.length) await env.DB.batch(lenh);
+  return getCauHinhCongNo(env);
+}
+async function capNhatHanThanhToan(env, bang, idPhieu, han) {
+  if (!['XuatBan', 'NhapKho'].includes(bang)) throw loi('BANG_KHONG_HOP_LE');
+  const p = await first(env, `SELECT "Ngay" FROM "${bang}" WHERE "IDPhieu" = ?1`, idPhieu);
+  if (!p) throw loi('KHONG_TIM_THAY_PHIEU');
+  await run(env, `UPDATE "${bang}" SET "HanThanhToan" = ?2 WHERE "IDPhieu" = ?1`, idPhieu, kiemHan(han, p.Ngay));
+  return { updated: true, phieu: chuanHoaDong(await first(env, `SELECT * FROM "${bang}" WHERE "IDPhieu" = ?1`, idPhieu)) };
+}
+
+// ================== CÔNG NỢ ==================
 async function getCongNo(env) {
   const db = env.DB;
   // tongTien đã trừ hàng trả lại (traLai) nên tongTien - daNhan/daTra = conNo.
   const [thu, tra] = await db.batch([
-    db.prepare(`SELECT "IDPhieu" idPhieu, 'Bán hàng' loai, "Ngay" ngay, COALESCE(NULLIF("TenKH",''),'Khách lẻ') doiTac, "MaKH" maDoiTac, COALESCE("TongTien",0) - COALESCE("TienTraLai",0) tongTien, COALESCE("TienTraLai",0) traLai, COALESCE("DaThu",0) daNhan
-                  FROM "XuatBan" WHERE ${NO_BAN} > 0 OR (${NO_BAN} < 0 AND COALESCE("TienTraLai",0) > 0)
-                UNION ALL SELECT "IDPhieu", 'Sửa chữa', "Ngay", COALESCE(NULLIF("TenKH",''),'Khách lẻ'), "MaKH", COALESCE("TongTien",0), 0, COALESCE("DaThu",0)
+    db.prepare(`SELECT "IDPhieu" idPhieu, "SoCT" soCT, 'Bán hàng' loai, "Ngay" ngay, "HanThanhToan" hanRieng, COALESCE(NULLIF("TenKH",''),'Khách lẻ') doiTac, "MaKH" maDoiTac, COALESCE("TongTien",0) - COALESCE("TienTraLai",0) tongTien, COALESCE("TienTraLai",0) traLai, COALESCE("DaThu",0) daNhan
+                  FROM "XuatBan" WHERE ${NO_BAN} <> 0
+                UNION ALL SELECT "IDPhieu", "SoCT", 'Sửa chữa', "Ngay", NULL, COALESCE(NULLIF("TenKH",''),'Khách lẻ'), "MaKH", COALESCE("TongTien",0), 0, COALESCE("DaThu",0)
                   FROM "SuaChua" WHERE COALESCE("TongTien",0) - COALESCE("DaThu",0) > 0
-                UNION ALL SELECT "IDPhieu", 'Gia công', "Ngay", COALESCE("TenDoiTac",''), "MaDoiTac", COALESCE("ChiPhiGiaCong",0), 0, COALESCE("DaThu",0)
+                UNION ALL SELECT "IDPhieu", "SoCT", 'Gia công', "Ngay", NULL, COALESCE("TenDoiTac",''), "MaDoiTac", COALESCE("ChiPhiGiaCong",0), 0, COALESCE("DaThu",0)
                   FROM "GiaCong" WHERE "Loai" = 'NhanGiaCongChoKhach' AND COALESCE("ChiPhiGiaCong",0) - COALESCE("DaThu",0) > 0`),
-    db.prepare(`SELECT "IDPhieu" idPhieu, 'Nhập kho' loai, "Ngay" ngay, COALESCE("TenNCC",'') doiTac, "MaNCC" maDoiTac, COALESCE("TongTien",0) - COALESCE("TienTraLai",0) tongTien, COALESCE("TienTraLai",0) traLai, COALESCE("DaTra",0) daTra
-                  FROM "NhapKho" WHERE ${NO_MUA} > 0 OR (${NO_MUA} < 0 AND COALESCE("TienTraLai",0) > 0)
-                UNION ALL SELECT "IDPhieu", 'Thuê gia công', "Ngay", COALESCE("TenDoiTac",''), "MaDoiTac", COALESCE("ChiPhiGiaCong",0), 0, COALESCE("DaTra",0)
+    db.prepare(`SELECT "IDPhieu" idPhieu, "SoCT" soCT, 'Nhập kho' loai, "Ngay" ngay, "HanThanhToan" hanRieng, COALESCE("TenNCC",'') doiTac, "MaNCC" maDoiTac, COALESCE("TongTien",0) - COALESCE("TienTraLai",0) tongTien, COALESCE("TienTraLai",0) traLai, COALESCE("DaTra",0) daTra
+                  FROM "NhapKho" WHERE ${NO_MUA} <> 0
+                UNION ALL SELECT "IDPhieu", "SoCT", 'Thuê gia công', "Ngay", NULL, COALESCE("TenDoiTac",''), "MaDoiTac", COALESCE("ChiPhiGiaCong",0), 0, COALESCE("DaTra",0)
                   FROM "GiaCong" WHERE "Loai" = 'ThueNgoaiGiaCong' AND COALESCE("ChiPhiGiaCong",0) - COALESCE("DaTra",0) > 0`)
   ]);
-  const dsThu = thu.results.map(x => ({ ...chuanHoaDong(x), conNo: x.tongTien - x.daNhan }));
-  const dsTra = tra.results.map(x => ({ ...chuanHoaDong(x), conNo: x.tongTien - x.daTra }));
-  // Hàng đã trả nhưng tiền thu/trả trước đó còn dư: mình phải hoàn cho khách / nhà cung cấp phải hoàn cho mình.
+  const [cfg, timKH, timNCC, ung] = await Promise.all([docConfig(env), napBoTimDoiTac(env, 'KH'), napBoTimDoiTac(env, 'NCC'), docUngTruoc(env)]);
+  const dien = (ds, loaiDT, tim, cot) => ds.map(x => {
+    const dt = tim(x.maDoiTac, x.doiTac);
+    return { ...chuanHoaDong(x), conNo: x.tongTien - x[cot], khoa: dt.khoa, ...tinhHan(cfg, loaiDT, x.ngay, x.hanRieng, dt.dt) };
+  });
+  const dsThu = dien(thu.results, 'KH', timKH, 'daNhan'), dsTra = dien(tra.results, 'NCC', timNCC, 'daTra');
+  // Phiếu đang thu/trả dư (thường do trả hàng): mình phải hoàn cho khách / nhà cung cấp phải hoàn cho mình.
   const canHoan = ds => ds.filter(x => x.conNo <= -0.5).map(x => ({ ...x, canHoan: -x.conNo }));
-  return { phaiThu: dsThu.filter(x => x.conNo > 0), phaiTra: dsTra.filter(x => x.conNo > 0), hoanKhach: canHoan(dsThu), nccHoan: canHoan(dsTra) };
+  const dsUng = (loaiDT, tim) => [...ung[loaiDT]].filter(([, v]) => Math.abs(v) >= 0.5).map(([ma, v]) => ({ ma, ten: tim(ma, '').ten, conLai: Math.round(v) })).sort((a, b) => b.conLai - a.conLai);
+  return { phaiThu: dsThu.filter(x => x.conNo > 0), phaiTra: dsTra.filter(x => x.conNo > 0), hoanKhach: canHoan(dsThu), nccHoan: canHoan(dsTra), ungTruocKH: dsUng('KH', timKH), ungTruocNCC: dsUng('NCC', timNCC) };
+}
+// Tiền ứng trước còn lại theo mã đối tác: { KH: Map(ma -> số), NCC: Map }
+async function docUngTruoc(env) {
+  const [quy, ct] = await env.DB.batch([
+    env.DB.prepare(`SELECT "NguonGoc" g, SUM(CASE WHEN "Loai" = 'Thu' THEN "SoTien" ELSE -"SoTien" END) v FROM "SoQuy" WHERE "NguonGoc" >= 'UngTruoc:' AND "NguonGoc" < 'UngTruoc;' GROUP BY "NguonGoc"`),
+    env.DB.prepare(`SELECT "LoaiDT" l, "MaDoiTac" ma, SUM("SoTien") v FROM "CanTru" GROUP BY "LoaiDT","MaDoiTac"`)
+  ]);
+  const o = { KH: new Map(), NCC: new Map() };
+  quy.results.forEach(x => { const [, l, ...ma] = x.g.split(':'); if (o[l]) o[l].set(ma.join(':'), (l === 'KH' ? 1 : -1) * (Number(x.v) || 0)); });
+  ct.results.forEach(x => { if (o[x.l]) o[x.l].set(x.ma, (o[x.l].get(x.ma) || 0) - (Number(x.v) || 0)); });
+  return o;
 }
 
 // Quy phiếu về đúng 1 đối tác: theo MÃ; phiếu cũ không có mã thì nhận theo tên nếu danh mục chỉ có đúng 1 tên đó.
@@ -1564,13 +1711,13 @@ async function getCongNoTheoDoiTac(env) {
 // ================== ĐỐI CHIẾU CÔNG NỢ (in gửi khách / nhà cung cấp) ==================
 const PHIEU_CONG_NO = {
   KH: [
-    { bang: 'XuatBan', nhan: 'Bán hàng', sql: `SELECT "IDPhieu" id, "Ngay" ngay, "Timestamp" ts, "MaKH" ma, "TenKH" ten, "TongTien" tong, "TienTraLai" tra, "DaThu" da, "SoHDDT" soHD FROM "XuatBan"` },
-    { bang: 'SuaChua', nhan: 'Sửa chữa', sql: `SELECT "IDPhieu" id, "Ngay" ngay, "Timestamp" ts, "MaKH" ma, "TenKH" ten, "TongTien" tong, "DaThu" da, "SoHDDT" soHD, "TrangThai" trangThai FROM "SuaChua"` },
-    { bang: 'GiaCong', nhan: 'Gia công', sql: `SELECT "IDPhieu" id, "Ngay" ngay, "Timestamp" ts, "MaDoiTac" ma, "TenDoiTac" ten, "ChiPhiGiaCong" tong, "DaThu" da, "SoHDDT" soHD FROM "GiaCong" WHERE "Loai" = 'NhanGiaCongChoKhach'` }
+    { bang: 'XuatBan', nhan: 'Bán hàng', sql: `SELECT "IDPhieu" id, "SoCT" soCT, "Ngay" ngay, "Timestamp" ts, "MaKH" ma, "TenKH" ten, "TongTien" tong, "TienTraLai" tra, "DaThu" da, "SoHDDT" soHD FROM "XuatBan"` },
+    { bang: 'SuaChua', nhan: 'Sửa chữa', sql: `SELECT "IDPhieu" id, "SoCT" soCT, "Ngay" ngay, "Timestamp" ts, "MaKH" ma, "TenKH" ten, "TongTien" tong, "DaThu" da, "SoHDDT" soHD, "TrangThai" trangThai FROM "SuaChua"` },
+    { bang: 'GiaCong', nhan: 'Gia công', sql: `SELECT "IDPhieu" id, "SoCT" soCT, "Ngay" ngay, "Timestamp" ts, "MaDoiTac" ma, "TenDoiTac" ten, "ChiPhiGiaCong" tong, "DaThu" da, "SoHDDT" soHD FROM "GiaCong" WHERE "Loai" = 'NhanGiaCongChoKhach'` }
   ],
   NCC: [
-    { bang: 'NhapKho', nhan: 'Mua hàng', sql: `SELECT "IDPhieu" id, "Ngay" ngay, "Timestamp" ts, "MaNCC" ma, "TenNCC" ten, "TongTien" tong, "TienTraLai" tra, "DaTra" da, "SoHDMuaVao" soHD FROM "NhapKho"` },
-    { bang: 'GiaCong', nhan: 'Thuê gia công', sql: `SELECT "IDPhieu" id, "Ngay" ngay, "Timestamp" ts, "MaDoiTac" ma, "TenDoiTac" ten, "ChiPhiGiaCong" tong, "DaTra" da, "SoHDDT" soHD FROM "GiaCong" WHERE "Loai" = 'ThueNgoaiGiaCong'` }
+    { bang: 'NhapKho', nhan: 'Mua hàng', sql: `SELECT "IDPhieu" id, "SoCT" soCT, "Ngay" ngay, "Timestamp" ts, "MaNCC" ma, "TenNCC" ten, "TongTien" tong, "TienTraLai" tra, "DaTra" da, "SoHDMuaVao" soHD FROM "NhapKho"` },
+    { bang: 'GiaCong', nhan: 'Thuê gia công', sql: `SELECT "IDPhieu" id, "SoCT" soCT, "Ngay" ngay, "Timestamp" ts, "MaDoiTac" ma, "TenDoiTac" ten, "ChiPhiGiaCong" tong, "DaTra" da, "SoHDDT" soHD FROM "GiaCong" WHERE "Loai" = 'ThueNgoaiGiaCong'` }
   ]
 };
 async function napPhieuCongNo(env, loaiDT) {
@@ -1585,12 +1732,13 @@ async function napPhieuCongNo(env, loaiDT) {
 
 async function getDoiTuongCongNo(env, loaiDT) {
   const map = new Map();
-  (await napPhieuCongNo(env, loaiDT)).forEach(p => {
-    const dt = p.doiTac;
-    if (!dt.khoa) return; // khách lẻ không lập đối chiếu
-    if (!map.has(dt.khoa)) map.set(dt.khoa, { khoa: dt.khoa, ma: dt.ma, ten: dt.ten, mst: (dt.dt && dt.dt.MST) || '', conNo: 0, soPhieu: 0 });
-    const n = map.get(dt.khoa); n.conNo += (Number(p.tong) || 0) - (Number(p.tra) || 0) - (Number(p.da) || 0); n.soPhieu++;
+  const [phieu, ung, tim] = await Promise.all([napPhieuCongNo(env, loaiDT), docUngTruoc(env), napBoTimDoiTac(env, loaiDT)]);
+  const lay = dt => { if (!map.has(dt.khoa)) map.set(dt.khoa, { khoa: dt.khoa, ma: dt.ma, ten: dt.ten, mst: (dt.dt && dt.dt.MST) || '', conNo: 0, soPhieu: 0, ungTruoc: 0 }); return map.get(dt.khoa); };
+  phieu.forEach(p => {
+    if (!p.doiTac.khoa) return; // khách lẻ không lập đối chiếu
+    const n = lay(p.doiTac); n.conNo += (Number(p.tong) || 0) - (Number(p.tra) || 0) - (Number(p.da) || 0); n.soPhieu++;
   });
+  ung[loaiDT].forEach((v, ma) => { if (Math.abs(v) < 0.5 && !map.has(ma)) return; const n = lay(tim(ma, '')); n.conNo -= v; n.ungTruoc = Math.round(v); });
   return [...map.values()].map(n => ({ ...n, conNo: Math.round(n.conNo) })).sort((a, b) => b.conNo - a.conNo || a.ten.localeCompare(b.ten, 'vi'));
 }
 
@@ -1598,34 +1746,44 @@ async function getDoiChieuCongNo(env, loaiDT, khoa, tuNgay, denNgay) {
   tuNgay = tuNgay || ''; denNgay = denNgay || '9999-12-31';
   if (tuNgay > denNgay) throw loi('KHOANG_NGAY_KHONG_HOP_LE');
   const phieu = (await napPhieuCongNo(env, loaiDT)).filter(p => khoa && p.doiTac.khoa === khoa);
-  if (!phieu.length) throw loi('KHONG_TIM_THAY');
-  const laThu = loaiDT === 'KH';
-  const loaiTT = laThu ? 'Thu' : 'Chi';
-  // Chiều ngược lại trên phiếu bán / phiếu nhập là tiền hoàn hàng trả (SoTien tính âm).
-  const quy = (await all(env, `SELECT "IDPhieu","Ngay","Timestamp","Loai","SoTien","PhuongThuc","NguonGoc" FROM "SoQuy" WHERE "NguonGoc" IN (SELECT value FROM json_each(?1)) ORDER BY "Ngay","Timestamp"`,
-    JSON.stringify(phieu.map(p => `${p.bang}:${p.id}`)))).filter(q => q.Loai === loaiTT || /^(XuatBan|NhapKho):/.test(q.NguonGoc));
-  const phieuTra = {};
-  (await all(env, `SELECT "IDPhieu","IDPhieuGoc","Ngay","Timestamp","SoHD","TongTien" FROM "TraHang" WHERE "Loai" = ?1 AND "IDPhieuGoc" IN (SELECT value FROM json_each(?2))`,
-    laThu ? 'TraBan' : 'TraMua', JSON.stringify(phieu.filter(p => Number(p.tra)).map(p => p.id)))).forEach(t => { (phieuTra[t.IDPhieuGoc] = phieuTra[t.IDPhieuGoc] || []).push(t); });
-  const theoPhieu = {};
+  const laThu = loaiDT === 'KH', loaiTT = laThu ? 'Thu' : 'Chi';
+  const gocUng = `UngTruoc:${loaiDT}:${khoa}`;
+  // Chiều ngược lại (SoTien tính âm) trên phiếu bán / phiếu nhập là tiền hoàn hàng trả, trên khoản ứng trước là trả lại tiền ứng.
+  const quy = (await all(env, `SELECT "IDPhieu","SoCT","MaNhom","Ngay","Timestamp","Loai","SoTien","PhuongThuc","NguonGoc" FROM "SoQuy" WHERE "NguonGoc" IN (SELECT value FROM json_each(?1)) ORDER BY "Ngay","Timestamp"`,
+    JSON.stringify([gocUng, ...phieu.map(p => `${p.bang}:${p.id}`)]))).filter(q => q.Loai === loaiTT || /^(XuatBan|NhapKho|UngTruoc):/.test(q.NguonGoc));
+  if (!phieu.length && !quy.length) throw loi('KHONG_TIM_THAY');
+  const j = JSON.stringify(phieu.map(p => p.id));
+  const phieuTra = {}, canTru = {};
+  (await all(env, `SELECT "IDPhieu","SoCT","IDPhieuGoc","Ngay","Timestamp","SoHD","TongTien" FROM "TraHang" WHERE "Loai" = ?1 AND "IDPhieuGoc" IN (SELECT value FROM json_each(?2))`,
+    laThu ? 'TraBan' : 'TraMua', j)).forEach(t => { (phieuTra[t.IDPhieuGoc] = phieuTra[t.IDPhieuGoc] || []).push(t); });
+  // Trừ ứng trước vào phiếu không làm đổi tổng nợ của đối tác (tiền ứng đã tính giảm nợ từ ngày nhận) nên không thành dòng riêng.
+  (await all(env, `SELECT "IDPhieu", SUM("SoTien") v FROM "CanTru" WHERE "IDPhieu" IN (SELECT value FROM json_each(?1)) GROUP BY "IDPhieu"`, j)).forEach(c => { canTru[c.IDPhieu] = Number(c.v) || 0; });
+  const theoPhieu = {}, soCua = {}, thuTu = {};
+  phieu.forEach((p, i) => { soCua[`${p.bang}:${p.id}`] = p.soCT || p.id; thuTu[`${p.bang}:${p.id}`] = i; });
   quy.forEach(q => { (theoPhieu[q.NguonGoc] = theoPhieu[q.NguonGoc] || []).push(q); });
   const PT = { TienMat: 'tiền mặt', ChuyenKhoan: 'chuyển khoản', The: 'thẻ' };
   const dong = [];
   phieu.forEach(p => {
-    const huy = p.trangThai === 'Huy' ? ' (phiếu đã huỷ)' : '';
-    dong.push({ ngay: p.ngay, ts: p.ts, k: 0, soCT: p.id, dienGiai: `${p.nhan}${p.soHD ? ', hoá đơn số ' + p.soHD : ''}${huy}`, phatSinh: Math.round(Number(p.tong) || 0), thanhToan: 0 });
+    const huy = p.trangThai === 'Huy' ? ' (phiếu đã huỷ)' : '', so = soCua[`${p.bang}:${p.id}`];
+    dong.push({ ngay: p.ngay, ts: p.ts, k: 0, soCT: so, dienGiai: `${p.nhan}${p.soHD ? ', hoá đơn số ' + p.soHD : ''}${huy}`, phatSinh: Math.round(Number(p.tong) || 0), thanhToan: 0 });
+    (p.bang === 'XuatBan' || p.bang === 'NhapKho' ? phieuTra[p.id] || [] : []).forEach(t => dong.push({ ngay: t.Ngay, ts: t.Timestamp, k: 1, soCT: t.SoCT || t.IDPhieu,
+      dienGiai: `Trả lại hàng của phiếu ${so}${t.SoHD ? ', hoá đơn số ' + t.SoHD : ''}`, phatSinh: -Math.round(Number(t.TongTien) || 0), thanhToan: 0 }));
     const ds = theoPhieu[`${p.bang}:${p.id}`] || [];
-    (p.bang === 'XuatBan' || p.bang === 'NhapKho' ? phieuTra[p.id] || [] : []).forEach(t => dong.push({ ngay: t.Ngay, ts: t.Timestamp, k: 1, soCT: t.IDPhieu,
-      dienGiai: `Trả lại hàng của phiếu ${p.id}${t.SoHD ? ', hoá đơn số ' + t.SoHD : ''}`, phatSinh: -Math.round(Number(t.TongTien) || 0), thanhToan: 0 }));
-    let daGhi = 0;
-    ds.forEach(q => {
-      const hoan = q.Loai !== loaiTT, so = Math.round(Number(q.SoTien) || 0) * (hoan ? -1 : 1); daGhi += so;
-      dong.push({ ngay: q.Ngay, ts: q.Timestamp, k: 1, soCT: q.IDPhieu, dienGiai: `${hoan ? 'Hoàn tiền hàng trả' : 'Thanh toán'} ${PT[q.PhuongThuc] || ''} ${hoan ? 'của' : 'cho'} phiếu ${p.id}`, phatSinh: 0, thanhToan: so });
-    });
-    // "Đã thu/đã trả" trên phiếu là số gốc; phần không có dòng Sổ quỹ (dữ liệu chuyển từ bản cũ) tính theo ngày phiếu.
-    const chenh = Math.round(Number(p.da) || 0) - daGhi;
-    if (chenh > 0) dong.push({ ngay: p.ngay, ts: p.ts, k: 1, soCT: p.id, dienGiai: `Đã thanh toán phiếu ${p.id} (không có phiếu thu/chi)`, phatSinh: 0, thanhToan: chenh });
-    else if (chenh < 0) dong.push({ ngay: ds[ds.length - 1].Ngay, ts: ds[ds.length - 1].Timestamp, k: 2, soCT: p.id, dienGiai: `Điều chỉnh chênh lệch sổ quỹ phiếu ${p.id}`, phatSinh: 0, thanhToan: chenh });
+    const daGhi = ds.reduce((s, q) => s + Math.round(Number(q.SoTien) || 0) * (q.Loai === loaiTT ? 1 : -1), 0);
+    // "Đã thu/đã trả" trên phiếu là số gốc; phần không có dòng Sổ quỹ hay cấn trừ (dữ liệu chuyển từ bản cũ) tính theo ngày phiếu.
+    const chenh = Math.round((Number(p.da) || 0) - (canTru[p.id] || 0)) - daGhi;
+    if (chenh > 0) dong.push({ ngay: p.ngay, ts: p.ts, k: 1, soCT: so, dienGiai: `Đã thanh toán phiếu ${so} (không có phiếu thu/chi)`, phatSinh: 0, thanhToan: chenh });
+    else if (chenh < 0) { const c = ds[ds.length - 1] || { Ngay: p.ngay, Timestamp: p.ts }; dong.push({ ngay: c.Ngay, ts: c.Timestamp, k: 2, soCT: so, dienGiai: `Điều chỉnh chênh lệch sổ quỹ phiếu ${so}`, phatSinh: 0, thanhToan: chenh }); }
+  });
+  // Tiền: 1 phiếu thu/chi trả cho nhiều phiếu hàng gộp thành 1 dòng.
+  const nhom = new Map();
+  quy.forEach(q => { const k = q.MaNhom || q.IDPhieu; if (!nhom.has(k)) nhom.set(k, []); nhom.get(k).push(q); });
+  nhom.forEach(ds => {
+    const q = ds[0], pt = PT[q.PhuongThuc] || '', hoan = q.Loai !== loaiTT, ung = ds.filter(x => x.NguonGoc === gocUng), hang = ds.filter(x => x.NguonGoc !== gocUng).sort((a, b) => thuTu[a.NguonGoc] - thuTu[b.NguonGoc]);
+    const cho = hang.length > 3 ? `${hang.length} phiếu` : `phiếu ${hang.map(x => soCua[x.NguonGoc]).join(', ')}`;
+    const dienGiai = !hang.length ? `${hoan ? 'Trả lại tiền ứng trước' : 'Ứng trước'} ${pt}`.trim()
+      : `${hoan ? 'Hoàn tiền' : 'Thanh toán'} ${pt} ${hoan ? 'của' : 'cho'} ${cho}${ung.length ? ', phần còn lại là ứng trước' : ''}`;
+    dong.push({ ngay: q.Ngay, ts: q.Timestamp, k: 1, soCT: q.SoCT || q.IDPhieu, dienGiai, phatSinh: 0, thanhToan: ds.reduce((s, x) => s + Math.round(Number(x.SoTien) || 0), 0) * (hoan ? -1 : 1) });
   });
   dong.sort((a, b) => String(a.ngay).localeCompare(String(b.ngay)) || a.k - b.k || String(a.ts).localeCompare(String(b.ts)));
   let soDu = 0, soDuDauKy = 0, tongPhatSinh = 0, tongThanhToan = 0;
@@ -1638,10 +1796,47 @@ async function getDoiChieuCongNo(env, loaiDT, khoa, tuNgay, denNgay) {
     tongPhatSinh += d.phatSinh; tongThanhToan += d.thanhToan;
     trongKy.push({ ngay, soCT: d.soCT, dienGiai: d.dienGiai, phatSinh: d.phatSinh, thanhToan: d.thanhToan, soDu });
   });
-  const dt = phieu[0].doiTac, m = dt.dt || {};
+  const dt = phieu.length ? phieu[0].doiTac : (await napBoTimDoiTac(env, loaiDT))(khoa, ''), m = dt.dt || {};
   return {
     loai: loaiDT, doiTac: { ma: dt.ma, ten: dt.ten, mst: m.MST || '', diaChi: m.DiaChi || '', sdt: m.SDT || '' },
     soDuDauKy, dong: trongKy, tongPhatSinh, tongThanhToan, soDuCuoiKy: soDu
+  };
+}
+
+// ================== TUỔI NỢ, HẠN MỨC ==================
+const loaiDTHopLe = l => { if (l !== 'KH' && l !== 'NCC') throw loi('LOAI_KHONG_HOP_LE'); return l; };
+// Nợ hiện tại của từng đối tác chia theo số ngày quá hạn (tính đến hôm nay). Mọi nhóm cộng lại = tổng còn nợ trên tab Công nợ.
+async function getTuoiNo(env, loaiDT) {
+  loaiDTHopLe(loaiDT);
+  const cn = await getCongNo(env), map = new Map();
+  const lay = (khoa, ten) => { if (!map.has(khoa)) map.set(khoa, { khoa, ten, chuaHan: 0, q30: 0, q60: 0, q61: 0, tong: 0, ungTruoc: 0, soPhieu: 0, quaLauNhat: 0, phieu: [] }); return map.get(khoa); };
+  (loaiDT === 'KH' ? cn.phaiThu : cn.phaiTra).forEach(x => {
+    const n = lay(x.khoa, x.doiTac), q = x.soNgayQua, o = q <= 0 ? 'chuaHan' : q <= 30 ? 'q30' : q <= 60 ? 'q60' : 'q61';
+    n[o] += x.conNo; n.tong += x.conNo; n.soPhieu++; n.quaLauNhat = Math.max(n.quaLauNhat, q);
+    n.phieu.push({ idPhieu: x.idPhieu, soCT: x.soCT || x.idPhieu, loai: x.loai, ngay: x.ngay, han: x.han, soNgayQua: q, conNo: Math.round(x.conNo) });
+  });
+  (loaiDT === 'KH' ? cn.ungTruocKH : cn.ungTruocNCC).forEach(u => { lay(u.ma, u.ten).ungTruoc = u.conLai; });
+  const ds = [...map.values()].map(n => { ['chuaHan', 'q30', 'q60', 'q61', 'tong'].forEach(k => { n[k] = Math.round(n[k]); }); n.phieu.sort((a, b) => String(a.han).localeCompare(String(b.han))); return n; })
+    .sort((a, b) => (b.q30 + b.q60 + b.q61) - (a.q30 + a.q60 + a.q61) || b.tong - a.tong);
+  return { loai: loaiDT, ngay: homNayVN(), ds };
+}
+// Mọi thứ cần khi thu tiền / bán hàng cho 1 đối tác: phiếu còn nợ (hạn sớm trước), ứng trước, hạn mức, nợ quá hạn.
+async function getThongTinNo(env, loaiDT, khoa) {
+  loaiDTHopLe(loaiDT);
+  if (!khoa) throw loi('KHONG_TIM_THAY');
+  const [bang, idField, tenField] = BANG_DOI_TAC[loaiDT];
+  const [cn, ung, m] = await Promise.all([getCongNo(env), docUngTruoc(env), first(env, `SELECT * FROM "${bang}" WHERE "${idField}" = ?1`, khoa)]);
+  const phieu = (loaiDT === 'KH' ? cn.phaiThu : cn.phaiTra).filter(x => x.khoa === khoa), du = (loaiDT === 'KH' ? cn.hoanKhach : cn.nccHoan).filter(x => x.khoa === khoa);
+  if (!m && !phieu.length) throw loi('KHONG_TIM_THAY');
+  const ungTruoc = Math.round(ung[loaiDT].get(khoa) || 0), BANG_LOAI = { 'Bán hàng': 'XuatBan', 'Sửa chữa': 'SuaChua', 'Gia công': 'GiaCong', 'Nhập kho': 'NhapKho', 'Thuê gia công': 'GiaCong' };
+  const quaHan = phieu.filter(x => x.soNgayQua > 0);
+  return {
+    khoa, ma: m ? khoa : '', ten: m ? m[tenField] : phieu[0].doiTac, ungTruoc,
+    dangNo: Math.round(tong(phieu, x => x.conNo) - tong(du, x => x.canHoan)) - ungTruoc,
+    quaHan: Math.round(tong(quaHan, x => x.conNo)), soPhieuQuaHan: quaHan.length,
+    hanMuc: m && m.HanMucNo !== null && m.HanMucNo !== undefined ? Number(m.HanMucNo) : null,
+    phieu: phieu.map(x => ({ bang: BANG_LOAI[x.loai], idPhieu: x.idPhieu, soCT: x.soCT || x.idPhieu, loai: x.loai, ngay: x.ngay, han: x.han, soNgayQua: x.soNgayQua, conNo: Math.round(x.conNo) })).filter(x => x.conNo > 0)
+      .sort((a, b) => String(a.han).localeCompare(String(b.han)) || String(a.ngay).localeCompare(String(b.ngay)))
   };
 }
 
@@ -1703,7 +1898,7 @@ async function getTheKho(env, maHH, tuNgay, denNgay) {
   const dong = r.dong.map(({ e, q }) => {
     ton = lamTron4(ton + q);
     const dienGiai = NHAN_BIEN_DONG[e.K] + (e.DoiTac ? (e.K === 5 ? ': ' : ' — ') + e.DoiTac : '');
-    return { ngay: e.Ngay, soCT: e.Phieu || '', dienGiai, nhap: q > 0 ? lamTron4(q) : 0, xuat: q < 0 ? lamTron4(-q) : 0, ton };
+    return { ngay: e.Ngay, soCT: e.SoCT || e.Phieu || '', dienGiai, nhap: q > 0 ? lamTron4(q) : 0, xuat: q < 0 ? lamTron4(-q) : 0, ton };
   });
   return { MaHH: h.MaHH, TenHH: h.TenHH, DVT: h.DVT || '', tonDau: r.tonDau, nhap: r.nhap, xuat: r.xuat, tonCuoi: r.tonCuoi, dong };
 }
@@ -1881,10 +2076,11 @@ async function saveKiemKe(env, data, user) {
   }
   const phieu = { IDPhieu: idPhieu, Ngay: ngay, Loai: loai, GhiChu: String(data.GhiChu || '').slice(0, 300), SoMatHang: ct.length, GiaTriChenhLech: giaTri, NguoiTao: user.TenDangNhap, Timestamp: ts };
   const maHHs = duyNhat(dc.map(d => d.MaHH));
-  const lenh = [...lenhThem(env.DB, 'KiemKe', [phieu]), ...lenhThem(env.DB, 'KiemKeCT', ct)];
+  const lenh = [...lenhThem(env.DB, 'KiemKe', [phieu]), ...lenhDanhSo(env, 'KiemKe', [phieu]), ...lenhThem(env.DB, 'KiemKeCT', ct)];
   if (dc.length) lenh.push(...lenhThem(env.DB, 'DieuChinhKho', dc), lenhTinhLaiTon(env.DB, maHHs));
   await env.DB.batch(lenh);
   const tonKhoCapNhat = maHHs.length ? await sauKhiGhiKho(env, maHHs) : {};
+  phieu.SoCT = await docSoCT(env, 'KiemKe', idPhieu);
   return { idPhieu, phieu: chuanHoaDong(phieu), soDongDieuChinh: dc.length, tonKhoCapNhat };
 }
 async function xoaKiemKe(env, idPhieu) {
@@ -1917,7 +2113,7 @@ const lenhTinhTienTraLai = (env, l, idGoc) => env.DB.prepare(`UPDATE "${l.bang}"
 
 async function getTraHangList(env, gioiHan) {
   const n = Math.min(Math.max(Number(gioiHan) || 1000, 1), 1000);
-  return all(env, `SELECT t.*, COALESCE(x."SoHDDT", k."SoHDMuaVao", '') "SoHDGoc", COALESCE(x."Ngay", k."Ngay", '') "NgayGoc", COALESCE(x."TrangThaiHD", '') "TrangThaiHDGoc"
+  return all(env, `SELECT t.*, COALESCE(x."SoHDDT", k."SoHDMuaVao", '') "SoHDGoc", COALESCE(x."Ngay", k."Ngay", '') "NgayGoc", COALESCE(x."TrangThaiHD", '') "TrangThaiHDGoc", COALESCE(x."SoCT", k."SoCT", '') "SoCTGoc"
     FROM "TraHang" t LEFT JOIN "XuatBan" x ON t."Loai" = 'TraBan' AND x."IDPhieu" = t."IDPhieuGoc" LEFT JOIN "NhapKho" k ON t."Loai" = 'TraMua' AND k."IDPhieu" = t."IDPhieuGoc"
     ORDER BY t."Timestamp" DESC, t.rowid DESC LIMIT ?1`, n);
 }
@@ -1926,9 +2122,9 @@ async function timPhieuDeTra(env, loai, tuKhoa) {
   const l = layLoaiTra(loai);
   const boDau = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
   const tu = boDau(tuKhoa).trim();
-  const ds = await all(env, `SELECT "IDPhieu", "Ngay", "${l.ten}" ten, "${l.soHD}" soHD, "TongTien", "TienTraLai" FROM "${l.bang}"
+  const ds = await all(env, `SELECT "IDPhieu", "SoCT", "Ngay", "${l.ten}" ten, "${l.soHD}" soHD, "TongTien", "TienTraLai" FROM "${l.bang}"
     WHERE COALESCE("TongTien",0) > COALESCE("TienTraLai",0) ORDER BY "Ngay" DESC, "Timestamp" DESC`);
-  return (tu ? ds.filter(p => boDau(`${p.ten} ${p.soHD} ${p.IDPhieu} ${ngayVN(p.Ngay)}`).includes(tu)) : ds).slice(0, 40);
+  return (tu ? ds.filter(p => boDau(`${p.ten} ${p.soHD} ${p.SoCT} ${p.IDPhieu} ${ngayVN(p.Ngay)}`).includes(tu)) : ds).slice(0, 40);
 }
 async function getPhieuDeTra(env, loai, idPhieu) {
   const l = layLoaiTra(loai);
@@ -1991,7 +2187,7 @@ async function saveTraHang(env, data, user) {
   };
   try {
     await env.DB.batch([
-      ...lenhThem(env.DB, 'TraHang', [phieu]),
+      ...lenhThem(env.DB, 'TraHang', [phieu]), ...lenhDanhSo(env, 'TraHang', [phieu]),
       ...lenhThem(env.DB, 'TraHangCT', dong.map(d => ({ ...d, IDPhieu: idPhieu }))),
       lenhTinhTienTraLai(env, l, goc.phieu.IDPhieu), lenhTinhLaiTon(env.DB, maHHs)
     ]);
@@ -2000,6 +2196,7 @@ async function saveTraHang(env, data, user) {
     throw e;
   }
   const tonKhoCapNhat = await sauKhiGhiKho(env, maHHs);
+  phieu.SoCT = await docSoCT(env, 'TraHang', idPhieu);
   return { idPhieu, phieu, phieuGoc: await docPhieuGoc(env, l, goc.phieu.IDPhieu), tonKhoCapNhat };
 }
 
@@ -2009,6 +2206,8 @@ async function xoaTraHang(env, idPhieu) {
   const l = layLoaiTra(p.Loai);
   await chanKhoaSo(env, p.Ngay);
   const hoan = await first(env, `SELECT COUNT(*) n, COALESCE(SUM("SoTien"),0) v FROM "SoQuy" WHERE "NguonGoc" = ?1 AND "Loai" = ?2`, `${l.bang}:${p.IDPhieuGoc}`, l.loaiQuyHoan);
+  const chuyen = await first(env, `SELECT COUNT(*) n FROM "CanTru" WHERE "IDPhieu" = ?1 AND "SoTien" < 0`, p.IDPhieuGoc);
+  if (Number(chuyen.n)) throw loi('PHIEU_DA_HOAN_TIEN: Tiền dư của phiếu gốc đã chuyển thành ứng trước. Mở phiếu gốc, huỷ dòng đó ở phần "Các lần thanh toán" trước rồi mới xoá phiếu trả hàng.');
   if (Number(hoan.n)) throw loi(`PHIEU_DA_HOAN_TIEN: Phiếu gốc ${p.IDPhieuGoc} đã hoàn ${tienVN(hoan.v)} đ tiền hàng trả. Vào tab Sổ quỹ huỷ khoản hoàn tiền trước rồi mới xoá phiếu trả hàng.`);
   const ct = await allRaw(env, `SELECT "MaHH","SoLuongQuyDoi" FROM "TraHangCT" WHERE "IDPhieu" = ?1`, idPhieu);
   const maHHs = duyNhat(ct.map(r => r.MaHH));
@@ -2034,21 +2233,21 @@ async function capNhatHoaDonTraHang(env, idPhieu, soHD, kyHieuHD) {
 
 // Hoàn tiền hàng trả: chỉ hoàn phần đã thu/trả DƯ của phiếu gốc. Dòng Sổ quỹ chỉ được thêm nếu phiếu còn đủ tiền dư
 // (điều kiện nằm ngay trong câu INSERT) -> bấm 2 lần không hoàn 2 lần.
-async function hoanTienTraHang(env, loai, idPhieu, soTien, phuongThuc, user) {
+async function hoanTienTraHang(env, loai, idPhieu, soTien, phuongThuc, user, ngay) {
   const l = layLoaiTra(loai);
   const so = Math.round(Number(soTien) || 0);
   if (so <= 0) throw loi('SO_TIEN_KHONG_HOP_LE');
-  const p = await first(env, `SELECT ${l.no} no, COALESCE("TienTraLai",0) tra FROM "${l.bang}" WHERE "IDPhieu" = ?1`, idPhieu);
+  const p = await first(env, `SELECT ${l.no} no FROM "${l.bang}" WHERE "IDPhieu" = ?1`, idPhieu);
   if (!p) throw loi('KHONG_TIM_THAY_PHIEU');
   const du = Math.round(-p.no);
-  if (!(Number(p.tra) > 0) || du <= 0) throw loi('KHONG_CO_TIEN_HOAN: phiếu này không có khoản nào phải hoàn');
+  if (du <= 0) throw loi('KHONG_CO_TIEN_HOAN: phiếu này không có khoản nào phải hoàn');
   if (so > du) throw loi(`HOAN_QUA_SO_TIEN: chỉ còn phải hoàn ${tienVN(du)} đ`);
-  const quy = banGhiSoQuy(l.loaiQuyHoan, l.nhomMuc, so, phuongThuc, `${l.bang}:${idPhieu}`, '', user.TenDangNhap);
+  const quy = banGhiSoQuy(l.loaiQuyHoan, l.nhomMuc, so, phuongThuc, `${l.bang}:${idPhieu}`, '', user.TenDangNhap, await kiemNgayTien(env, ngay));
   const cols = colsOf('SoQuy');
   const kq = await env.DB.batch([
     env.DB.prepare(`INSERT INTO "SoQuy" (${cols.map(c => `"${c}"`).join(',')}) SELECT ${cols.map((c, i) => '?' + (i + 1)).join(',')}
       WHERE EXISTS (SELECT 1 FROM "${l.bang}" WHERE "IDPhieu" = ?${cols.length + 1} AND -${l.no} >= ?${cols.length + 2} - 0.5)`).bind(...cols.map(c => giaTriCot('SoQuy', c, quy[c])), idPhieu, so),
-    env.DB.prepare(`UPDATE "${l.bang}" SET "${l.cotTien}" = COALESCE("${l.cotTien}",0) - ?2 WHERE "IDPhieu" = ?1 AND EXISTS (SELECT 1 FROM "SoQuy" WHERE "IDPhieu" = ?3)`).bind(idPhieu, so, quy.IDPhieu)
+    env.DB.prepare(`UPDATE "${l.bang}" SET "${l.cotTien}" = COALESCE("${l.cotTien}",0) - ?2 WHERE "IDPhieu" = ?1 AND EXISTS (SELECT 1 FROM "SoQuy" WHERE "IDPhieu" = ?3)`).bind(idPhieu, so, quy.IDPhieu), ...lenhDanhSo(env, 'SoQuy', [quy])
   ]);
   if (!kq[0].meta.changes) throw loi('PHIEU_VUA_THAY_DOI: số tiền phải hoàn vừa thay đổi, mở lại phiếu để xem');
   return { banGhiQuy: quy, phieuGoc: await docPhieuGoc(env, l, idPhieu) };
@@ -2060,11 +2259,13 @@ async function tinhSoDuNgay(env, D) {
   // Nợ của 1 nhóm phiếu: tổng tiền phiếu tới ngày D, trừ phần đã thu/trả không có dòng Sổ quỹ (dữ liệu cũ), trừ các khoản quỹ tới ngày D.
   const no = (bang, cotTong, cotDa, chieu, dk) => {
     const quy = them => `(SELECT COALESCE(SUM(CASE WHEN q."Loai" = '${chieu}' THEN q."SoTien" ELSE -q."SoTien" END),0) FROM "SoQuy" q WHERE q."NguonGoc" = '${bang}:' || p."IDPhieu"${them})`;
-    return `(SELECT COALESCE(SUM(CASE WHEN p."Ngay" <= ?1 THEN COALESCE(p."${cotTong}",0) - COALESCE(p."${cotDa}",0) + ${quy('')} ELSE 0 END - ${quy(` AND q."Ngay" <= ?1`)}),0) FROM "${bang}" p${dk ? ' WHERE ' + dk : ''})`;
+    return `(SELECT COALESCE(SUM(CASE WHEN p."Ngay" <= ?1 THEN COALESCE(p."${cotTong}",0) - COALESCE(p."${cotDa}",0) + ${quy('')} + (SELECT COALESCE(SUM(c."SoTien"),0) FROM "CanTru" c WHERE c."IDPhieu" = p."IDPhieu") ELSE 0 END - ${quy(` AND q."Ngay" <= ?1`)}),0) FROM "${bang}" p${dk ? ' WHERE ' + dk : ''})`;
   };
   const tra = loai => `(SELECT COALESCE(SUM("TongTien"),0) FROM "TraHang" WHERE "Loai" = '${loai}' AND "Ngay" <= ?1)`;
-  const r = await first(env, `SELECT ${no('XuatBan', 'TongTien', 'DaThu', 'Thu')} + ${no('SuaChua', 'TongTien', 'DaThu', 'Thu')} + ${no('GiaCong', 'ChiPhiGiaCong', 'DaThu', 'Thu', `p."Loai" = 'NhanGiaCongChoKhach'`)} - ${tra('TraBan')} thu,
-    ${no('NhapKho', 'TongTien', 'DaTra', 'Chi')} + ${no('GiaCong', 'ChiPhiGiaCong', 'DaTra', 'Chi', `p."Loai" = 'ThueNgoaiGiaCong'`)} - ${tra('TraMua')} tra`, D);
+  // Tiền ứng trước là giảm nợ từ ngày nhận tiền; về sau trừ vào phiếu nào thì tổng nợ của đối tác không đổi.
+  const ung = (goc, cong) => `(SELECT COALESCE(SUM(CASE WHEN "Loai" = '${cong}' THEN "SoTien" ELSE -"SoTien" END),0) FROM "SoQuy" WHERE "NguonGoc" LIKE '${goc}%' AND "Ngay" <= ?1)`;
+  const r = await first(env, `SELECT ${no('XuatBan', 'TongTien', 'DaThu', 'Thu')} + ${no('SuaChua', 'TongTien', 'DaThu', 'Thu')} + ${no('GiaCong', 'ChiPhiGiaCong', 'DaThu', 'Thu', `p."Loai" = 'NhanGiaCongChoKhach'`)} - ${tra('TraBan')} - ${ung('UngTruoc:KH:', 'Thu')} thu,
+    ${no('NhapKho', 'TongTien', 'DaTra', 'Chi')} + ${no('GiaCong', 'ChiPhiGiaCong', 'DaTra', 'Chi', `p."Loai" = 'ThueNgoaiGiaCong'`)} - ${tra('TraMua')} - ${ung('UngTruoc:NCC:', 'Chi')} tra`, D);
   const out = { PhaiThu: Math.round(r.thu), PhaiTra: Math.round(r.tra) };
   const cfg = await docConfig(env);
   const quy = await allRaw(env, `SELECT "PhuongThuc" pt, SUM(CASE WHEN "Loai" = 'Thu' THEN "SoTien" ELSE -"SoTien" END) v FROM "SoQuy" WHERE "Ngay" <= ?1 GROUP BY "PhuongThuc"`, D);
@@ -2089,12 +2290,12 @@ async function soatKhoaSo(env, ngay) {
   const db = env.DB, D = ngay;
   const cau = (sql) => db.prepare(sql).bind(D);
   const r = await db.batch([
-    cau(`SELECT "IDPhieu" ma, "Ngay" ngay, COALESCE(NULLIF("TenKH",''),'Khách lẻ') ten FROM "XuatBan" WHERE "Ngay" <= ?1 AND ${CHUA_XUAT_HD} ORDER BY "Ngay" DESC`),
-    cau(`SELECT "IDPhieu" ma, "Ngay" ngay, "TenNCC" ten FROM "NhapKho" WHERE "Ngay" <= ?1 AND COALESCE("SoHDMuaVao",'') = '' ORDER BY "Ngay" DESC`),
-    cau(`SELECT "IDPhieu" ma, "Ngay" ngay, "TenKH" ten FROM "SuaChua" WHERE "Ngay" <= ?1 AND COALESCE("TrangThai",'') NOT IN ('HoanThanh','DaGiaoTra','Huy')
-         UNION ALL SELECT "IDPhieu", "Ngay", "TenDoiTac" FROM "GiaCong" WHERE "Ngay" <= ?1 AND COALESCE("TrangThai",'') NOT IN ('HoanThanh','DaGiao') ORDER BY 2 DESC`),
-    cau(`SELECT q."IDPhieu" ma, q."Ngay" ngay, q."MoTa" ten FROM "SoQuy" q WHERE q."Ngay" <= ?1 AND q."MoTa" LIKE '[Chưa khớp tự động]%' ORDER BY q."Ngay" DESC`),
-    cau(`SELECT t."IDPhieu" ma, t."Ngay" ngay, t."TenDoiTac" ten FROM "TraHang" t LEFT JOIN "XuatBan" x ON x."IDPhieu" = t."IDPhieuGoc"
+    cau(`SELECT COALESCE("SoCT","IDPhieu") ma, "Ngay" ngay, COALESCE(NULLIF("TenKH",''),'Khách lẻ') ten FROM "XuatBan" WHERE "Ngay" <= ?1 AND ${CHUA_XUAT_HD} ORDER BY "Ngay" DESC`),
+    cau(`SELECT COALESCE("SoCT","IDPhieu") ma, "Ngay" ngay, "TenNCC" ten FROM "NhapKho" WHERE "Ngay" <= ?1 AND COALESCE("SoHDMuaVao",'') = '' ORDER BY "Ngay" DESC`),
+    cau(`SELECT COALESCE("SoCT","IDPhieu") ma, "Ngay" ngay, "TenKH" ten FROM "SuaChua" WHERE "Ngay" <= ?1 AND COALESCE("TrangThai",'') NOT IN ('HoanThanh','DaGiaoTra','Huy')
+         UNION ALL SELECT COALESCE("SoCT","IDPhieu"), "Ngay", "TenDoiTac" FROM "GiaCong" WHERE "Ngay" <= ?1 AND COALESCE("TrangThai",'') NOT IN ('HoanThanh','DaGiao') ORDER BY 2 DESC`),
+    cau(`SELECT COALESCE(q."SoCT",q."IDPhieu") ma, q."Ngay" ngay, q."MoTa" ten FROM "SoQuy" q WHERE q."Ngay" <= ?1 AND q."MoTa" LIKE '[Chưa khớp tự động]%' ORDER BY q."Ngay" DESC`),
+    cau(`SELECT COALESCE(t."SoCT",t."IDPhieu") ma, t."Ngay" ngay, t."TenDoiTac" ten FROM "TraHang" t LEFT JOIN "XuatBan" x ON x."IDPhieu" = t."IDPhieuGoc"
          WHERE t."Ngay" <= ?1 AND COALESCE(t."SoHD",'') = '' AND (t."Loai" = 'TraMua' OR x."TrangThaiHD" = 'DaXuat') ORDER BY t."Ngay" DESC`)
   ]);
   const quy = await docSoQuy(env, [`q."Ngay" <= ?1`, `q."NguonGoc" <> 'TuDo'`], [D], `q."Ngay" DESC`);
@@ -2105,7 +2306,7 @@ async function soatKhoaSo(env, ngay) {
   const canhBao = [
     muc('amKho', 'Hàng bị âm kho cuối kỳ', 'Thường do thiếu phiếu nhập hoặc ghi sai đơn vị. Nên xử lý trước khi khoá.', nxt.filter(x => x.tonCuoi < 0).map(x => `${x.TenHH}: ${x.tonCuoi} ${x.DVT || ''}`), 'danhmuc'),
     muc('amQuy', 'Quỹ bị âm cuối kỳ', 'Thường do thiếu phiếu thu hoặc chưa nhập số dư đầu kỳ. Nên xử lý trước khi khoá.', Object.keys(tenQuy).filter(k => soDu[k] < 0).map(k => `${tenQuy[k]}: ${tienVN(soDu[k])} đ`), 'soquy'),
-    muc('quyMoCoi', 'Khoản thu chi của phiếu đã xoá', 'Vào Sổ quỹ kiểm tra rồi huỷ các khoản này nếu không có thật.', quy.filter(q => q.MoCoi).map(q => `${ngayVN(q.Ngay)} · ${q.IDPhieu} · ${tienVN(q.SoTien)} đ`), 'soquy'),
+    muc('quyMoCoi', 'Khoản thu chi của phiếu đã xoá', 'Vào Sổ quỹ kiểm tra rồi huỷ các khoản này nếu không có thật.', quy.filter(q => q.MoCoi).map(q => `${ngayVN(q.Ngay)} · ${soCT(q)} · ${tienVN(q.SoTien)} đ`), 'soquy'),
     muc('tienChuaKhop', 'Tiền chuyển khoản chưa khớp phiếu', 'Tìm phiếu tương ứng để ghi nhận thanh toán.', r[3].results.map(dong), 'soquy'),
     muc('dangLam', 'Phiếu sửa chữa, gia công chưa xong', 'Khoá sổ rồi thì không thêm được linh kiện hay sửa tiền các phiếu này. Đổi trạng thái thì vẫn được.', r[2].results.map(dong), 'suachua'),
     muc('chuaHoaDon', 'Phiếu bán chưa có số hoá đơn', 'Khoá sổ rồi vẫn bổ sung được số hoá đơn, nhưng không sửa được phiếu.', r[0].results.map(dong), 'xuatban'),
@@ -2156,9 +2357,12 @@ const SQL_DOI_TAC_PHIEU_GOC = `CASE substr(q."NguonGoc",1,8)
   WHEN 'XuatBan:' THEN (SELECT COALESCE("TenKH",'') FROM "XuatBan" WHERE "IDPhieu" = substr(q."NguonGoc",9))
   WHEN 'NhapKho:' THEN (SELECT COALESCE("TenNCC",'') FROM "NhapKho" WHERE "IDPhieu" = substr(q."NguonGoc",9))
   WHEN 'SuaChua:' THEN (SELECT COALESCE("TenKH",'') FROM "SuaChua" WHERE "IDPhieu" = substr(q."NguonGoc",9))
-  WHEN 'GiaCong:' THEN (SELECT COALESCE("TenDoiTac",'') FROM "GiaCong" WHERE "IDPhieu" = substr(q."NguonGoc",9)) END`;
+  WHEN 'GiaCong:' THEN (SELECT COALESCE("TenDoiTac",'') FROM "GiaCong" WHERE "IDPhieu" = substr(q."NguonGoc",9))
+  WHEN 'UngTruoc' THEN CASE substr(q."NguonGoc",10,3) WHEN 'KH:' THEN (SELECT COALESCE("TenKH",'') FROM "KhachHang" WHERE "MaKH" = substr(q."NguonGoc",13))
+    ELSE (SELECT COALESCE("TenNCC",'') FROM "NhaCungCap" WHERE "MaNCC" = substr(q."NguonGoc",14)) END END`;
+const SQL_SO_PHIEU_GOC = `CASE substr(q."NguonGoc",1,8) ${['XuatBan', 'NhapKho', 'SuaChua', 'GiaCong'].map(b => `WHEN '${b}:' THEN (SELECT "SoCT" FROM "${b}" WHERE "IDPhieu" = substr(q."NguonGoc",9))`).join(' ')} END`;
 async function docSoQuy(env, dk, thamSo, thuTu) {
-  const rows = await allRaw(env, `SELECT q.*, ${SQL_DOI_TAC_PHIEU_GOC} AS "DoiTacGoc" FROM "SoQuy" q ${dk.length ? 'WHERE ' + dk.join(' AND ') : ''} ORDER BY ${thuTu}`, ...thamSo);
+  const rows = await allRaw(env, `SELECT q.*, ${SQL_DOI_TAC_PHIEU_GOC} AS "DoiTacGoc", ${SQL_SO_PHIEU_GOC} AS "SoCTGoc" FROM "SoQuy" q ${dk.length ? 'WHERE ' + dk.join(' AND ') : ''} ORDER BY ${thuTu}`, ...thamSo);
   return rows.map(r => {
     const coPhieu = /^(XuatBan|NhapKho|SuaChua|GiaCong):/.test(r.NguonGoc || '');
     return { ...chuanHoaDong(r), DoiTacGoc: r.DoiTacGoc || '', MoCoi: coPhieu && r.DoiTacGoc === null };
@@ -2186,38 +2390,168 @@ async function getSoQuyKy(env, tuNgay, denNgay, phuongThuc) {
   soDuDauKy += Number(truoc.v) || 0;
   const rows = await docSoQuy(env, [`q."Ngay" >= ?1`, `q."Ngay" <= ?2`, ...(phuongThuc ? [`q."PhuongThuc" = ?3`] : [])],
     [tuNgay, denNgay, ...thamSoPT], `q."Ngay", q."Timestamp", q.rowid`);
+  // 1 phiếu thu/chi trả cho nhiều phiếu hàng: sổ quỹ chỉ ghi 1 dòng với tổng tiền.
+  const gop = [], theoNhom = {};
+  rows.forEach(r => {
+    const n = r.MaNhom && theoNhom[r.MaNhom];
+    if (n) { n.SoTien += Number(r.SoTien) || 0; n.CacPhieu.push(r.SoCTGoc || ''); return; }
+    const x = { ...r, SoTien: Number(r.SoTien) || 0, CacPhieu: [r.SoCTGoc || ''] };
+    if (r.MaNhom) theoNhom[r.MaNhom] = x;
+    gop.push(x);
+  });
   let soDu = soDuDauKy, tongThu = 0, tongChi = 0;
-  const dong = rows.map(r => {
+  const dong = gop.map(r => {
     const so = Number(r.SoTien) || 0;
     if (r.Loai === 'Thu') { tongThu += so; soDu += so; } else { tongChi += so; soDu -= so; }
     return { ...r, soDu };
   });
   return { soDuDauKy, dong, tongThu, tongChi, soDuCuoiKy: soDu };
 }
-// Huỷ 1 khoản thu/chi đã ghi cho phiếu (ghi nhầm): xoá dòng Sổ quỹ và trừ lại "Đã thu/Đã trả" trong CÙNG 1 giao dịch.
-async function huyThanhToan(env, idKhoan, user) {
-  const q = await first(env, `SELECT * FROM "SoQuy" WHERE "IDPhieu" = ?1`, idKhoan);
-  if (!q) throw loi('KHONG_TIM_THAY');
-  const m = /^(XuatBan|NhapKho|SuaChua|GiaCong):(.+)$/.exec(q.NguonGoc || '');
-  if (!m) throw loi('KHONG_PHAI_THANH_TOAN_PHIEU');
-  const [, bang, idPhieu] = m;
-  await chanKhoaSo(env, q.Ngay);
-  // Phiếu bán có dòng Chi = tiền đã hoàn cho khách; phiếu nhập có dòng Thu = nhà cung cấp đã hoàn cho mình (xem hoanTienTraHang).
-  const laHoan = (bang === 'XuatBan' && q.Loai === 'Chi') || (bang === 'NhapKho' && q.Loai === 'Thu');
-  if (bang === 'SuaChua' && q.Loai !== 'Thu') throw loi('LOAI_TIEN_KHONG_HOP_LE');
-  const cot = (laHoan ? bang === 'XuatBan' : q.Loai === 'Thu') ? 'DaThu' : 'DaTra';
-  const so = Number(q.SoTien) || 0;
-  if (!laHoan && (bang === 'XuatBan' || bang === 'NhapKho')) {
-    const p = await first(env, `SELECT COALESCE("${cot}",0) da, (SELECT COUNT(*) FROM "SoQuy" WHERE "NguonGoc" = ?2 AND "Loai" <> ?3) hoan FROM "${bang}" WHERE "IDPhieu" = ?1`, idPhieu, q.NguonGoc, q.Loai);
-    if (p && Number(p.hoan) && Number(p.da) < so - 0.5) throw loi(`PHIEU_DA_HOAN_TIEN: Phiếu ${idPhieu} đã có khoản hoàn tiền trả hàng lấy từ khoản này. Huỷ khoản hoàn tiền trước rồi mới huỷ khoản này.`);
+// ================== PHIẾU THU / PHIẾU CHI CHO ĐỐI TÁC, ỨNG TRƯỚC, CẤN TRỪ ==================
+const COT_NO = { XuatBan: ['TongTien', 'DaThu', NO_BAN], NhapKho: ['TongTien', 'DaTra', NO_MUA], SuaChua: ['TongTien', 'DaThu'], GiaCong: ['ChiPhiGiaCong', null] };
+const cotDa = (bang, loaiDT) => (bang === 'GiaCong' ? (loaiDT === 'KH' ? 'DaThu' : 'DaTra') : COT_NO[bang][1]);
+const bieuThucNo = (bang, loaiDT) => COT_NO[bang][2] || `(COALESCE("${COT_NO[bang][0]}",0) - COALESCE("${cotDa(bang, loaiDT)}",0))`;
+// Cộng (hoặc trừ) "đã thu / đã trả" của nhiều phiếu cùng 1 bảng trong 1 câu. ds: [{ id, so }]
+const lenhCongDa = (env, bang, cot, ds, dk = '', thamSo = []) => env.DB.prepare(`UPDATE "${bang}" SET "${cot}" = COALESCE("${cot}",0) + (SELECT SUM(json_extract(value,'$.so')) FROM json_each(?1) WHERE json_extract(value,'$.id') = "${bang}"."IDPhieu")
+  WHERE "IDPhieu" IN (SELECT json_extract(value,'$.id') FROM json_each(?1))${dk}`).bind(JSON.stringify(ds), ...thamSo);
+const sqlConUng = (loaiDT, goc, ma) => `(SELECT COALESCE(SUM(CASE WHEN "Loai" = '${loaiDT === 'KH' ? 'Thu' : 'Chi'}' THEN "SoTien" ELSE -"SoTien" END),0) FROM "SoQuy" WHERE "NguonGoc" = ${goc})
+  - (SELECT COALESCE(SUM("SoTien"),0) FROM "CanTru" WHERE "LoaiDT" = '${loaiDT}' AND "MaDoiTac" = ${ma})`;
+const theoBang = ds => { const m = {}; ds.forEach(x => { (m[x.bang] = m[x.bang] || []).push(x); }); return Object.entries(m); };
+
+// Thu tiền khách / trả tiền nhà cung cấp: 1 lần tiền chia cho nhiều phiếu, phần dư (nếu đồng ý) ghi ứng trước.
+// PhuongThuc 'UngTruoc' = không có tiền mới, trừ vào tiền đối tác đã ứng.
+async function saveThanhToan(env, data, user) {
+  data = data || {};
+  const loaiDT = loaiDTHopLe(data.loaiDT), so = Math.round(Number(data.SoTien) || 0), dungUng = data.PhuongThuc === 'UngTruoc';
+  if (so <= 0) throw loi('SO_TIEN_KHONG_HOP_LE');
+  if (!dungUng && !KHOA_SO_DU_DAU[data.PhuongThuc]) throw loi('LOAI_KHONG_HOP_LE');
+  const ngay = await kiemNgayTien(env, dungUng ? '' : data.Ngay);
+  if (data.khoaGui && await first(env, `SELECT 1 co FROM "GuiMotLan" WHERE "Khoa" = ?1`, String(data.khoaGui).slice(0, 80))) throw loi('DA_GHI_ROI: khoản này đã được ghi, không ghi thêm lần nữa');
+  const tt = await getThongTinNo(env, loaiDT, data.khoa);
+  const daCo = new Set(), chia = (data.phanBo || []).filter(x => x && Number(x.soTien)).map(x => {
+    const p = tt.phieu.find(y => y.bang === x.bang && y.idPhieu === x.idPhieu), v = Math.round(Number(x.soTien));
+    if (!p) throw loi('PHIEU_VUA_THAY_DOI: có phiếu không còn nợ hoặc không thuộc đối tác này, mở lại để xem số mới');
+    if (daCo.has(p.bang + p.idPhieu)) throw loi('TRUNG_PHIEU: một phiếu bị chia tiền 2 lần');
+    daCo.add(p.bang + p.idPhieu);
+    if (v <= 0 || v > p.conNo) throw loi(`SO_TIEN_KHONG_HOP_LE: phiếu ${p.soCT} chỉ còn nợ ${tienVN(p.conNo)} đ`);
+    return { bang: p.bang, id: p.idPhieu, so: v };
+  });
+  if (chia.length > 60) throw loi('QUA_NHIEU_DONG: mỗi lần tối đa 60 phiếu, chia thành 2 lần');
+  const daChia = tong(chia, x => x.so), du = so - daChia;
+  if (du < 0) throw loi('SO_TIEN_KHONG_HOP_LE: số chia cho các phiếu lớn hơn số tiền');
+  const tenNguoi = user.TenDangNhap, ts = bayGio();
+  // Sau khi ghi, không phiếu nào được âm nợ (người khác vừa thu cùng phiếu thì cả giao dịch bị huỷ).
+  const kiemSau = theoBang(chia).map(([bang, ds]) => ({ sql: `SELECT 1 FROM "${bang}" WHERE "IDPhieu" IN (SELECT value FROM json_each(?2)) AND ${bieuThucNo(bang, loaiDT)} < -0.5`, thamSo: [JSON.stringify(ds.map(x => x.id))] }));
+  const congDa = theoBang(chia).map(([bang, ds]) => lenhCongDa(env, bang, cotDa(bang, loaiDT), ds.map(({ id, so: v }) => ({ id, so: v }))));
+
+  if (dungUng) {
+    if (!tt.ma) throw loi('KHONG_CO_UNG_TRUOC');
+    if (du) throw loi('SO_TIEN_KHONG_HOP_LE: chọn đủ phiếu để trừ hết số tiền này');
+    if (so > tt.ungTruoc) throw loi(`HET_UNG_TRUOC: tiền ứng trước chỉ còn ${tienVN(tt.ungTruoc)} đ`);
+    const ct = chia.map(x => ({ IDCanTru: taoId('CT'), Ngay: ngay, LoaiDT: loaiDT, MaDoiTac: tt.ma, Bang: x.bang, IDPhieu: x.id, SoTien: x.so, NguoiTao: tenNguoi, Timestamp: ts }));
+    kiemSau.push({ sql: `SELECT 1 WHERE ${sqlConUng(loaiDT, '?2', '?3')} < -0.5`, thamSo: [`UngTruoc:${loaiDT}:${tt.ma}`, tt.ma] });
+    await ghiTienMotLan(env, data.khoaGui, [...lenhThem(env.DB, 'CanTru', ct), ...congDa], kiemSau);
+    return { soTien: so, soPhieu: chia.length, ungTruoc: 0, canTru: true };
   }
+  if (du && !data.choUngTruoc) throw loi(`CON_DU_TIEN: còn ${tienVN(du)} đ chưa chia cho phiếu nào`);
+  if (du && !tt.ma) throw loi('KHONG_GHI_UNG_TRUOC: đối tác này chưa có trong danh mục nên không ghi ứng trước được. Thêm vào danh mục trước.');
+  const loaiQuy = loaiDT === 'KH' ? 'Thu' : 'Chi';
+  const rows = chia.map(x => banGhiSoQuy(loaiQuy, NHOM_MUC_THEO_BANG[x.bang], x.so, data.PhuongThuc, `${x.bang}:${x.id}`, String(data.MoTa || '').slice(0, 300), tenNguoi, ngay));
+  if (du) rows.push(banGhiSoQuy(loaiQuy, loaiDT === 'KH' ? 'KhachUngTruoc' : 'UngTruocNCC', du, data.PhuongThuc, `UngTruoc:${loaiDT}:${tt.ma}`, String(data.MoTa || '').slice(0, 300), tenNguoi, ngay));
+  if (rows.length > 1) rows.forEach(x => { x.MaNhom = rows[0].IDPhieu; });
+  await ghiTienMotLan(env, data.khoaGui, [...lenhThem(env.DB, 'SoQuy', rows), ...lenhDanhSo(env, 'SoQuy', rows), ...congDa], kiemSau);
+  return { idPhieu: rows[0].IDPhieu, soCT: await docSoCT(env, 'SoQuy', rows[0].IDPhieu), soTien: so, soPhieu: chia.length, ungTruoc: du };
+}
+
+// Trả lại tiền ứng trước chưa dùng (cho khách / nhà cung cấp trả lại mình).
+async function hoanUngTruoc(env, data, user) {
+  data = data || {};
+  const loaiDT = loaiDTHopLe(data.loaiDT), so = Math.round(Number(data.SoTien) || 0), ma = String(data.khoa || '');
+  if (so <= 0) throw loi('SO_TIEN_KHONG_HOP_LE');
+  const ngay = await kiemNgayTien(env, data.Ngay), con = Math.round((await docUngTruoc(env))[loaiDT].get(ma) || 0);
+  if (so > con) throw loi(`HET_UNG_TRUOC: tiền ứng trước chỉ còn ${tienVN(con)} đ`);
+  const goc = `UngTruoc:${loaiDT}:${ma}`, q = banGhiSoQuy(loaiDT === 'KH' ? 'Chi' : 'Thu', loaiDT === 'KH' ? 'TraLaiUngTruoc' : 'NccTraLaiUng', so, data.PhuongThuc, goc, String(data.MoTa || '').slice(0, 300), user.TenDangNhap, ngay);
+  await ghiTienMotLan(env, data.khoaGui, [...lenhThem(env.DB, 'SoQuy', [q]), ...lenhDanhSo(env, 'SoQuy', [q])], [{ sql: `SELECT 1 WHERE ${sqlConUng(loaiDT, '?2', '?3')} < -0.5`, thamSo: [goc, ma] }]);
+  return { soCT: await docSoCT(env, 'SoQuy', q.IDPhieu), soTien: so };
+}
+
+// Phiếu đang thu/trả dư (thường do trả hàng): không hoàn tiền mà giữ lại làm ứng trước cho đơn sau.
+async function chuyenDuVaoUngTruoc(env, loai, idPhieu, user, khoaGui) {
+  const l = layLoaiTra(loai), loaiDT = l.loai === 'TraBan' ? 'KH' : 'NCC';
+  const p = await first(env, `SELECT "${l.ma}" ma, ${l.no} no FROM "${l.bang}" WHERE "IDPhieu" = ?1`, idPhieu);
+  if (!p) throw loi('KHONG_TIM_THAY_PHIEU');
+  const du = Math.round(-p.no);
+  if (du <= 0) throw loi('KHONG_CO_TIEN_HOAN: phiếu này không có tiền dư');
+  const [bang, idField] = BANG_DOI_TAC[loaiDT];
+  if (!p.ma || !(await first(env, `SELECT 1 co FROM "${bang}" WHERE "${idField}" = ?1`, p.ma))) throw loi('KHONG_GHI_UNG_TRUOC: phiếu không gắn với đối tác trong danh mục nên không giữ làm ứng trước được');
+  await ghiTienMotLan(env, khoaGui, [
+    ...lenhThem(env.DB, 'CanTru', [{ IDCanTru: taoId('CT'), Ngay: homNayVN(), LoaiDT: loaiDT, MaDoiTac: p.ma, Bang: l.bang, IDPhieu: idPhieu, SoTien: -du, NguoiTao: user.TenDangNhap, Timestamp: bayGio() }]),
+    lenhCongDa(env, l.bang, l.cotTien, [{ id: idPhieu, so: -du }])
+  ], [{ sql: `SELECT 1 FROM "${l.bang}" WHERE "IDPhieu" = ?2 AND ${l.no} > 0.5`, thamSo: [idPhieu] }]);
+  return { soTien: du, phieuGoc: await docPhieuGoc(env, l, idPhieu) };
+}
+async function huyCanTru(env, id) {
+  const c = await first(env, `SELECT * FROM "CanTru" WHERE "IDCanTru" = ?1`, id);
+  if (!c) throw loi('KHONG_TIM_THAY');
+  const so = Number(c.SoTien) || 0, cot = cotDa(c.Bang, c.LoaiDT);
+  if (so > 0) {
+    const p = await first(env, `SELECT COALESCE("${cot}",0) da FROM "${c.Bang}" WHERE "IDPhieu" = ?1`, c.IDPhieu);
+    if (p && p.da < so - 0.5) throw loi('PHIEU_DA_HOAN_TIEN: Tiền của phiếu này đã được hoàn lại. Huỷ khoản hoàn tiền trước rồi mới huỷ dòng trừ ứng trước.');
+  } else if (((await docUngTruoc(env))[c.LoaiDT].get(c.MaDoiTac) || 0) < -so - 0.5) throw loi('UNG_TRUOC_DA_DUNG: Khoản ứng trước này đã được dùng. Huỷ các lần dùng ứng trước rồi mới huỷ dòng này.');
+  await env.DB.batch([
+    lenhCongDa(env, c.Bang, cot, [{ id: c.IDPhieu, so: -so }], ` AND EXISTS (SELECT 1 FROM "CanTru" WHERE "IDCanTru" = ?2)`, [id]),
+    env.DB.prepare(`DELETE FROM "CanTru" WHERE "IDCanTru" = ?1`).bind(id)
+  ]);
+  return { huy: true, soTien: so };
+}
+async function getLichSuThanhToan(env, bang, idPhieu) {
+  if (!COT_NO[bang]) throw loi('BANG_KHONG_HOP_LE');
+  const [q, c] = await env.DB.batch([
+    env.DB.prepare(`SELECT q."IDPhieu" id, q."SoCT" soCT, q."Ngay" ngay, q."Loai" loai, q."SoTien" soTien, q."PhuongThuc" phuongThuc, q."MoTa" moTa, q."Timestamp" ts,
+      CASE WHEN q."MaNhom" IS NULL THEN 1 ELSE (SELECT COUNT(*) FROM "SoQuy" n WHERE n."MaNhom" = q."MaNhom") END soDong FROM "SoQuy" q WHERE q."NguonGoc" = ?1`).bind(`${bang}:${idPhieu}`),
+    env.DB.prepare(`SELECT "IDCanTru" id, "Ngay" ngay, "SoTien" soTien, "Timestamp" ts FROM "CanTru" WHERE "IDPhieu" = ?1`).bind(idPhieu)
+  ]);
+  return [...q.results.map(x => ({ ...chuanHoaDong(x), kieu: 'quy' })), ...c.results.map(x => ({ ...chuanHoaDong(x), kieu: 'canTru' }))].sort((a, b) => String(a.ngay).localeCompare(String(b.ngay)) || String(a.ts).localeCompare(String(b.ts)));
+}
+
+// Huỷ 1 khoản thu/chi đã ghi (ghi nhầm): xoá dòng Sổ quỹ và trừ lại "Đã thu/Đã trả" trong CÙNG 1 giao dịch. Phiếu thu/chi trả cho
+// nhiều phiếu hàng thì huỷ cả phiếu thu/chi đó, không huỷ lẻ từng phần (số tiền trên phiếu thu phải khớp tiền thật đã nhận).
+async function huyThanhToan(env, idKhoan, user) {
+  const q0 = await first(env, `SELECT * FROM "SoQuy" WHERE "IDPhieu" = ?1`, idKhoan);
+  if (!q0) throw loi('KHONG_TIM_THAY');
+  const ds = q0.MaNhom ? await allRaw(env, `SELECT * FROM "SoQuy" WHERE "MaNhom" = ?1`, q0.MaNhom) : [q0];
+  const tru = {}, thieuUng = {};
+  for (const q of ds) {
+    const so = Number(q.SoTien) || 0, u = /^UngTruoc:(KH|NCC):(.+)$/.exec(q.NguonGoc || '');
+    await chanKhoaSo(env, q.Ngay);
+    if (u) { if (q.Loai === (u[1] === 'KH' ? 'Thu' : 'Chi')) thieuUng[u[1] + ':' + u[2]] = (thieuUng[u[1] + ':' + u[2]] || 0) + so; continue; }
+    const m = /^(XuatBan|NhapKho|SuaChua|GiaCong):(.+)$/.exec(q.NguonGoc || '');
+    if (!m) throw loi('KHONG_PHAI_THANH_TOAN_PHIEU');
+    const [, bang, idPhieu] = m;
+    // Phiếu bán có dòng Chi = tiền đã hoàn cho khách; phiếu nhập có dòng Thu = nhà cung cấp đã hoàn cho mình (xem hoanTienTraHang).
+    const laHoan = (bang === 'XuatBan' && q.Loai === 'Chi') || (bang === 'NhapKho' && q.Loai === 'Thu');
+    if (bang === 'SuaChua' && q.Loai !== 'Thu') throw loi('LOAI_TIEN_KHONG_HOP_LE');
+    const cot = (laHoan ? bang === 'XuatBan' : q.Loai === 'Thu') ? 'DaThu' : 'DaTra';
+    if (!laHoan) {
+      const p = await first(env, `SELECT COALESCE("${cot}",0) da, (SELECT COUNT(*) FROM "SoQuy" WHERE "NguonGoc" = ?2 AND "Loai" <> ?3) + (SELECT COUNT(*) FROM "CanTru" WHERE "IDPhieu" = ?1 AND "SoTien" < 0) hoan FROM "${bang}" WHERE "IDPhieu" = ?1`, idPhieu, q.NguonGoc, q.Loai);
+      if (p && Number(p.hoan) && Number(p.da) < so - 0.5) throw loi('PHIEU_DA_HOAN_TIEN: Phiếu đã có khoản hoàn tiền (hoặc chuyển thành ứng trước) lấy từ khoản này. Huỷ khoản đó trước rồi mới huỷ khoản này.');
+    }
+    const k = bang + '|' + cot; (tru[k] = tru[k] || []).push({ id: idPhieu, so: laHoan ? so : -so });
+  }
+  if (Object.keys(thieuUng).length) {
+    const ung = await docUngTruoc(env);
+    for (const [k, so] of Object.entries(thieuUng)) { const [l, ...ma] = k.split(':'); if ((ung[l].get(ma.join(':')) || 0) < so - 0.5) throw loi('UNG_TRUOC_DA_DUNG: Tiền ứng trước của khoản này đã được dùng để trả cho phiếu khác. Mở phiếu đó, huỷ dòng trừ ứng trước rồi mới huỷ khoản này.'); }
+  }
+  const tongTien = tong(ds, q => q.SoTien);
   await env.DB.batch([
     // Trừ tiền TRƯỚC khi xoá dòng, kèm điều kiện dòng còn đó -> bấm 2 lần không trừ 2 lần.
-    env.DB.prepare(`UPDATE "${bang}" SET "${cot}" = MAX(0, COALESCE("${cot}",0) + ?2) WHERE "IDPhieu" = ?1 AND EXISTS (SELECT 1 FROM "SoQuy" WHERE "IDPhieu" = ?3)`).bind(idPhieu, laHoan ? so : -so, idKhoan),
-    env.DB.prepare(`DELETE FROM "SoQuy" WHERE "IDPhieu" = ?1`).bind(idKhoan),
-    lenhNhatKy(env, user.TenDangNhap, 'huyThanhToan', `${q.Loai} ${tienVN(q.SoTien)} đ ngày ${ngayVN(q.Ngay)} của ${q.NguonGoc}`)
+    ...Object.entries(tru).map(([k, x]) => { const [bang, cot] = k.split('|'); return lenhCongDa(env, bang, cot, x, ` AND EXISTS (SELECT 1 FROM "SoQuy" WHERE "IDPhieu" = ?2)`, [idKhoan]); }),
+    ...Object.entries(tru).map(([k, x]) => { const [bang, cot] = k.split('|'); return env.DB.prepare(`UPDATE "${bang}" SET "${cot}" = 0 WHERE "IDPhieu" IN (SELECT json_extract(value,'$.id') FROM json_each(?1)) AND "${cot}" < 0`).bind(JSON.stringify(x)); }),
+    env.DB.prepare(`DELETE FROM "SoQuy" WHERE "IDPhieu" IN (SELECT value FROM json_each(?1))`).bind(JSON.stringify(ds.map(q => q.IDPhieu))),
+    lenhNhatKy(env, user.TenDangNhap, 'huyThanhToan', `${soCT(q0)}: ${q0.Loai} ${tienVN(tongTien)} đ ngày ${ngayVN(q0.Ngay)} của ${ds.map(q => q.NguonGoc).join(', ')}`)
   ]);
-  return { huy: true, bang, idPhieu, soTien: Number(q.SoTien) || 0 };
+  const m0 = String(q0.NguonGoc).split(':');
+  return { huy: true, bang: m0[0], idPhieu: m0[1], soTien: tongTien, soDong: ds.length };
 }
 async function saveThuChiTuDo(env, data, user) {
   data = data || {};
@@ -2227,7 +2561,8 @@ async function saveThuChiTuDo(env, data, user) {
   const ds = data.Loai === 'Thu' ? NHOM_MUC_THU : NHOM_MUC_CHI;
   const nhomMuc = ds.includes(data.NhomMuc) ? data.NhomMuc : (data.Loai === 'Thu' ? 'ThuKhac' : 'ChiKhac');
   const phieu = banGhiSoQuy(data.Loai, nhomMuc, Number(data.SoTien), data.PhuongThuc, 'TuDo', data.MoTa || '', user.TenDangNhap, data.Ngay);
-  await env.DB.batch(lenhThem(env.DB, 'SoQuy', [phieu]));
+  await env.DB.batch([...lenhThem(env.DB, 'SoQuy', [phieu]), ...lenhDanhSo(env, 'SoQuy', [phieu])]);
+  phieu.SoCT = await docSoCT(env, 'SoQuy', phieu.IDPhieu);
   return { idPhieu: phieu.IDPhieu, phieu };
 }
 async function xoaThuChiTuDo(env, idPhieu) {
@@ -2320,11 +2655,11 @@ async function xuLyWebhookSePay(env, request, url, body) {
   try {
     if (khop) {
       await capNhatThanhToan(env, khop.bang, 'DaThu', khop.idPhieu, soTien, 'ChuyenKhoan', 'SePayWebhook',
-        [...lenhGD, lenhNhatKy(env, 'SePayWebhook', 'sepayKhopTuDong', `${khop.bang}:${khop.idPhieu} +${soTien}`)]);
+        { lenhThemVao: [...lenhGD, lenhNhatKy(env, 'SePayWebhook', 'sepayKhopTuDong', `${khop.bang}:${khop.idPhieu} +${soTien}`)] });
       return { status: 200, body: { success: true, ketQua: { khop: true, idPhieu: khop.idPhieu, sheet: khop.bang } } };
     }
     const quy = banGhiSoQuy('Thu', 'ThuKhac', soTien, 'ChuyenKhoan', 'TuDo', `[Chưa khớp tự động] ${noiDung}`, 'SePayWebhook');
-    await env.DB.batch([...lenhGD, ...lenhThem(env.DB, 'SoQuy', [quy])]);
+    await env.DB.batch([...lenhGD, ...lenhThem(env.DB, 'SoQuy', [quy]), ...lenhDanhSo(env, 'SoQuy', [quy])]);
     return { status: 200, body: { success: true, ketQua: { khop: false, ghiChu: 'Không tìm thấy mã phiếu trong nội dung chuyển khoản — đã ghi tạm vào Sổ quỹ để đối chiếu thủ công.' } } };
   } catch (e) {
     // Trùng mã giao dịch -> cả giao dịch bị huỷ (không cộng tiền lần 2), trả thành công để SePay thôi gửi lại.
@@ -2336,7 +2671,7 @@ async function xuLyWebhookSePay(env, request, url, body) {
 // ================== XUẤT EXCEL (thay cho việc mở Google Sheet xem) ==================
 const BANG_XUAT = ['Config', 'NguoiDung', 'HangHoa', 'NhaCungCap', 'KhachHang', 'NhapKho', 'NhapKhoCT', 'XuatBan', 'XuatBanCT',
   'SuaChua', 'SuaChuaCT', 'GiaCong', 'GiaCongCT', 'SoQuy', 'NhatKyHoatDong', 'DieuChinhKho', 'SePayGiaoDich',
-  'BaoGia', 'BaoGiaCT', 'KiemKe', 'KiemKeCT', 'TraHang', 'TraHangCT', 'KhoaSo'];
+  'BaoGia', 'BaoGiaCT', 'KiemKe', 'KiemKeCT', 'TraHang', 'TraHangCT', 'KhoaSo', 'CanTru'];
 async function exportTable(env, bang, offset) {
   if (!BANG_XUAT.includes(bang)) throw loi('BANG_KHONG_HOP_LE');
   const def = SCHEMA[bang];
@@ -2350,7 +2685,7 @@ async function exportTable(env, bang, offset) {
 // ================== CHUYỂN DỮ LIỆU TỪ GOOGLE SHEET (chỉ bật khi có biến bí mật MIGRATE_KEY) ==================
 const BANG_CHUYEN = ['Config', 'NguoiDung', 'HangHoa', 'NhaCungCap', 'KhachHang', 'NhapKho', 'NhapKhoCT', 'XuatBan', 'XuatBanCT',
   'SuaChua', 'SuaChuaCT', 'GiaCong', 'GiaCongCT', 'SoQuy', 'NhatKyHoatDong'];
-const BANG_DU_LIEU = [...BANG_CHUYEN, 'DieuChinhKho', 'SePayGiaoDich', 'Phien', 'BaoGia', 'BaoGiaCT', 'KiemKe', 'KiemKeCT', 'TraHang', 'TraHangCT', 'KhoaSo'];
+const BANG_DU_LIEU = [...BANG_CHUYEN, 'DieuChinhKho', 'SePayGiaoDich', 'Phien', 'BaoGia', 'BaoGiaCT', 'KiemKe', 'KiemKeCT', 'TraHang', 'TraHangCT', 'KhoaSo', 'CanTru', 'GuiMotLan'];
 
 async function xuLyChuyenDuLieu(env, action, p) {
   const khoa = env.MIGRATE_KEY || '';
@@ -2460,12 +2795,12 @@ async function handleAction(env, params, origin) {
 
     case 'getDashboard': result = await getDashboard(env); break;
     case 'getInitData': {
-      const [hangHoaList, khachHangList, nhaCungCapList, nhapKhoList, xuatBanList, suaChuaList, giaCongList, ngayKhoaSo] = await Promise.all([
+      const [hangHoaList, khachHangList, nhaCungCapList, nhapKhoList, xuatBanList, suaChuaList, giaCongList, ngayKhoaSo, cauHinhCongNo] = await Promise.all([
         getHangHoaList(env), getKhachHangList(env), getNhaCungCapList(env),
         layDanhSachGanDay(env, 'NhapKho', 200), layDanhSachGanDay(env, 'XuatBan', 200),
-        layDanhSachGanDay(env, 'SuaChua', 200), layDanhSachGanDay(env, 'GiaCong', 200), docNgayKhoa(env)
+        layDanhSachGanDay(env, 'SuaChua', 200), layDanhSachGanDay(env, 'GiaCong', 200), docNgayKhoa(env), getCauHinhCongNo(env)
       ]);
-      result = { hangHoaList, khachHangList, nhaCungCapList, nhapKhoList, xuatBanList, suaChuaList, giaCongList, ngayKhoaSo };
+      result = { hangHoaList, khachHangList, nhaCungCapList, nhapKhoList, xuatBanList, suaChuaList, giaCongList, ngayKhoaSo, cauHinhCongNo };
       break;
     }
     case 'getHangHoaList': result = await getHangHoaList(env); break;
@@ -2485,7 +2820,7 @@ async function handleAction(env, params, origin) {
     case 'getNhapKhoList': result = await layDanhSachGanDay(env, 'NhapKho', params.gioiHan); break;
     case 'getNhapKhoDetail': result = await getPhieuDetail(env, 'NhapKhoCT', params.idPhieu); break;
     case 'saveNhapKho': result = await luuPhieuNhap(env, params.data, user); break;
-    case 'capNhatDaTraNCC': result = await capNhatThanhToan(env, 'NhapKho', 'DaTra', params.idPhieu, params.soTien, params.phuongThuc, user.TenDangNhap); break;
+    case 'capNhatDaTraNCC': result = await capNhatThanhToan(env, 'NhapKho', 'DaTra', params.idPhieu, params.soTien, params.phuongThuc, user.TenDangNhap, params); break;
     case 'xoaPhieuNhap': result = await xoaPhieu(env, 'NhapKho', params.idPhieu); break;
 
     case 'getXuatBanList': result = await layDanhSachGanDay(env, 'XuatBan', params.gioiHan); break;
@@ -2493,7 +2828,7 @@ async function handleAction(env, params, origin) {
     case 'saveXuatBan': result = await luuPhieuXuat(env, params.data, user); break;
     case 'suaPhieuXuat': result = await suaPhieuXuat(env, params.idPhieu, params.data); break;
     case 'capNhatHoaDonXuatBan': result = await capNhatHoaDon(env, 'XuatBan', params.idPhieu, params.soHDDT, params.kyHieuHD, user); break;
-    case 'capNhatDaThuKH': result = await capNhatThanhToan(env, 'XuatBan', 'DaThu', params.idPhieu, params.soTien, params.phuongThuc, user.TenDangNhap); break;
+    case 'capNhatDaThuKH': result = await capNhatThanhToan(env, 'XuatBan', 'DaThu', params.idPhieu, params.soTien, params.phuongThuc, user.TenDangNhap, params); break;
     case 'xoaPhieuXuat': result = await xoaPhieu(env, 'XuatBan', params.idPhieu); break;
 
     case 'getSuaChuaList': result = await layDanhSachGanDay(env, 'SuaChua', params.gioiHan); break;
@@ -2502,7 +2837,7 @@ async function handleAction(env, params, origin) {
     case 'suaPhieuSuaChua': result = await suaPhieuSuaChua(env, params.idPhieu, params.data); break;
     case 'capNhatTrangThaiSuaChua': result = await capNhatTrangThai(env, 'SuaChua', params.idPhieu, params.trangThai, params.ngayHoanThanh); break;
     case 'capNhatHoaDonSuaChua': result = await capNhatHoaDon(env, 'SuaChua', params.idPhieu, params.soHDDT, params.kyHieuHD, user); break;
-    case 'capNhatDaThuSuaChua': result = await capNhatThanhToan(env, 'SuaChua', 'DaThu', params.idPhieu, params.soTien, params.phuongThuc, user.TenDangNhap); break;
+    case 'capNhatDaThuSuaChua': result = await capNhatThanhToan(env, 'SuaChua', 'DaThu', params.idPhieu, params.soTien, params.phuongThuc, user.TenDangNhap, params); break;
     case 'xoaPhieuSuaChua': result = await xoaPhieu(env, 'SuaChua', params.idPhieu); break;
 
     case 'getGiaCongList': result = await layDanhSachGanDay(env, 'GiaCong', params.gioiHan); break;
@@ -2511,7 +2846,7 @@ async function handleAction(env, params, origin) {
     case 'suaPhieuGiaCong': result = await suaPhieuGiaCong(env, params.idPhieu, params.data); break;
     case 'capNhatTrangThaiGiaCong': result = await capNhatTrangThai(env, 'GiaCong', params.idPhieu, params.trangThai, params.ngayHoanThanh); break;
     case 'capNhatHoaDonGiaCong': result = await capNhatHoaDon(env, 'GiaCong', params.idPhieu, params.soHDDT, params.kyHieuHD, user); break;
-    case 'capNhatThanhToanGiaCong': result = await capNhatThanhToan(env, 'GiaCong', params.loaiTien, params.idPhieu, params.soTien, params.phuongThuc, user.TenDangNhap); break;
+    case 'capNhatThanhToanGiaCong': result = await capNhatThanhToan(env, 'GiaCong', params.loaiTien, params.idPhieu, params.soTien, params.phuongThuc, user.TenDangNhap, params); break;
     case 'xoaPhieuGiaCong': result = await xoaPhieu(env, 'GiaCong', params.idPhieu); break;
 
     case 'bulkCapNhatHoaDon': result = await bulkCapNhatHoaDon(env, params.items); break;
@@ -2564,7 +2899,18 @@ async function handleAction(env, params, origin) {
     case 'saveTraHang': result = await saveTraHang(env, params.data, user); break;
     case 'xoaTraHang': result = await xoaTraHang(env, params.idPhieu); break;
     case 'capNhatHoaDonTraHang': result = await capNhatHoaDonTraHang(env, params.idPhieu, params.soHD, params.kyHieuHD); break;
-    case 'hoanTienTraHang': result = await hoanTienTraHang(env, params.loai, params.idPhieu, params.soTien, params.phuongThuc, user); break;
+    case 'hoanTienTraHang': result = await hoanTienTraHang(env, params.loai, params.idPhieu, params.soTien, params.phuongThuc, user, params.ngay); break;
+
+    case 'getThongTinNo': result = await getThongTinNo(env, params.loaiDT, params.khoa); break;
+    case 'getTuoiNo': result = await getTuoiNo(env, params.loaiDT); break;
+    case 'saveThanhToan': result = await saveThanhToan(env, params.data, user); break;
+    case 'getLichSuThanhToan': result = await getLichSuThanhToan(env, params.bang, params.idPhieu); break;
+    case 'chuyenDuVaoUngTruoc': result = await chuyenDuVaoUngTruoc(env, params.loai, params.idPhieu, user, params.khoaGui); break;
+    case 'hoanUngTruoc': result = await hoanUngTruoc(env, params.data, user); break;
+    case 'huyCanTru': result = await huyCanTru(env, params.id); break;
+    case 'capNhatHanThanhToan': result = await capNhatHanThanhToan(env, params.bang, params.idPhieu, params.han); break;
+    case 'getCauHinhCongNo': result = await getCauHinhCongNo(env); break;
+    case 'capNhatCauHinhCongNo': result = await capNhatCauHinhCongNo(env, params.data); break;
 
     case 'getKhoaSo': result = await getKhoaSo(env); break;
     case 'soatKhoaSo': result = await soatKhoaSo(env, params.ngay); break;

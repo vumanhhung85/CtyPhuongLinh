@@ -243,9 +243,7 @@ async function soCheo() {
   for (const [loaiDT, ds] of [['KH', [...cnn.phaiThu, ...cnn.hoanKhach]], ['NCC', [...cnn.phaiTra, ...cnn.nccHoan]]]) {
     const dt = await api('getDoiTuongCongNo', { loaiDT }); let tongDC = 0;
     for (const x of dt) { const k = await api('getDoiChieuCongNo', { loaiDT, khoa: x.khoa, tuNgay: '2000-01-01', denNgay: '2099-12-31' }); tongDC += k.soDuCuoiKy; if (!gan(k.soDuCuoiKy, x.conNo, 3)) loi.push(['đối chiếu', x.ten, k.soDuCuoiKy, x.conNo]); }
-    // Tab Công nợ không liệt kê phiếu thu dư mà không có hàng trả -> cộng thêm phần đó
-    const duKhac = loaiDT === 'KH' ? xb.filter(x => !(x.TienTraLai > 0) && x.DaThu > x.TongTien).reduce((s, x) => s + x.TongTien - x.DaThu, 0) : nk.filter(x => !(x.TienTraLai > 0) && x.DaTra > x.TongTien).reduce((s, x) => s + x.TongTien - x.DaTra, 0);
-    if (!gan(tongDC, cong(ds) + duKhac, 10)) loi.push(['công nợ', loaiDT, tongDC, cong(ds) + duKhac]);
+    if (!gan(tongDC, cong(ds), 10)) loi.push(['công nợ', loaiDT, tongDC, cong(ds)]);
   }
   const db = await api('getDashboard');
   if (!gan(db.congNoPhaiThu, cong(cnn.phaiThu)) || !gan(db.congNoPhaiTra, cong(cnn.phaiTra))) loi.push(['tổng quan', db.congNoPhaiThu, cong(cnn.phaiThu)]);
