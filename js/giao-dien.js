@@ -313,7 +313,7 @@ function nhomChucNang() {
   });
   const them = [
     ['Tạo phiếu bán hàng', 'xuatban', 'btnAddXuat'], ['Tạo phiếu nhập kho', 'nhapkho', 'btnAddNhap'], ['Tạo báo giá', 'baogia', 'btnAddBaoGia'],
-    ['Khách trả hàng', 'trahang', 'btnKhachTra'], ['Trả hàng nhà cung cấp', 'trahang', 'btnTraNCC']
+    ['Thu nợ khách hàng', 'soquy', 'btnThuNo'], ['Trả nợ nhà cung cấp', 'soquy', 'btnTraNo'], ['Khách trả hàng', 'trahang', 'btnKhachTra'], ['Trả hàng nhà cung cấp', 'trahang', 'btnTraNCC']
   ];
   them.forEach(([ten, tab, idNut]) => {
     if (document.getElementById(idNut)) ds.unshift({ nhom: 'Tạo mới', ten, phu: '', hanhDong: () => { switchTab(tab); setTimeout(() => { const n = document.getElementById(idNut); if (n) n.click(); }, 60); } });
@@ -330,10 +330,10 @@ function timTrongDuLieu(q) {
     kq.push({ nhom: 'Khách hàng', ten: k.TenKH, phu: `${k.MST || ''} · xem phiếu bán`, hanhDong: () => { const o = document.getElementById('timXuat'); if (o) o.value = k.TenKH; switchTab('xuatban'); } }));
   (STATE.nhaCungCapList || []).filter(k => khop([k.TenNCC, k.MST, k.SDT].join(' '))).slice(0, 4).forEach(k =>
     kq.push({ nhom: 'Nhà cung cấp', ten: k.TenNCC, phu: `${k.MST || ''} · xem phiếu nhập`, hanhDong: () => { const o = document.getElementById('timNhap'); if (o) o.value = k.TenNCC; switchTab('nhapkho'); } }));
-  (STATE.xuatBanList || []).filter(x => khop([x.TenKH, x.SoHDDT, x.IDPhieu, x.MSTKhachHang].join(' '))).slice(0, 5).forEach(x =>
-    kq.push({ nhom: 'Phiếu bán hàng', ten: `${fmtDate(x.Ngay)} — ${x.TenKH || 'Khách lẻ'}`, phu: `${x.SoHDDT ? 'HĐ ' + x.SoHDDT + ' · ' : ''}${(Number(x.TongTien) || 0).toLocaleString('vi-VN')} đ`, hanhDong: () => viewPhieuNhapXuat('xuat', x.IDPhieu) }));
-  (STATE.nhapKhoList || []).filter(x => khop([x.TenNCC, x.SoHDMuaVao, x.IDPhieu].join(' '))).slice(0, 4).forEach(x =>
-    kq.push({ nhom: 'Phiếu nhập kho', ten: `${fmtDate(x.Ngay)} — ${x.TenNCC || '—'}`, phu: `${x.SoHDMuaVao ? 'HĐ ' + x.SoHDMuaVao + ' · ' : ''}${(Number(x.TongTien) || 0).toLocaleString('vi-VN')} đ`, hanhDong: () => viewPhieuNhapXuat('nhap', x.IDPhieu) }));
+  (STATE.xuatBanList || []).filter(x => khop([x.TenKH, x.SoHDDT, x.SoCT, x.IDPhieu, x.MSTKhachHang].join(' '))).slice(0, 5).forEach(x =>
+    kq.push({ nhom: 'Phiếu bán hàng', ten: `${fmtDate(x.Ngay)} — ${x.TenKH || 'Khách lẻ'}`, phu: `${maCT(x)} · ${x.SoHDDT ? 'HĐ ' + x.SoHDDT + ' · ' : ''}${(Number(x.TongTien) || 0).toLocaleString('vi-VN')} đ`, hanhDong: () => viewPhieuNhapXuat('xuat', x.IDPhieu) }));
+  (STATE.nhapKhoList || []).filter(x => khop([x.TenNCC, x.SoHDMuaVao, x.SoCT, x.IDPhieu].join(' '))).slice(0, 4).forEach(x =>
+    kq.push({ nhom: 'Phiếu nhập kho', ten: `${fmtDate(x.Ngay)} — ${x.TenNCC || '—'}`, phu: `${maCT(x)} · ${x.SoHDMuaVao ? 'HĐ ' + x.SoHDMuaVao + ' · ' : ''}${(Number(x.TongTien) || 0).toLocaleString('vi-VN')} đ`, hanhDong: () => viewPhieuNhapXuat('nhap', x.IDPhieu) }));
   return kq;
 }
 function moTimNhanh() {
@@ -353,7 +353,7 @@ function moTimNhanh() {
   const ve = () => {
     const q = o.value.trim();
     const cn = nhomChucNang();
-    muc = q ? [...timTrongDuLieu(q), ...cn.filter(c => boDau(c.ten).includes(boDau(q)))] : cn.slice(0, 14);
+    muc = q ? [...timTrongDuLieu(q), ...cn.filter(c => boDau(c.ten).includes(boDau(q)))] : cn.slice(0, 16);
     if (chon >= muc.length) chon = Math.max(0, muc.length - 1);
     if (!muc.length) { ds.innerHTML = `<div class="tnRong">Không tìm thấy “${thoat(q)}”.</div>`; o.removeAttribute('aria-activedescendant'); return; }
     let nhomCu = '';
@@ -391,7 +391,7 @@ document.addEventListener('keydown', async e => {
   // Alt+N: tạo mới ở tab đang mở
   if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'n') {
     if (document.getElementById('modalBg').classList.contains('active') || _xnDangMo || _tn) return;
-    const nut = document.querySelector('main .view.active [id^="btnAdd"], main .view.active #btnKiemKe, main .view.active #btnThuTien');
+    const nut = document.querySelector('main .view.active [id^="btnAdd"], main .view.active #btnKiemKe, main .view.active #btnThuNo');
     if (nut) { e.preventDefault(); nut.click(); }
     return;
   }

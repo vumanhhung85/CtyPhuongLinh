@@ -38,7 +38,7 @@ await p.click('#btnLuuTra'); await p.waitForSelector('#traHangTableWrap table');
 ok(/hoàn tiền cho khách/.test(await p.innerText('#toast')),'nhắc phải hoàn tiền'); await p.click('#toast .tNut'); await p.waitForSelector('#btnHoanTien'); await p.screenshot({path:S+'5-hoan.png'});
 await p.fill('#fSoTienTT','99999999'); await p.click('#btnHoanTien'); await cho(600); const tt=await p.innerText('#toast'); ok(/^Lỗi: Chỉ còn phải hoàn/.test(tt),'lỗi hiện chữ thường, không hiện mã',tt);
 await p.keyboard.press('Escape'); await cho(300); if(await p.locator('.xnCard').count()) await p.click('.xnCard [data-xn=ok]'); await cho(300);
-await tab(p,'congno'); await p.click('.pillTabs[data-nhom=congno] button[data-pane=tra]'); await cho(300); await p.screenshot({path:S+'6-congno.png'});
+await tab(p,'congno'); await cho(300); await p.screenshot({path:S+'6-congno.png'});
 await p.click('#hoanKhachWrap button'); await p.waitForSelector('#btnHoanTien'); await p.selectOption('#fPhuongThucTT','ChuyenKhoan'); await p.click('#btnHoanTien'); await cho(900);
 ok(!(await p.innerText('#hoanKhachWrap')).trim(),'hoàn xong thì khung "Phải hoàn" biến mất');
 await tab(p,'soquy'); await p.screenshot({path:S+'7-soquy.png'}); ok(/Hoàn tiền khách trả hàng/.test(await p.innerText('#soQuyTableWrap')),'Sổ quỹ có dòng hoàn tiền');

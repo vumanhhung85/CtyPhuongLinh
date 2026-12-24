@@ -28,7 +28,7 @@ function veTheTongQuan(d) {
       delta: { pct: phanTramDoi(nay.doanhThu, truoc.doanhThu), nhan }, spark: c.map(m => m.doanhThu) },
     { label: 'Nhập kho tháng này (trước thuế)', val: fmtMoney(d.nhapKhoThangNay), mau: 'navy',
       delta: { pct: phanTramDoi(nay.nhapKho, truoc.nhapKho), nhan, trungTinh: true }, spark: c.map(m => m.nhapKho) },
-    { label: 'Công nợ phải thu', val: fmtMoney(d.congNoPhaiThu), mau: 'orange', phu: d.noQuaHan && d.noQuaHan.so ? `${d.noQuaHan.so} khoản quá ${d.noQuaHan.soNgay} ngày` : '' },
+    { label: 'Công nợ phải thu', val: fmtMoney(d.congNoPhaiThu), mau: 'orange', phu: d.noQuaHan && d.noQuaHan.so ? `${d.noQuaHan.so} phiếu quá hạn` : '' },
     { label: 'Công nợ phải trả', val: fmtMoney(d.congNoPhaiTra), mau: 'gray' }
   ]);
 }
@@ -106,7 +106,7 @@ function veViecCanXuLy(d) {
   const el = document.getElementById('dashViec'); if (!el) return;
   const m = [];
   const q = d.noQuaHan || {};
-  if (q.so > 0) m.push({ muc: 'bad', den: 'congno', tieuDe: `${q.so} khoản phải thu quá ${q.soNgay} ngày`, phu: `Tổng ${vnd(q.tong)}`, ds: q.ds });
+  if (q.so > 0) m.push({ muc: 'bad', den: 'congno', loc: 'locNoThu:quaHan', tieuDe: `${q.so} phiếu khách nợ quá hạn`, phu: `Tổng ${vnd(q.tong)}`, ds: q.ds });
   if (d.soHoaDonChuaXuat > 0) m.push({ muc: 'bad', den: 'xuatban', loc: 'locXuat:chuaHD', tieuDe: `${d.soHoaDonChuaXuat} phiếu chưa xuất hoá đơn`, phu: d.tienChuaXuatHD ? `Phiếu bán hàng: ${vnd(d.tienChuaXuatHD)}` : '' });
   const bg = d.baoGiaCho || {};
   if (bg.so > 0) m.push({ muc: 'warn', den: 'baogia', loc: 'locBaoGia:DaGui', tieuDe: `${bg.so} báo giá gửi khách quá ${bg.soNgay} ngày chưa chốt`, phu: `Tổng ${vnd(bg.tong)}` });
@@ -117,7 +117,7 @@ function veViecCanXuLy(d) {
   if (!m.length) { el.innerHTML = trangThaiRong({ bieuTuong: 'tick', tieuDe: 'Không có việc tồn đọng', moTa: 'Không có khoản quá hạn, phiếu chưa xuất hoá đơn hay hàng sắp hết.' }); return; }
   el.innerHTML = m.map((x, i) => `<div class="viec ${x.muc}" style="--i:${i}"><button type="button" class="viecNut" ${x.den ? `data-den="${x.den}"` : ''} ${x.loc ? `data-loc="${x.loc}"` : ''} ${x.cuon ? `data-cuon="${x.cuon}"` : ''}>
       <span class="viecDau"></span><span class="viecChu"><b>${thoat(x.tieuDe)}</b>${x.phu ? `<small>${thoat(x.phu)}</small>` : ''}</span><span class="viecMui" aria-hidden="true">›</span></button>
-      ${x.ds && x.ds.length ? `<ul class="viecDs">${x.ds.map(k => { const ngay = Math.max(0, Math.round((Date.now() - new Date(k.ngay + 'T00:00:00').getTime()) / 86400000)); return `<li><span>${thoat(k.doiTac)}</span><span class="muted">${ngay} ngày · ${thoat(k.loai)}</span><b>${vnd(k.conNo)}</b></li>`; }).join('')}</ul>` : ''}</div>`).join('');
+      ${x.ds && x.ds.length ? `<ul class="viecDs">${x.ds.map(k => `<li><span>${thoat(k.doiTac)}</span><span class="muted">quá ${k.soNgayQua} ngày · ${thoat(k.loai)}</span><b>${vnd(k.conNo)}</b></li>`).join('')}</ul>` : ''}</div>`).join('');
 }
 document.getElementById('dashViec').addEventListener('click', e => {
   const b = e.target.closest('.viecNut'); if (!b) return;

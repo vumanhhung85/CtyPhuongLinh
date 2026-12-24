@@ -20,7 +20,7 @@
 <meta name="apple-mobile-web-app-title" content="QL Phương Linh">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* Áp giao diện sáng/tối trước khi vẽ trang để không bị nháy trắng */try{var _m=localStorage.getItem('pl_theme');document.documentElement.dataset.theme=(_m==='toi'||(_m!=='sang'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light';}catch(e){}</script>
-<link rel="stylesheet" href="css/app.css?v=20261224b">
+<link rel="stylesheet" href="css/app.css?v=20261224c">
 <!-- xlsx / pdf.js / tesseract.js tải khi cần (caiThuVien) — không nạp sẵn ở đây để app mở nhanh. -->
 </head>
 <body>
@@ -287,14 +287,16 @@
           <button data-pane="tra">Phải trả nhà cung cấp</button>
         </div>
         <div class="khung pane active" data-nhom="congno" data-pane="thu">
-          <div id="nccHoanWrap"></div>
-          <p class="muted" style="margin:0 0 10px;">Khách hàng còn nợ — bán hàng, sửa chữa, nhận gia công.</p>
+          <div id="hoanKhachWrap"></div>
+          <div class="toolbar"><input type="text" id="timNoThu" class="oTim" placeholder="Tìm khách, số phiếu..."><select id="locNoThu" aria-label="Lọc theo hạn"><option value="">Tất cả</option><option value="quaHan">Quá hạn</option><option value="chuaHan">Chưa đến hạn</option></select><span style="flex:1;"></span><button class="btn" onclick="moThuNo('KH')">+ Thu nợ khách</button></div>
           <div class="tableWrap" id="phaiThuWrap"></div>
+          <div id="ungKHWrap"></div>
         </div>
         <div class="khung pane" data-nhom="congno" data-pane="tra">
-          <div id="hoanKhachWrap"></div>
-          <p class="muted" style="margin:0 0 10px;">Còn nợ nhà cung cấp và bên nhận gia công thuê ngoài.</p>
+          <div id="nccHoanWrap"></div>
+          <div class="toolbar"><input type="text" id="timNoTra" class="oTim" placeholder="Tìm nhà cung cấp, số phiếu..."><select id="locNoTra" aria-label="Lọc theo hạn"><option value="">Tất cả</option><option value="quaHan">Quá hạn</option><option value="chuaHan">Chưa đến hạn</option></select><span style="flex:1;"></span><button class="btn" onclick="moThuNo('NCC')">+ Trả nợ nhà cung cấp</button></div>
           <div class="tableWrap" id="phaiTraWrap"></div>
+          <div id="ungNCCWrap"></div>
         </div>
       </section>
 
@@ -303,8 +305,10 @@
         <div class="subhead">
           <h2 class="viewTitle">Sổ quỹ thu chi</h2>
           <div class="nhomNut">
-            <button class="btn" id="btnThuTien">+ Thu tiền</button>
-            <button class="btn secondary" id="btnChiTien">+ Chi tiền</button>
+            <button class="btn" id="btnThuNo">+ Thu nợ khách</button>
+            <button class="btn" id="btnTraNo">+ Trả nợ nhà cung cấp</button>
+            <button class="btn secondary" id="btnThuTien">Thu khác</button>
+            <button class="btn secondary" id="btnChiTien">Chi khác</button>
           </div>
         </div>
         <div class="cardGrid kpiRow" id="soQuyCards"></div>
@@ -326,6 +330,7 @@
         <div class="pillTabs" data-nhom="baocao">
           <button class="active" data-pane="tonghop">Doanh thu, lợi nhuận</button>
           <button data-pane="doichieu">Đối chiếu công nợ</button>
+          <button data-pane="tuoino">Tuổi nợ</button>
           <button data-pane="nxt">Nhập – xuất – tồn</button>
           <button data-pane="soquy">Sổ quỹ</button>
           <button data-pane="khoaso">Khoá sổ</button>
@@ -364,6 +369,17 @@
           </div>
           <div class="cardGrid kpiRow" id="dcCards"></div>
           <div class="tableWrap" id="dcWrap"><div class="empty">Chọn khách hàng rồi bấm Xem.</div></div>
+        </div>
+        <div class="khung pane" data-nhom="baocao" data-pane="tuoino">
+          <div class="toolbar">
+            <div class="field"><label for="tuoiLoai">Đối tượng</label><select id="tuoiLoai"><option value="KH">Khách hàng nợ mình</option><option value="NCC">Mình nợ nhà cung cấp</option></select></div>
+            <input type="text" id="tuoiTim" class="oTim" placeholder="Tìm tên..." data-bang="tuoiWrap" oninput="locDongBang(this)" style="align-self:flex-end;">
+            <button type="button" class="btn" id="btnXemTuoi" style="align-self:flex-end;">Xem</button>
+            <button type="button" class="btn secondary" id="btnInTuoi" style="align-self:flex-end;" disabled>In / PDF</button>
+            <button type="button" class="btn secondary" id="btnExcelTuoi" style="align-self:flex-end;" disabled>Tải Excel</button>
+          </div>
+          <div class="cardGrid kpiRow" id="tuoiCards"></div>
+          <div class="tableWrap" id="tuoiWrap"></div>
         </div>
         <div class="khung pane" data-nhom="baocao" data-pane="nxt">
           <div class="toolbar">
@@ -418,11 +434,11 @@
           <button data-pane="ncc">Nhà cung cấp</button>
         </div>
         <div class="khung pane active" data-nhom="doitac" data-pane="kh">
-          <div class="toolbar"><span class="muted" style="flex:1;">Danh sách khách hàng</span><button class="btn" id="btnAddKH">+ Thêm khách hàng</button></div>
+          <div class="toolbar"><input type="text" id="timKH" class="oTim" placeholder="Tìm tên, MST, SĐT, địa chỉ..."><span style="flex:1;"></span><button class="btn" id="btnAddKH">+ Thêm khách hàng</button></div>
           <div class="tableWrap" id="khTableWrap"></div>
         </div>
         <div class="khung pane" data-nhom="doitac" data-pane="ncc">
-          <div class="toolbar"><span class="muted" style="flex:1;">Danh sách nhà cung cấp</span><button class="btn" id="btnAddNCC">+ Thêm nhà cung cấp</button></div>
+          <div class="toolbar"><input type="text" id="timNCC" class="oTim" placeholder="Tìm tên, MST, SĐT, địa chỉ..."><span style="flex:1;"></span><button class="btn" id="btnAddNCC">+ Thêm nhà cung cấp</button></div>
           <div class="tableWrap" id="nccTableWrap"></div>
         </div>
       </section>
@@ -607,6 +623,15 @@
           </div>
           <button class="btn" style="margin-top:12px;" id="btnLuuThongTinCongTy">Lưu thông tin công ty</button>
         </div>
+        <div class="panel" id="panelCongNo">
+          <h3>Số ngày nợ mặc định</h3>
+          <p class="muted">Hạn thanh toán của phiếu = ngày phiếu cộng số ngày này. Khách hoặc nhà cung cấp có số ngày riêng thì theo số riêng (sửa ở trang Khách hàng, nhà cung cấp).</p>
+          <div class="formGrid">
+            <div class="field"><label for="fNgayNoKH">Khách hàng được nợ (ngày)</label><input type="text" inputmode="numeric" id="fNgayNoKH"></div>
+            <div class="field"><label for="fNgayNoNCC">Nhà cung cấp cho nợ (ngày)</label><input type="text" inputmode="numeric" id="fNgayNoNCC"></div>
+          </div>
+          <button class="btn" style="margin-top:12px;" id="btnLuuCongNo">Lưu số ngày nợ</button>
+        </div>
         <div class="panel" id="panelSoDuDauKy">
           <h3>Số dư đầu kỳ Sổ quỹ</h3>
           <p class="muted">Chỉ nhập 1 lần khi bắt đầu dùng Sổ quỹ (số tiền mặt/tài khoản đang có trước đó). Các khoản Thu/Chi về sau tự cộng trừ tiếp từ đây — sửa lại số này bất cứ lúc nào nếu cần đối chiếu lại thực tế.</p>
@@ -655,25 +680,26 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- Thứ tự nạp quan trọng: config -> core (hàm dùng chung) -> shell (đăng nhập, chuyển tab) -> các nghiệp vụ. -->
-<script src="js/config.js?v=20261224b"></script>
-<script src="js/core.js?v=20261224b"></script>
-<script src="js/giao-dien.js?v=20261224b"></script>
-<script src="js/shell.js?v=20261224b"></script>
-<script src="js/tong-quan.js?v=20261224b"></script>
-<script src="js/danhmuc.js?v=20261224b"></script>
-<script src="js/phieu-form.js?v=20261224b"></script>
-<script src="js/in-an.js?v=20261224b"></script>
-<script src="js/nhap-xuat.js?v=20261224b"></script>
-<script src="js/baogia.js?v=20261224b"></script>
-<script src="js/kiemke.js?v=20261224b"></script>
-<script src="js/tra-hang.js?v=20261224b"></script>
-<script src="js/suachua-giacong.js?v=20261224b"></script>
-<script src="js/congno-soquy.js?v=20261224b"></script>
-<script src="js/baocao.js?v=20261224b"></script>
-<script src="js/baocao-chot.js?v=20261224b"></script>
-<script src="js/khoa-so.js?v=20261224b"></script>
-<script src="js/doitac-nguoidung.js?v=20261224b"></script>
-<script src="js/dongbo-hd.js?v=20261224b"></script>
-<script src="js/caidat.js?v=20261224b"></script>
+<script src="js/config.js?v=20261224c"></script>
+<script src="js/core.js?v=20261224c"></script>
+<script src="js/giao-dien.js?v=20261224c"></script>
+<script src="js/shell.js?v=20261224c"></script>
+<script src="js/tong-quan.js?v=20261224c"></script>
+<script src="js/danhmuc.js?v=20261224c"></script>
+<script src="js/phieu-form.js?v=20261224c"></script>
+<script src="js/in-an.js?v=20261224c"></script>
+<script src="js/nhap-xuat.js?v=20261224c"></script>
+<script src="js/baogia.js?v=20261224c"></script>
+<script src="js/kiemke.js?v=20261224c"></script>
+<script src="js/tra-hang.js?v=20261224c"></script>
+<script src="js/suachua-giacong.js?v=20261224c"></script>
+<script src="js/congno-soquy.js?v=20261224c"></script>
+<script src="js/baocao.js?v=20261224c"></script>
+<script src="js/baocao-chot.js?v=20261224c"></script>
+<script src="js/thu-chi-no.js?v=20261224c"></script>
+<script src="js/khoa-so.js?v=20261224c"></script>
+<script src="js/doitac-nguoidung.js?v=20261224c"></script>
+<script src="js/dongbo-hd.js?v=20261224c"></script>
+<script src="js/caidat.js?v=20261224c"></script>
 </body>
 </html>

@@ -1,21 +1,22 @@
 // Kiểm thử giao diện các tính năng 10/2026: in chứng từ, báo giá -> chốt phiếu xuất, kiểm kê / nhập tồn đầu kỳ,
 // thông tin công ty. Chromium thật, cả máy tính lẫn điện thoại, bắt mọi lỗi JS. Tự dọn dữ liệu tạo ra.
-// Chạy SAU api-test.mjs (cần dữ liệu nền: admin, KH1, CHUOT...): node test/in-an-test.mjs
+// Chạy SAU api-test.mjs (cần dữ liệu nền: admin, KH1, CHUOT...): node test/in-an-test.mjs (cần PL_TOOLS, PL_CHROME, PL_SHOTS)
 import { createRequire } from 'node:module';
-const require = createRequire('/tmp/claude-0/-home-claude/2c28eb33-5af1-55c1-9ee2-5fa2e7bcef5e/scratchpad/tools/package.json');
+const require = createRequire(process.env.PL_TOOLS + '/package.json');
 const { chromium } = require('playwright-core');
 import { mkdirSync } from 'node:fs';
 
 const WEB = 'http://localhost:8000', API = 'http://localhost:8787';
-const SHOT = '/tmp/claude-0/-home-claude/2c28eb33-5af1-55c1-9ee2-5fa2e7bcef5e/scratchpad/shots';
+const SHOT = process.env.PL_SHOTS || '/tmp/pl-shots';
 mkdirSync(SHOT, { recursive: true });
 let pass = 0, fail = 0;
 const ok = (dk, ten, ct) => { if (dk) { pass++; console.log('  ✓', ten); } else { fail++; console.log('  ✗', ten, ct !== undefined ? JSON.stringify(ct).slice(0, 300) : ''); } };
 const cho = ms => new Promise(r => setTimeout(r, ms));
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+const browser = await chromium.launch({ executablePath: process.env.PL_CHROME });
 
 async function moTrang(viewport) {
   const ctx = await browser.newContext({ viewport });
+  await ctx.addInitScript(() => setInterval(() => { const b = document.querySelector('.xnCard [data-xn="ok"]'); if (b) b.click(); }, 150)); // tự bấm đồng ý ở hộp xác nhận
   await ctx.route('**/js/config.js*', r => r.fulfill({ contentType: 'application/javascript', body: `window.PL_CONFIG={API_URL:'${API}'};` }));
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   const page = await ctx.newPage();

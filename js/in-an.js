@@ -286,7 +286,7 @@ function inBienBanGiaoNhan(idPhieu) {
         <p>Bên B đã kiểm tra và xác nhận nhận đủ số lượng, đúng chủng loại và chất lượng hàng hoá như trên.</p>
         <p>Biên bản được lập thành 02 (hai) bản có giá trị pháp lý như nhau, mỗi bên giữ 01 (một) bản.</p>
         ${khoiKyTen([{ chuc: 'ĐẠI DIỆN BÊN GIAO', ten: ct.DaiDien }, { chuc: 'ĐẠI DIỆN BÊN NHẬN' }])}
-        <div class="maPhieu">Mã phiếu: ${escIn(p.IDPhieu)}</div>`;
+        <div class="maPhieu">Số phiếu: ${escIn(maCT(p))}</div>`;
     }
   }));
 }
@@ -303,7 +303,7 @@ function inPhieuNhapKho(idPhieu) {
       return `${khoiDauMauKeToan(ct, '01 - VT')}
         <div class="tieuDe">Phiếu nhập kho</div>
         <div class="phuDe i">${ngayChu(p.Ngay)}</div>
-        <div class="soNgay"><span>Số: ${escIn(p.IDPhieu)}</span><span>Nợ: ${CHAM(14)} &nbsp; Có: ${CHAM(14)}</span></div>
+        <div class="soNgay"><span>Số: ${escIn(maCT(p))}</span><span>Nợ: ${CHAM(14)} &nbsp; Có: ${CHAM(14)}</span></div>
         <p>- Họ và tên người giao: ${CHAM(70)}</p>
         <p>- Theo hoá đơn số ${p.SoHDMuaVao ? '<b>' + escIn(p.SoHDMuaVao) + '</b>' : CHAM(18)} ngày ${ngaySo(p.Ngay)} của ${escIn(p.TenNCC || '') || CHAM(50)}</p>
         <p>- Nhập tại kho: ${CHAM(36)} Địa điểm: ${escIn(ct.DiaChi)}</p>
@@ -334,7 +334,7 @@ function timDoiTacTheoNguonGoc(nguonGoc) {
   const [bang, id] = String(nguonGoc || '').split(':');
   const list = { XuatBan: STATE.xuatBanList, NhapKho: STATE.nhapKhoList, SuaChua: STATE.suaChuaList, GiaCong: STATE.giaCongList }[bang];
   const ph = list && list.find(x => x.IDPhieu === id);
-  if (!ph) return null;
+  if (!ph) return null; // phiếu không còn trong danh sách đang tải
   if (bang === 'NhapKho') { const n = timNCC(ph.MaNCC); return { ten: ph.TenNCC, diaChi: n && n.DiaChi, phieu: ph, bang }; }
   if (bang === 'GiaCong') {
     const d = ph.Loai === 'NhanGiaCongChoKhach' ? timKhachHang(ph.MaDoiTac) : timNCC(ph.MaDoiTac);
@@ -344,21 +344,24 @@ function timDoiTacTheoNguonGoc(nguonGoc) {
   return { ten: ph.TenKH, diaChi: k && k.DiaChi, phieu: ph, bang };
 }
 function inPhieuThuChi(idPhieu) {
-  const r = (STATE.soQuyList || []).find(x => x.IDPhieu === idPhieu);
-  if (!r) return;
+  const d = (STATE.soQuyList || []).find(x => x.IDPhieu === idPhieu);
+  if (!d) return;
+  const r = gopPhieuQuy(STATE.soQuyList.filter(x => x === d || (d.MaNhom && x.MaNhom === d.MaNhom)))[0], nhieu = r.CacDong.length > 1;
   const laThu = r.Loai === 'Thu';
   chuanBiIn(null, ct => ({
-    tieuDe: laThu ? 'Phiếu thu' : 'Phiếu chi', tenFile: `${laThu ? 'PhieuThu' : 'PhieuChi'}_${ngaySo(r.Ngay).replace(/\//g, '')}_${tenFileAn(r.IDPhieu)}`,
+    tieuDe: laThu ? 'Phiếu thu' : 'Phiếu chi', tenFile: `${laThu ? 'PhieuThu' : 'PhieuChi'}_${ngaySo(r.Ngay).replace(/\//g, '')}_${tenFileAn(maCT(r))}`,
     ve: () => {
-      const dt = timDoiTacTheoNguonGoc(r.NguonGoc);
+      const dt = timDoiTacTheoNguonGoc((r.CacDong.find(x => !laUng(x)) || r).NguonGoc);
+      const tenNguoi = (dt && dt.ten) || r.DoiTacGoc, u = /^UngTruoc:(KH|NCC):(.+)$/.exec(r.NguonGoc || ''), dtUng = u && timDoiTac(u[1], u[2]), diaChi = (dt && dt.diaChi) || (dtUng && dtUng.DiaChi);
       const tenBang = dt ? ({ XuatBan: 'phiếu bán hàng', NhapKho: 'phiếu nhập kho', SuaChua: 'phiếu sửa chữa', GiaCong: 'phiếu gia công' }[dt.bang]) : '';
-      const lyDo = r.MoTa || (dt ? `${{ HoanTienKhach: 'Hoàn tiền khách trả lại hàng của', NccHoanTien: 'Nhà cung cấp hoàn tiền hàng trả lại của' }[r.NhomMuc] || (laThu ? 'Thu tiền' : 'Chi trả tiền')} ${tenBang} ${dt.phieu.IDPhieu}${dt.phieu.SoHDDT ? ' (HĐ số ' + dt.phieu.SoHDDT + ')' : (dt.phieu.SoHDMuaVao ? ' (HĐ số ' + dt.phieu.SoHDMuaVao + ')' : '')}` : nhomMucLabel(r.Loai, r.NhomMuc));
+      const cacPhieu = r.CacDong.filter(x => !laUng(x)).map(soPhieuGoc), coUng = r.CacDong.some(laUng);
+      const lyDo = r.MoTa || (nhieu ? `${laThu ? 'Thu tiền' : 'Trả tiền'} phiếu ${cacPhieu.join(', ')}${coUng ? ' và tiền ứng trước' : ''}` : dt ? `${{ HoanTienKhach: 'Hoàn tiền khách trả lại hàng của', NccHoanTien: 'Nhà cung cấp hoàn tiền hàng trả lại của' }[r.NhomMuc] || (laThu ? 'Thu tiền' : 'Chi trả tiền')} ${tenBang} ${maCT(dt.phieu)}${dt.phieu.SoHDDT ? ' (HĐ số ' + dt.phieu.SoHDDT + ')' : (dt.phieu.SoHDMuaVao ? ' (HĐ số ' + dt.phieu.SoHDMuaVao + ')' : '')}` : nhomMucLabel(r.Loai, r.NhomMuc));
       return `${khoiDauMauKeToan(ct, laThu ? '01 - TT' : '02 - TT')}
         <div class="tieuDe">${laThu ? 'Phiếu thu' : 'Phiếu chi'}</div>
         <div class="phuDe i">${ngayChu(r.Ngay)}</div>
-        <div class="soNgay"><span>Quyển số: ${CHAM(10)} &nbsp; Số: ${escIn(r.IDPhieu)}</span><span>Nợ: ${CHAM(12)} &nbsp; Có: ${CHAM(12)}</span></div>
-        <p>Họ và tên người ${laThu ? 'nộp' : 'nhận'} tiền: ${dt && dt.ten ? '<b>' + escIn(dt.ten) + '</b>' : CHAM(60)}</p>
-        <p>Địa chỉ: ${dt && dt.diaChi ? escIn(dt.diaChi) : CHAM(80)}</p>
+        <div class="soNgay"><span>Quyển số: ${CHAM(10)} &nbsp; Số: ${escIn(maCT(r))}</span><span>Nợ: ${CHAM(12)} &nbsp; Có: ${CHAM(12)}</span></div>
+        <p>Họ và tên người ${laThu ? 'nộp' : 'nhận'} tiền: ${tenNguoi ? '<b>' + escIn(tenNguoi) + '</b>' : CHAM(60)}</p>
+        <p>Địa chỉ: ${diaChi ? escIn(diaChi) : CHAM(80)}</p>
         <p>Lý do ${laThu ? 'nộp' : 'chi'}: ${escIn(lyDo)}</p>
         <p>Số tiền: <b>${tienIn(r.SoTien)} đồng</b> ${r.PhuongThuc && r.PhuongThuc !== 'TienMat' ? `<span class="i">(hình thức: ${escIn(phuongThucLabel(r.PhuongThuc))})</span>` : ''}</p>
         <p>(Viết bằng chữ): <b class="i">${docSoThanhChu(r.SoTien)}./.</b></p>
@@ -386,7 +389,7 @@ function inPhieuSuaChua(idPhieu) {
       const tatCa = [...items, ...dongCong];
       return `${khoiDauCongTy(ct)}
         <div class="tieuDe">${daXong ? 'Phiếu sửa chữa – bàn giao thiết bị' : 'Phiếu tiếp nhận sửa chữa'}</div>
-        <div class="phuDe">Số phiếu: <b>${escIn(p.IDPhieu)}</b> &nbsp;·&nbsp; Ngày nhận: ${ngaySo(p.Ngay)}</div>
+        <div class="phuDe">Số phiếu: <b>${escIn(maCT(p))}</b> &nbsp;·&nbsp; Ngày nhận: ${ngaySo(p.Ngay)}</div>
         <table class="thongTin">
           <tr><td>Khách hàng:</td><td><b>${escIn(p.TenKH || '')}</b></td></tr>
           <tr><td>Điện thoại:</td><td>${escIn(p.SDT || '')}</td></tr>
@@ -437,7 +440,7 @@ function inBienBanGiaCong(idPhieu) {
         <p>Bên A đã kiểm tra và xác nhận sản phẩm đúng số lượng, quy cách và chất lượng theo yêu cầu, đồng ý nghiệm thu và nhận bàn giao.</p>
         <p>Biên bản được lập thành 02 (hai) bản có giá trị pháp lý như nhau, mỗi bên giữ 01 (một) bản.</p>
         ${khoiKyTen([{ chuc: 'ĐẠI DIỆN BÊN A', ten: benA.daiDien }, { chuc: 'ĐẠI DIỆN BÊN B', ten: benB.daiDien }])}
-        <div class="maPhieu">Mã phiếu: ${escIn(p.IDPhieu)}</div>`;
+        <div class="maPhieu">Số phiếu: ${escIn(maCT(p))}</div>`;
     }
   }));
 }
@@ -464,7 +467,7 @@ function inBienBanKiemKe(idPhieu) {
           </table>
           <p>Tổng giá trị (viết bằng chữ): <b class="i">${docSoThanhChu(tong)}./.</b></p>
           ${khoiKyTen([{ chuc: 'Người lập', ghi: '(Ký, họ tên)' }, { chuc: 'Thủ kho', ghi: '(Ký, họ tên)' }, { chuc: 'Kế toán', ghi: '(Ký, họ tên)' }, { chuc: 'Giám đốc', ghi: '(Ký, họ tên, đóng dấu)', ten: ct.DaiDien }], ngayChu(p.Ngay))}
-          <div class="maPhieu">Mã phiếu: ${escIn(p.IDPhieu)}</div>`;
+          <div class="maPhieu">Số phiếu: ${escIn(maCT(p))}</div>`;
       }
       let tongThua = 0, tongThieu = 0;
       const dong = items.map((it, i) => {
@@ -492,7 +495,7 @@ function inBienBanKiemKe(idPhieu) {
         </table>
         <p>Ý kiến giải quyết số chênh lệch: ${CHAM(70)}</p>
         ${khoiKyTen([{ chuc: 'Giám đốc', ghi: '(Ý kiến giải quyết số chênh lệch)<br>(Ký, họ tên, đóng dấu)', ten: ct.DaiDien }, { chuc: 'Kế toán trưởng', ghi: '(Ký, họ tên)' }, { chuc: 'Thủ kho', ghi: '(Ký, họ tên)' }, { chuc: 'Trưởng ban kiểm kê', ghi: '(Ký, họ tên)' }], ngayChu(p.Ngay))}
-        <div class="maPhieu">Mã phiếu: ${escIn(p.IDPhieu)}</div>`;
+        <div class="maPhieu">Số phiếu: ${escIn(maCT(p))}</div>`;
     }
   }));
 }
@@ -523,7 +526,7 @@ function inBienBanTraHang(idPhieu) {
         ${t.SoHD ? `<p>Hoá đơn cho phần hàng trả lại: số <b>${escIn(t.SoHD)}</b>${t.KyHieuHD ? ', ký hiệu ' + escIn(t.KyHieuHD) : ''}.</p>` : '<p>Hai bên căn cứ biên bản này để lập hoá đơn cho phần hàng trả lại theo quy định và điều chỉnh công nợ tương ứng.</p>'}
         <p>Bên B đã kiểm tra và nhận lại đủ số hàng trên. Biên bản được lập thành 02 (hai) bản có giá trị như nhau, mỗi bên giữ 01 (một) bản.</p>
         ${khoiKyTen([{ chuc: 'ĐẠI DIỆN BÊN TRẢ HÀNG', ten: benTra.daiDien }, { chuc: 'ĐẠI DIỆN BÊN NHẬN LẠI', ten: benNhan.daiDien }])}
-        <div class="maPhieu">Mã phiếu: ${escIn(t.IDPhieu)} · Phiếu gốc: ${escIn(t.IDPhieuGoc)}</div>`;
+        <div class="maPhieu">Số phiếu: ${escIn(maCT(t))} · Phiếu gốc: ${escIn(t.SoCTGoc || t.IDPhieuGoc)}</div>`;
     }
   }));
 }

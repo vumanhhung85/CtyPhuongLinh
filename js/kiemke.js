@@ -17,7 +17,7 @@ function drawKiemKeTable() {
   if (!list.length) { wrap.innerHTML = trangThaiRong({ bieuTuong: 'hop', tieuDe: 'Chưa có phiếu kiểm kê hay tồn đầu kỳ', moTa: 'Dùng khi đếm lại kho, hoặc khi nhập số tồn có sẵn của hàng mua ngoài không có hoá đơn.', nhan: 'Lập phiếu kiểm kê', hanhDong: "document.getElementById('btnKiemKe') && document.getElementById('btnKiemKe').click()" }); return; }
   wrap.innerHTML = `<table><thead><tr><th>Ngày</th><th>Loại</th><th>Số mặt hàng</th><th>Giá trị chênh lệch</th><th>Ghi chú</th><th>Người lập</th><th></th></tr></thead><tbody>
     ${list.map(p => `<tr>
-      <td>${fmtDate(p.Ngay)}</td><td><span class="tag ${(LOAI_KK[p.Loai] || ['', 'info'])[1]}">${(LOAI_KK[p.Loai] || [p.Loai])[0]}</span></td>
+      <td>${oNgayCT(p)}</td><td><span class="tag ${(LOAI_KK[p.Loai] || ['', 'info'])[1]}">${(LOAI_KK[p.Loai] || [p.Loai])[0]}</span></td>
       <td>${fmtSoLuong(p.SoMatHang)}</td><td>${fmtMoney(p.GiaTriChenhLech)}</td><td class="muted">${escIn(p.GhiChu || '')}</td><td class="muted">${escIn(p.NguoiTao || '')}</td>
       <td class="rowActions">
         <button class="iconBtn" title="In biên bản" onclick="inBienBanKiemKe('${p.IDPhieu}')">${ICON_IN}</button>
@@ -186,7 +186,7 @@ function xemPhieuKiemKe(idPhieu) {
     openModal(`
       <button class="modalClose" onclick="closeModal()">&times;</button>
       <h3>${laKK ? 'Phiếu kiểm kê' : 'Phiếu tồn đầu kỳ'} ${fmtDate(p.Ngay)}</h3>
-      <p class="muted">${escIn(p.GhiChu || '')} · Người lập: ${escIn(p.NguoiTao || '')} · Mã: ${p.IDPhieu}</p>
+      <p class="muted">${escIn(p.GhiChu || '')} · Người lập: ${escIn(p.NguoiTao || '')} · Số: ${escIn(maCT(p))}</p>
       <div class="tableWrap"><table class="kkBang"><thead><tr><th style="width:36%">Mặt hàng</th><th>ĐVT</th><th class="num">${laKK ? 'Sổ sách' : 'Tồn trước'}</th><th class="num">${laKK ? 'Thực tế' : 'Tồn sau'}</th><th class="num">Chênh lệch</th><th class="num">Đơn giá</th><th>Lý do</th></tr></thead>
       <tbody>${items.map(it => `<tr><td>${escIn(it.TenHH)}</td><td data-label="ĐVT">${escIn(it.DVT || '')}</td><td class="num" data-label="${laKK ? 'Sổ sách' : 'Tồn trước'}">${fmtSoLuong(it.TonSo)}</td><td class="num" data-label="${laKK ? 'Thực tế' : 'Tồn sau'}">${fmtSoLuong(it.ThucTe)}</td>
         <td class="num" data-label="Chênh lệch">${Number(it.ChenhLech) ? `<span class="${it.ChenhLech > 0 ? 'clDuong' : 'clAm'}">${it.ChenhLech > 0 ? '+' : ''}${fmtSoLuong(it.ChenhLech)}</span>` : '<span class="muted">Khớp</span>'}</td>

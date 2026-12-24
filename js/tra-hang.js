@@ -8,7 +8,7 @@ const LOAI_TRA_UI = {
 };
 const loaiTraCua = loaiPhieu => (loaiPhieu === 'nhap' ? 'TraMua' : 'TraBan');
 const thieuHDTra = t => !t.SoHD && (t.Loai === 'TraMua' || t.TrangThaiHDGoc === 'DaXuat');
-const nhanPhieuGoc = t => t.SoHDGoc ? 'HĐ ' + t.SoHDGoc : t.IDPhieuGoc;
+const nhanPhieuGoc = t => t.SoHDGoc ? 'HĐ ' + t.SoHDGoc : (t.SoCTGoc || t.IDPhieuGoc);
 
 function renderTraHangTable() {
   hienDangTai('traHangTableWrap');
@@ -25,10 +25,10 @@ function drawTraHangTable() {
   ]);
   veChipLoc('locTraHang', list, { TraBan: t => t.Loai === 'TraBan', TraMua: t => t.Loai === 'TraMua', chuaHD: thieuHDTra });
   if (!list.length) { wrap.innerHTML = trangThaiRong({ bieuTuong: 'hop', tieuDe: 'Chưa có phiếu trả hàng nào', moTa: 'Khách trả lại hàng đã mua, hoặc mình trả lại hàng cho nhà cung cấp thì lập ở đây.', nhan: '+ Khách trả hàng', hanhDong: "openChonPhieuTra('TraBan')" }); return; }
-  const hien = locDanhSach(list, 'timTraHang', 'locTraHang', t => [t.TenDoiTac || 'Khách lẻ', t.IDPhieu, t.IDPhieuGoc, t.SoHD, t.SoHDGoc, t.LyDo].join(' '), (t, loc) => loc === 'chuaHD' ? thieuHDTra(t) : t.Loai === loc);
+  const hien = locDanhSach(list, 'timTraHang', 'locTraHang', t => [t.TenDoiTac || 'Khách lẻ', t.SoCT, t.SoCTGoc, t.IDPhieu, t.IDPhieuGoc, t.SoHD, t.SoHDGoc, t.LyDo].join(' '), (t, loc) => loc === 'chuaHD' ? thieuHDTra(t) : t.Loai === loc);
   if (!hien.length) { wrap.innerHTML = trangThaiKhongKhop('timTraHang', 'locTraHang'); return; }
   wrap.innerHTML = `<table><thead><tr><th>Ngày</th><th>Đối tác</th><th>Loại</th><th>Phiếu gốc</th><th>Tiền hàng trả</th><th>Số hoá đơn</th><th>Lý do</th><th></th></tr></thead><tbody>
-    ${hien.map(t => `<tr><td>${fmtDate(t.Ngay)}</td><td>${thoat(t.TenDoiTac || 'Khách lẻ')}</td><td><span class="tag ${LOAI_TRA_UI[t.Loai].tag}">${LOAI_TRA_UI[t.Loai].nhan}</span></td>
+    ${hien.map(t => `<tr><td>${oNgayCT(t)}</td><td>${thoat(t.TenDoiTac || 'Khách lẻ')}</td><td><span class="tag ${LOAI_TRA_UI[t.Loai].tag}">${LOAI_TRA_UI[t.Loai].nhan}</span></td>
       <td>${thoat(nhanPhieuGoc(t))}<div class="muted">${fmtDate(t.NgayGoc)}</div></td><td>${fmtMoney(t.TongTien)}</td>
       <td>${t.SoHD ? thoat(t.SoHD) : (thieuHDTra(t) ? '<span class="tag bad">Chưa có</span>' : '—')}</td><td class="muted">${thoat(t.LyDo)}</td>
       <td class="rowActions"><button class="iconBtn iconPrimary" title="Cập nhật hoá đơn" onclick="openHoaDonTra('${t.IDPhieu}')">${ICON_HD}</button><button class="iconBtn" title="In biên bản trả hàng" onclick="inBienBanTraHang('${t.IDPhieu}')">${ICON_IN}</button><button class="iconBtn" title="Xem" onclick="xemTraHang('${t.IDPhieu}')">${ICON_XEM}</button>${daKhoaSo(t.Ngay) ? oKhoaSo() : `<button class="iconBtn iconDanger" title="Xoá" onclick="xoaTraHangUI('${t.IDPhieu}')">${ICON_XOA}</button>`}</td></tr>`).join('')}
@@ -58,7 +58,7 @@ function timPhieuGoc(loai) {
     const box = document.getElementById('dsPhieuGoc'); if (!box || luot !== _luotTimTra) return;
     box.innerHTML = ds.length ? ds.map(p => `<button type="button" class="dsMuc" role="option" onclick="openTraHangForm('${loai}','${thoat(p.IDPhieu)}')">
         <b>${thoat(p.ten || (loai === 'TraBan' ? 'Khách lẻ' : 'Chưa ghi nhà cung cấp'))}</b><span>${fmtMoney(p.TongTien)}</span>
-        <small>${fmtDate(p.Ngay)} · ${p.soHD ? 'HĐ ' + thoat(p.soHD) : thoat(p.IDPhieu)}${Number(p.TienTraLai) ? ' · đã trả một phần' : ''}</small></button>`).join('') + (ds.length === 40 ? '<p class="muted" style="padding:8px 12px;margin:0;">Đang hiện 40 phiếu gần nhất, gõ thêm để tìm phiếu cũ hơn.</p>' : '')
+        <small>${fmtDate(p.Ngay)} · ${thoat(maCT(p))}${p.soHD ? ' · HĐ ' + thoat(p.soHD) : ''}${Number(p.TienTraLai) ? ' · đã trả một phần' : ''}</small></button>`).join('') + (ds.length === 40 ? '<p class="muted" style="padding:8px 12px;margin:0;">Đang hiện 40 phiếu gần nhất, gõ thêm để tìm phiếu cũ hơn.</p>' : '')
       : '<div class="empty">Không tìm thấy phiếu phù hợp.</div>';
   }).catch(err => showToast('Lỗi: ' + err.message));
 }
@@ -73,7 +73,7 @@ function openTraHangForm(loai, idPhieu) {
     openModal(`
       <button class="modalClose" onclick="closeModal()">&times;</button>
       <h3>${u.nut}</h3>
-      <p class="muted">${thoat(ten)} · phiếu ${thoat(p.IDPhieu)} ngày ${fmtDate(p.Ngay)}${soHD ? ' · HĐ ' + thoat(soHD) : ''}</p>
+      <p class="muted">${thoat(ten)} · phiếu ${thoat(maCT(p))} ngày ${fmtDate(p.Ngay)}${soHD ? ' · HĐ ' + thoat(soHD) : ''}</p>
       ${chuaHD ? '<div class="hopGhiChu" style="margin:0 0 12px;">Phiếu này chưa xuất hoá đơn. Nếu chỉ lập sai số lượng thì sửa thẳng phiếu bán; khách trả hàng thật mới lập phiếu trả.</div>' : ''}
       <div class="tableWrap khungDongTra"><table class="itemsTable bangTra"><thead><tr><th>Hàng hoá, dịch vụ</th><th class="num">${u.dvGoc}</th><th class="num">Còn trả được</th><th class="num">Số lượng trả</th><th class="num">Thành tiền</th></tr></thead><tbody>
         ${res.items.map((it, i) => `<tr><td>${thoat(it.TenHH)}</td><td class="num" data-label="${u.dvGoc}">${fmtSoLuong(it.SoLuong)} ${thoat(it.DVT)}</td><td class="num" data-label="Còn trả được">${fmtSoLuong(it.ConTraDuoc)}</td>
@@ -146,8 +146,8 @@ function xemTraHang(id) {
   apiCall('getTraHangDetail', { idPhieu: id }).then(res => {
     openModal(`
       <button class="modalClose" onclick="closeModal()">&times;</button>
-      <h3>Phiếu trả hàng ${thoat(id)}</h3>
-      <p class="muted">${LOAI_TRA_UI[t.Loai].nhan} · ${thoat(t.TenDoiTac || 'Khách lẻ')} · ngày ${fmtDate(t.Ngay)} · phiếu gốc ${thoat(t.IDPhieuGoc)}${t.SoHDGoc ? ' (HĐ ' + thoat(t.SoHDGoc) + ')' : ''}</p>
+      <h3>Phiếu trả hàng ${thoat(maCT(t))}</h3>
+      <p class="muted">${LOAI_TRA_UI[t.Loai].nhan} · ${thoat(t.TenDoiTac || 'Khách lẻ')} · ngày ${fmtDate(t.Ngay)} · phiếu gốc ${thoat(t.SoCTGoc || t.IDPhieuGoc)}${t.SoHDGoc ? ' (HĐ ' + thoat(t.SoHDGoc) + ')' : ''}</p>
       ${t.LyDo ? `<p>Lý do: ${thoat(t.LyDo)}</p>` : ''}
       <div class="tableWrap"><table class="itemsTable ctPhieu"><thead><tr><th>Hàng hoá/dịch vụ</th><th class="num">SL trả</th><th>ĐVT</th><th class="num">Đơn giá</th><th class="num">Thuế</th><th class="num">Thành tiền</th></tr></thead>
       <tbody>${res.items.map(it => `<tr><td>${thoat(it.TenHH)}</td><td class="num" data-label="SL trả">${fmtSoLuong(it.SoLuong)}</td><td data-label="ĐVT">${thoat(it.DVT)}</td><td class="num" data-label="Đơn giá">${fmtMoney(it.DonGia)}</td><td class="num" data-label="Thuế">${thueSuatLabel(it.ThueSuat || '0')}</td><td class="num" data-label="Thành tiền">${fmtMoney(it.ThanhTienSauThue)}</td></tr>`).join('')}</tbody></table></div>
@@ -179,12 +179,12 @@ function luuHoaDonTra(id) {
 function hoanTienTraUI(loai, idPhieu) {
   const soTien = parseSoTien(document.getElementById('fSoTienTT').value);
   if (baoLoiForm(soTien <= 0 ? [{ el: 'fSoTienTT', msg: 'Nhập số tiền lớn hơn 0' }] : [])) return;
-  const nut = document.getElementById('btnHoanTien'); nut.disabled = true;
-  apiCall('hoanTienTraHang', { loai, idPhieu, soTien, phuongThuc: document.getElementById('fPhuongThucTT').value }).then(res => {
+  if (baoLoiForm(loiNgayTien('fNgayTT'))) return;
+  const nut = document.getElementById('btnHoanTien'), bang = [_tt.bang]; nut.disabled = true;
+  apiCall('hoanTienTraHang', { loai, idPhieu, soTien, phuongThuc: document.getElementById('fPhuongThucTT').value, ngay: document.getElementById('fNgayTT').value, khoaGui: _tt.khoaGui }).then(res => {
     closeModal(); showToast('Đã ghi khoản hoàn tiền vào Sổ quỹ.');
-    capNhatPhieuGoc(loai, res.phieuGoc);
-    if (document.getElementById('view-congno').classList.contains('active')) renderCongNo(); else veLaiDanhSachGoc(loai);
-  }).catch(err => { nut.disabled = false; showToast('Lỗi: ' + err.message); });
+    capNhatPhieuGoc(loai, res.phieuGoc); lamMoiSauTien(bang);
+  }).catch(err => loiGhiTien(err, nut, bang));
 }
 
 document.getElementById('btnKhachTra').addEventListener('click', () => openChonPhieuTra('TraBan'));

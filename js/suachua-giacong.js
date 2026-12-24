@@ -1,7 +1,7 @@
 /* ================= SỬA CHỮA ================= */
 function renderSuaChuaTable() {
   hienDangTai('suaChuaTableWrap');
-  apiCall('getSuaChuaList', { gioiHan: STATE_DA_TAI_HET.suachua ? null : GIOI_HAN_MAC_DINH }).then(list => {
+  return apiCall('getSuaChuaList', { gioiHan: STATE_DA_TAI_HET.suachua ? null : GIOI_HAN_MAC_DINH }).then(list => {
     STATE.suaChuaList = list.sort((a, b) => (b.Timestamp || '').localeCompare(a.Timestamp || ''));
     drawSuaChuaTable();
   }).catch(err => showToast('Lỗi: ' + err.message));
@@ -27,7 +27,7 @@ function drawSuaChuaTable() {
     const goiYXemThem = !STATE_DA_TAI_HET.suachua ? `<p class="muted" style="margin:8px 0;">Đang hiện ${STATE.suaChuaList.length} phiếu gần đây (+ các phiếu chưa xong dù cũ). <a href="#" onclick="xemToanBoLichSu('suachua');return false;">Xem toàn bộ lịch sử</a></p>` : '';
     wrap.innerHTML = `${goiYXemThem}<table><thead><tr><th>Ngày</th><th>Khách hàng</th><th>Thiết bị</th><th>Trạng thái</th><th>Tổng thanh toán</th><th>Còn nợ</th><th>Kỹ thuật viên</th><th></th></tr></thead><tbody>
       ${filtered.map(s => { const conNo = (Number(s.TongTien) || 0) - (Number(s.DaThu) || 0); return `<tr>
-        <td>${fmtDate(s.Ngay)}</td><td>${s.TenKH || '—'}<div class="muted">${s.SDT || ''}</div></td>
+        <td>${oNgayCT(s)}</td><td>${s.TenKH || '—'}<div class="muted">${s.SDT || ''}</div></td>
         <td>${s.ThietBi || ''}</td><td>${trangThaiSCTag(s.TrangThai)}</td>
         <td>${fmtMoney(s.TongTien)}</td>
         <td>${conNo > 0 ? `<span class="tag warn">${fmtMoney(conNo)}</span>` : '<span class="tag good">Đã thu đủ</span>'}</td>
@@ -68,7 +68,7 @@ function openPhieuSuaChuaForm() {
     </div>
     <p class="muted" style="margin:12px 0 4px;">Linh kiện thay thế (nếu có — sẽ tự động trừ tồn kho):</p>
     <div id="scItemsContainer"></div>
-    <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" onclick="submitPhieuSuaChua()">Lưu phiếu tiếp nhận</button></div>
+    <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" onclick="luuMotLan(submitPhieuSuaChua)">Lưu phiếu tiếp nhận</button></div>
   `);
   renderItemsTableInto('scItemsContainer', 'gia_ban');
 }
@@ -96,8 +96,8 @@ function submitPhieuSuaChua() {
     TrangThai: 'TiepNhan', items
   };
   if (baoLoiForm([...(!data.ThietBi ? [{ el: 'fThietBi', msg: 'Nhập tên thiết bị nhận sửa' }] : []), ...loiDongHang('scItemsContainer', true)])) return;
-  apiCall('saveSuaChua', { data }).then(res => {
-    closeModal(); showToast('Đã lưu phiếu tiếp nhận sửa chữa.');
+  return apiCall('saveSuaChua', { data }).then(res => {
+    closeModal(); showToast(`Đã lưu phiếu tiếp nhận sửa chữa ${res && res.phieu ? maCT(res.phieu) : ''}.`);
     if (res && res.phieu) {
       STATE.suaChuaList.unshift(res.phieu);
       mergeTonKhoVaoState(res.tonKhoCapNhat);
@@ -119,7 +119,7 @@ function openSuaPhieuSuaChuaForm(idPhieu) {
     const doiTacOptions = STATE.khachHangList.map(d => `<option value="${d.MaKH}" data-ten="${d.TenKH}" data-sdt="${d.SDT || ''}" ${d.MaKH === phieu.MaKH ? 'selected' : ''}>${d.TenKH}</option>`).join('');
     openModal(`
       <button class="modalClose" onclick="closeModal()">&times;</button>
-      <h3>Sửa phiếu sửa chữa ${idPhieu}</h3>
+      <h3>Sửa phiếu sửa chữa ${thoat(maCT(phieu))}</h3>
       <p class="muted">Chỉ sửa được khi chưa xuất hoá đơn điện tử. Trạng thái xử lý (Tiếp nhận/Hoàn thành...) không đổi ở đây — dùng nút "Cập nhật trạng thái".</p>
       <div class="formGrid">
         <div class="field"><label>Ngày tiếp nhận</label><input type="date" id="fNgay" value="${phieu.Ngay}"></div>
@@ -138,7 +138,7 @@ function openSuaPhieuSuaChuaForm(idPhieu) {
       </div>
       <p class="muted" style="margin:12px 0 4px;">Linh kiện thay thế (nếu có — sẽ tự động trừ tồn kho):</p>
       <div id="scItemsContainer"></div>
-      <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" onclick="submitSuaPhieuSuaChua('${idPhieu}',${phieu.DaThu || 0})">Lưu thay đổi</button></div>
+      <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" onclick="luuMotLan(() => submitSuaPhieuSuaChua('${idPhieu}',${phieu.DaThu || 0}))">Lưu thay đổi</button></div>
     `);
     renderItemsTableInto('scItemsContainer', 'gia_ban');
     items.forEach(it => addItemRowInto('scItemsContainer', 'gia_ban', it));
@@ -172,7 +172,7 @@ async function submitSuaPhieuSuaChua(idPhieu, daThuCu) {
     if (!(await xacNhan({ tieuDe: 'Số đã thu lớn hơn tổng tiền mới', kieu: 'canhBao',
       noiDung: `Phiếu này đã thu ${vnd(daThuCu)}, nhưng sau khi sửa tổng tiền chỉ còn ${vnd(tongTienMoi)} — dư ${vnd(daThuCu - tongTienMoi)}.\n\nVẫn lưu? Anh tự đối chiếu lại với khách sau.`, nhanDongY: 'Vẫn lưu', nhanHuy: 'Quay lại sửa' }))) return;
   }
-  apiCall('suaPhieuSuaChua', { idPhieu, data }).then(res => {
+  return apiCall('suaPhieuSuaChua', { idPhieu, data }).then(res => {
     closeModal(); showToast('Đã lưu thay đổi phiếu sửa chữa.');
     if (res && res.phieu) {
       const i = STATE.suaChuaList.findIndex(p => p.IDPhieu === idPhieu);
@@ -192,13 +192,14 @@ async function submitSuaPhieuSuaChua(idPhieu, daThuCu) {
 
 function viewPhieuSuaChua(idPhieu) {
   const phieu = STATE.suaChuaList.find(p => p.IDPhieu === idPhieu);
+  if (!phieu) return;
   apiCall('getSuaChuaDetail', { idPhieu }).then(res => {
     const items = res.items || [];
     const conNo = (Number(phieu.TongTien) || 0) - (Number(phieu.DaThu) || 0);
     openModal(`
       <button class="modalClose" onclick="closeModal()">&times;</button>
-      <h3>Chi tiết phiếu sửa chữa ${idPhieu}</h3>
-      <p class="muted">Ngày: ${fmtDate(phieu.Ngay)} · Khách: ${phieu.TenKH || '—'} (${phieu.SDT || ''}) · Trạng thái: ${trangThaiSCTag(phieu.TrangThai)}</p>
+      <h3>Phiếu sửa chữa ${thoat(maCT(phieu))}</h3>
+      <p class="muted">Ngày: ${fmtDate(phieu.Ngay)} · Khách: ${phieu.TenKH || '—'} (${phieu.SDT || ''}) · Trạng thái: ${trangThaiSCTag(phieu.TrangThai)} · Mã: ${idPhieu}</p>
       <p><b>Thiết bị:</b> ${phieu.ThietBi || ''}</p>
       <p><b>Tình trạng tiếp nhận:</b> ${phieu.TinhTrangTiepNhan || ''}</p>
       <p><b>Phụ kiện kèm theo:</b> ${phieu.PhuKienKemTheo || '—'}</p>
@@ -211,23 +212,10 @@ function viewPhieuSuaChua(idPhieu) {
         Tiền thuế GTGT: <b>${fmtMoney(phieu.TongTienThue || 0)}</b><br>
         <span style="font-size:16px;font-weight:800;color:var(--brand-deep);">Tổng thanh toán: ${fmtMoney(phieu.TongTien)}</span>
       </div>
-      <p class="muted" style="text-align:right;">Còn nợ: <b>${fmtMoney(conNo)}</b></p>
-      ${conNo > 0 ? `<div style="text-align:right;margin-bottom:8px;"><button class="btn secondary small" onclick="toggleQR('${idPhieu}',${conNo})">Hiện mã QR chuyển khoản</button></div><div id="qrBox_${idPhieu}" style="display:none;text-align:right;"></div>` : ''}
-      ${conNo > 0 ? `
-        <div class="formGrid">
-          <div class="field span2"><label>Ghi nhận thu tiền từ khách</label><input type="text" inputmode="numeric" class="moneyInput" id="fSoTienTT" placeholder="Số tiền" value="${Math.round(conNo).toLocaleString('vi-VN')}"></div>
-          <div class="field span2"><label>Phương thức</label><select id="fPhuongThucTT"><option value="TienMat">Tiền mặt</option><option value="ChuyenKhoan">Chuyển khoản</option><option value="The">Thẻ</option></select></div>
-        </div>
-        <div class="modalActions"><button class="btn secondary" onclick="inPhieuSuaChua('${idPhieu}')">${ICON_IN} In phiếu</button><button class="btn secondary" onclick="closeModal()">Đóng</button><button class="btn" onclick="ghiNhanThuSuaChua('${idPhieu}')">Ghi nhận thanh toán</button></div>
-      ` : `<div class="modalActions"><button class="btn secondary" onclick="inPhieuSuaChua('${idPhieu}')">${ICON_IN} In phiếu</button><button class="btn secondary" onclick="closeModal()">Đóng</button></div>`}
+      ${veKhuThanhToan('suachua', phieu, conNo, `<button class="btn secondary" onclick="inPhieuSuaChua('${idPhieu}')">${ICON_IN} In phiếu</button>`)}
     `);
+    sauMoKhuThanhToan();
   }).catch(err => showToast('Lỗi: ' + err.message));
-}
-function ghiNhanThuSuaChua(idPhieu) {
-  const soTien = parseSoTien(document.getElementById('fSoTienTT').value);
-  if (baoLoiForm(soTien <= 0 ? [{ el: 'fSoTienTT', msg: 'Nhập số tiền lớn hơn 0' }] : [])) return;
-  const phuongThuc = document.getElementById('fPhuongThucTT').value;
-  apiCall('capNhatDaThuSuaChua', { idPhieu, soTien, phuongThuc }).then(() => { closeModal(); showToast('Đã ghi nhận thanh toán.'); renderSuaChuaTable(); renderCongNo(); }).catch(err => showToast('Lỗi: ' + err.message));
 }
 function openCapNhatTrangThaiSC(idPhieu) {
   const phieu = STATE.suaChuaList.find(p => p.IDPhieu === idPhieu);
@@ -256,7 +244,7 @@ function trangThaiGCTag(v) { const map = { TiepNhan: 'info', DangGiaCong: 'warn'
 
 function renderGiaCongTable() {
   hienDangTai('giaCongTableWrap');
-  apiCall('getGiaCongList', { gioiHan: STATE_DA_TAI_HET.giacong ? null : GIOI_HAN_MAC_DINH }).then(list => {
+  return apiCall('getGiaCongList', { gioiHan: STATE_DA_TAI_HET.giacong ? null : GIOI_HAN_MAC_DINH }).then(list => {
     STATE.giaCongList = list.sort((a, b) => (b.Timestamp || '').localeCompare(a.Timestamp || ''));
     drawGiaCongTable();
   }).catch(err => showToast('Lỗi: ' + err.message));
@@ -288,7 +276,7 @@ function drawGiaCongTable() {
         const daXong = isThu ? Number(g.DaThu) || 0 : Number(g.DaTra) || 0;
         const conNo = (Number(g.ChiPhiGiaCong) || 0) - daXong;
         return `<tr>
-          <td>${fmtDate(g.Ngay)}</td>
+          <td>${oNgayCT(g)}</td>
           <td>${isThu ? '<span class="tag hh">Nhận GC</span>' : '<span class="tag dv">Thuê ngoài</span>'}</td>
           <td>${g.TenDoiTac || '—'}</td><td>${g.MoTaCongViec || ''}</td>
           <td>${trangThaiGCTag(g.TrangThai)}</td><td>${fmtMoney(g.ChiPhiGiaCong)}</td>
@@ -330,7 +318,7 @@ function openPhieuGiaCongForm() {
     </div>
     <p class="muted" style="margin:12px 0 4px;">Vật tư / nguyên liệu xuất từ kho (nếu có — sẽ tự động trừ tồn kho):</p>
     <div id="gcItemsContainer"></div>
-    <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" onclick="submitPhieuGiaCong()">Lưu phiếu</button></div>
+    <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" onclick="luuMotLan(submitPhieuGiaCong)">Lưu phiếu</button></div>
   `);
   renderItemsTableInto('gcItemsContainer', 'gia_ban');
   chonLoaiGC('NhanGiaCongChoKhach');
@@ -346,7 +334,7 @@ function chonLoaiGC(loai) {
   const tenField = loai === 'NhanGiaCongChoKhach' ? 'TenKH' : 'TenNCC';
   document.getElementById('fDoiTac').innerHTML = '<option value="">-- Chọn hoặc để trống --</option>' + list.map(d => `<option value="${d[idField]}" data-ten="${d[tenField]}">${d[tenField]}</option>`).join('');
 }
-function submitPhieuGiaCong() {
+async function submitPhieuGiaCong() {
   const items = readItemsFrom('gcItemsContainer');
   const doiTacSel = document.getElementById('fDoiTac'); const doiTacOpt = doiTacSel.selectedOptions[0];
   const data = {
@@ -363,8 +351,9 @@ function submitPhieuGiaCong() {
     TrangThai: 'TiepNhan', items
   };
   if (baoLoiForm([...(!data.MoTaCongViec ? [{ el: 'fMoTaCongViec', msg: 'Nhập mô tả công việc gia công' }] : []), ...loiDongHang('gcItemsContainer', true)])) return;
-  apiCall('saveGiaCong', { data }).then(res => {
-    closeModal(); showToast('Đã lưu phiếu gia công.');
+  if (data.Loai === 'NhanGiaCongChoKhach' && !(await hoiHanMuc(data.MaDoiTac, data.ChiPhiGiaCong + tinhTienThueJS(data.ChiPhiGiaCong, data.ThueSuatGiaCong)))) return;
+  return apiCall('saveGiaCong', { data }).then(res => {
+    closeModal(); showToast(`Đã lưu phiếu gia công ${res && res.phieu ? maCT(res.phieu) : ''}.`);
     if (res && res.phieu) {
       STATE.giaCongList.unshift(res.phieu);
       mergeTonKhoVaoState(res.tonKhoCapNhat);
@@ -392,7 +381,7 @@ function openSuaPhieuGiaCongForm(idPhieu) {
     const daXongCu = isThu ? (Number(phieu.DaThu) || 0) : (Number(phieu.DaTra) || 0);
     openModal(`
       <button class="modalClose" onclick="closeModal()">&times;</button>
-      <h3>Sửa phiếu gia công ${idPhieu}</h3>
+      <h3>Sửa phiếu gia công ${thoat(maCT(phieu))}</h3>
       <p class="muted">${isThu ? 'Nhận gia công cho khách' : 'Thuê ngoài gia công'} · Chỉ sửa được khi chưa xuất hoá đơn điện tử. Không đổi được loại phiếu ở đây.</p>
       <div class="formGrid">
         <div class="field"><label>Ngày</label><input type="date" id="fNgay" value="${phieu.Ngay}"></div>
@@ -407,7 +396,7 @@ function openSuaPhieuGiaCongForm(idPhieu) {
       </div>
       <p class="muted" style="margin:12px 0 4px;">Vật tư / nguyên liệu xuất từ kho (nếu có — sẽ tự động trừ tồn kho):</p>
       <div id="gcItemsContainer"></div>
-      <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" onclick="submitSuaPhieuGiaCong('${idPhieu}',${daXongCu})">Lưu thay đổi</button></div>
+      <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" onclick="luuMotLan(() => submitSuaPhieuGiaCong('${idPhieu}',${daXongCu}))">Lưu thay đổi</button></div>
     `);
     renderItemsTableInto('gcItemsContainer', 'gia_ban');
     items.forEach(it => addItemRowInto('gcItemsContainer', 'gia_ban', it));
@@ -430,12 +419,13 @@ async function submitSuaPhieuGiaCong(idPhieu, daXongCu) {
   };
   if (baoLoiForm([...(!data.MoTaCongViec ? [{ el: 'fMoTaCongViec', msg: 'Nhập mô tả công việc gia công' }] : []), ...loiDongHang('gcItemsContainer', true)])) return;
   if (items.length && !(await xacNhanDonGiaKhong(items))) return;
-  const chiPhiSauThueMoi = data.ChiPhiGiaCong + tinhTienThueJS(data.ChiPhiGiaCong, data.ThueSuatGiaCong);
+  const chiPhiSauThueMoi = data.ChiPhiGiaCong + tinhTienThueJS(data.ChiPhiGiaCong, data.ThueSuatGiaCong), cu = STATE.giaCongList.find(p => p.IDPhieu === idPhieu) || {};
+  if (cu.Loai === 'NhanGiaCongChoKhach' && !(await hoiHanMuc(data.MaDoiTac, chiPhiSauThueMoi - (cu.MaDoiTac === data.MaDoiTac ? Number(cu.ChiPhiGiaCong) || 0 : 0)))) return;
   if (daXongCu > chiPhiSauThueMoi + 1) {
     if (!(await xacNhan({ tieuDe: 'Số đã ghi nhận lớn hơn tổng chi phí mới', kieu: 'canhBao',
       noiDung: `Phiếu này đã ghi nhận ${vnd(daXongCu)}, nhưng sau khi sửa tổng chi phí chỉ còn ${vnd(chiPhiSauThueMoi)} — dư ${vnd(daXongCu - chiPhiSauThueMoi)}.\n\nVẫn lưu? Anh tự đối chiếu lại sau.`, nhanDongY: 'Vẫn lưu', nhanHuy: 'Quay lại sửa' }))) return;
   }
-  apiCall('suaPhieuGiaCong', { idPhieu, data }).then(res => {
+  return apiCall('suaPhieuGiaCong', { idPhieu, data }).then(res => {
     closeModal(); showToast('Đã lưu thay đổi phiếu gia công.');
     if (res && res.phieu) {
       const i = STATE.giaCongList.findIndex(p => p.IDPhieu === idPhieu);
@@ -455,6 +445,7 @@ async function submitSuaPhieuGiaCong(idPhieu, daXongCu) {
 
 function viewPhieuGiaCong(idPhieu) {
   const phieu = STATE.giaCongList.find(p => p.IDPhieu === idPhieu);
+  if (!phieu) return;
   apiCall('getGiaCongDetail', { idPhieu }).then(res => {
     const items = res.items || [];
     const isThu = phieu.Loai === 'NhanGiaCongChoKhach';
@@ -462,8 +453,8 @@ function viewPhieuGiaCong(idPhieu) {
     const conNo = (Number(phieu.ChiPhiGiaCong) || 0) - daXong;
     openModal(`
       <button class="modalClose" onclick="closeModal()">&times;</button>
-      <h3>Chi tiết phiếu gia công ${idPhieu}</h3>
-      <p class="muted">${loaiGCLabel(phieu.Loai)} · Ngày: ${fmtDate(phieu.Ngay)} · Đối tác: ${phieu.TenDoiTac || '—'} · Trạng thái: ${trangThaiGCTag(phieu.TrangThai)}</p>
+      <h3>Phiếu gia công ${thoat(maCT(phieu))}</h3>
+      <p class="muted">${loaiGCLabel(phieu.Loai)} · Ngày: ${fmtDate(phieu.Ngay)} · Đối tác: ${phieu.TenDoiTac || '—'} · Trạng thái: ${trangThaiGCTag(phieu.TrangThai)} · Mã: ${idPhieu}</p>
       <p><b>Mô tả công việc:</b> ${phieu.MoTaCongViec || ''}</p>
       <p><b>Số lượng sản phẩm:</b> ${phieu.SoLuongSanPham || 0} ${phieu.DonViTinh || ''}</p>
       ${items.length ? `<div class="tableWrap"><table class="itemsTable ctPhieu"><thead><tr><th>Vật tư</th><th class="num">SL</th><th>ĐVT</th><th class="num">Đơn giá</th><th class="num">Thuế</th><th class="num">Thành tiền</th></tr></thead>
@@ -473,23 +464,10 @@ function viewPhieuGiaCong(idPhieu) {
         Tiền thuế GTGT: <b>${fmtMoney(phieu.TienThueGiaCong || 0)}</b><br>
         <span style="font-size:16px;font-weight:800;color:var(--brand-deep);">Tổng thanh toán: ${fmtMoney(phieu.ChiPhiGiaCong)}</span>
       </div>
-      <p class="muted" style="text-align:right;">Còn nợ: <b>${fmtMoney(conNo)}</b></p>
-      ${conNo > 0 && isThu ? `<div style="text-align:right;margin-bottom:8px;"><button class="btn secondary small" onclick="toggleQR('${idPhieu}',${conNo})">Hiện mã QR chuyển khoản</button></div><div id="qrBox_${idPhieu}" style="display:none;text-align:right;"></div>` : ''}
-      ${conNo > 0 ? `
-        <div class="formGrid">
-          <div class="field span2"><label>${isThu ? 'Ghi nhận thu tiền từ khách' : 'Ghi nhận trả tiền cho bên gia công'}</label><input type="text" inputmode="numeric" class="moneyInput" id="fSoTienTT" placeholder="Số tiền" value="${Math.round(conNo).toLocaleString('vi-VN')}"></div>
-          <div class="field span2"><label>Phương thức</label><select id="fPhuongThucTT"><option value="TienMat">Tiền mặt</option><option value="ChuyenKhoan">Chuyển khoản</option><option value="The">Thẻ</option></select></div>
-        </div>
-        <div class="modalActions"><button class="btn secondary" onclick="inBienBanGiaCong('${idPhieu}')">${ICON_IN} In biên bản</button><button class="btn secondary" onclick="closeModal()">Đóng</button><button class="btn" onclick="ghiNhanThanhToanGC('${idPhieu}','${isThu ? 'DaThu' : 'DaTra'}')">Ghi nhận</button></div>
-      ` : `<div class="modalActions"><button class="btn secondary" onclick="inBienBanGiaCong('${idPhieu}')">${ICON_IN} In biên bản</button><button class="btn secondary" onclick="closeModal()">Đóng</button></div>`}
+      ${veKhuThanhToan('giacong', phieu, conNo, `<button class="btn secondary" onclick="inBienBanGiaCong('${idPhieu}')">${ICON_IN} In biên bản</button>`)}
     `);
+    sauMoKhuThanhToan();
   }).catch(err => showToast('Lỗi: ' + err.message));
-}
-function ghiNhanThanhToanGC(idPhieu, loaiTien) {
-  const soTien = parseSoTien(document.getElementById('fSoTienTT').value);
-  if (baoLoiForm(soTien <= 0 ? [{ el: 'fSoTienTT', msg: 'Nhập số tiền lớn hơn 0' }] : [])) return;
-  const phuongThuc = document.getElementById('fPhuongThucTT').value;
-  apiCall('capNhatThanhToanGiaCong', { idPhieu, loaiTien, soTien, phuongThuc }).then(() => { closeModal(); showToast('Đã ghi nhận.'); renderGiaCongTable(); renderCongNo(); }).catch(err => showToast('Lỗi: ' + err.message));
 }
 function openCapNhatTrangThaiGC(idPhieu) {
   const phieu = STATE.giaCongList.find(p => p.IDPhieu === idPhieu);

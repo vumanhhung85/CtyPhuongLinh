@@ -1,36 +1,45 @@
 /* ================= CÔNG NỢ ================= */
+const quaHanNo = x => x.soNgayQua > 0;
 function renderCongNo() {
   hienDangTai('phaiThuWrap', 4); hienDangTai('phaiTraWrap', 4);
-  apiCall('getCongNo').then(res => {
-    const tongThu = tongTien(res.phaiThu, x => x.conNo), tongTra = tongTien(res.phaiTra, x => x.conNo);
+  return apiCall('getCongNo').then(res => {
+    STATE.congNo = res;
+    const tongThu = tongTien(res.phaiThu, x => x.conNo), tongTra = tongTien(res.phaiTra, x => x.conNo), quaThu = res.phaiThu.filter(quaHanNo), quaTra = res.phaiTra.filter(quaHanNo);
+    const phuUng = ds => { const s = tongTien(ds, x => x.conLai); return s ? ', ứng trước ' + vnd(s) : ''; };
     veKpi('kpiCongNo', [
-      { label: 'Tổng phải thu', val: fmtMoney(tongThu), mau: 'orange', phu: res.phaiThu.length + ' phiếu' },
-      { label: 'Tổng phải trả', val: fmtMoney(tongTra), mau: 'gray', phu: res.phaiTra.length + ' phiếu' },
-      { label: 'Chênh lệch (thu − trả)', val: fmtMoney(tongThu - tongTra), mau: tongThu - tongTra >= 0 ? 'green' : 'red' }
+      { label: 'Tổng phải thu', val: fmtMoney(tongThu), mau: 'orange', phu: res.phaiThu.length + ' phiếu' + phuUng(res.ungTruocKH) },
+      { label: 'Phải thu đã quá hạn', val: fmtMoney(tongTien(quaThu, x => x.conNo)), mau: quaThu.length ? 'red' : 'green', phu: quaThu.length + ' phiếu' },
+      { label: 'Tổng phải trả', val: fmtMoney(tongTra), mau: 'gray', phu: res.phaiTra.length + ' phiếu' + phuUng(res.ungTruocNCC) },
+      { label: 'Phải trả đã quá hạn', val: fmtMoney(tongTien(quaTra, x => x.conNo)), mau: quaTra.length ? 'red' : 'green', phu: quaTra.length + ' phiếu' }
     ]);
-    veCanHoan('hoanKhachWrap', res.hoanKhach, 'xuat', 'Phải hoàn tiền cho khách trả hàng');
-    veCanHoan('nccHoanWrap', res.nccHoan, 'nhap', 'Nhà cung cấp còn phải hoàn tiền hàng trả');
-    const thuWrap = document.getElementById('phaiThuWrap');
-    if (!res.phaiThu.length) { thuWrap.innerHTML = trangThaiRong({ bieuTuong: 'tick', tieuDe: 'Không có khoản phải thu', moTa: 'Khách đã thanh toán đủ mọi phiếu.' }); }
-    else {
-      thuWrap.innerHTML = `<table><thead><tr><th>Loại</th><th>Ngày</th><th>Khách hàng</th><th>Tổng tiền</th><th>Đã thu</th><th>Còn nợ</th></tr></thead><tbody>
-        ${res.phaiThu.map(x => `<tr><td><span class="tag info">${x.loai}</span></td><td>${fmtDate(x.ngay)}</td><td>${x.doiTac || 'Khách lẻ'}</td><td>${fmtMoney(x.tongTien)}</td><td>${fmtMoney(x.daNhan)}</td><td><span class="tag warn">${fmtMoney(x.conNo)}</span></td></tr>`).join('')}
-      </tbody></table>`;
-    }
-    const traWrap = document.getElementById('phaiTraWrap');
-    if (!res.phaiTra.length) { traWrap.innerHTML = trangThaiRong({ bieuTuong: 'tick', tieuDe: 'Không có khoản phải trả', moTa: 'Đã thanh toán đủ cho nhà cung cấp.' }); }
-    else {
-      traWrap.innerHTML = `<table><thead><tr><th>Loại</th><th>Ngày</th><th>Đối tác</th><th>Tổng tiền</th><th>Đã trả</th><th>Còn nợ</th></tr></thead><tbody>
-        ${res.phaiTra.map(n => `<tr><td><span class="tag info">${n.loai}</span></td><td>${fmtDate(n.ngay)}</td><td>${n.doiTac || '—'}</td><td>${fmtMoney(n.tongTien)}</td><td>${fmtMoney(n.daTra)}</td><td><span class="tag bad">${fmtMoney(n.conNo)}</span></td></tr>`).join('')}
-      </tbody></table>`;
-    }
+    veCanHoan('hoanKhachWrap', res.hoanKhach, 'xuat', 'Đang giữ tiền dư của khách');
+    veCanHoan('nccHoanWrap', res.nccHoan, 'nhap', 'Nhà cung cấp đang giữ tiền dư của mình');
+    veUngTruoc('ungKHWrap', res.ungTruocKH, 'KH', 'Khách đang ứng trước'); veUngTruoc('ungNCCWrap', res.ungTruocNCC, 'NCC', 'Mình đang ứng trước cho nhà cung cấp');
+    veBangNo('KH'); veBangNo('NCC');
   }).catch(err => showToast('Lỗi: ' + err.message));
+}
+function veBangNo(loaiDT) {
+  if (!STATE.congNo) return;
+  const kh = loaiDT === 'KH', ds = kh ? STATE.congNo.phaiThu : STATE.congNo.phaiTra, w = document.getElementById(kh ? 'phaiThuWrap' : 'phaiTraWrap'), tim = kh ? 'timNoThu' : 'timNoTra', loc = kh ? 'locNoThu' : 'locNoTra';
+  veChipLoc(loc, ds, { quaHan: quaHanNo, chuaHan: x => !quaHanNo(x) });
+  if (!ds.length) { w.innerHTML = trangThaiRong({ bieuTuong: 'tick', tieuDe: kh ? 'Không có khoản phải thu' : 'Không có khoản phải trả', moTa: kh ? 'Khách đã thanh toán đủ mọi phiếu.' : 'Đã thanh toán đủ cho nhà cung cấp.' }); return; }
+  const hien = locDanhSach(ds, tim, loc, x => [x.doiTac, x.soCT, x.idPhieu, x.loai].join(' '), (x, l) => quaHanNo(x) === (l === 'quaHan'));
+  if (!hien.length) { w.innerHTML = trangThaiKhongKhop(tim, loc); return; }
+  w.innerHTML = `<table><thead><tr><th>Ngày</th><th>${kh ? 'Khách hàng' : 'Đối tác'}</th><th>Loại</th><th>Hạn trả</th><th>Tổng tiền</th><th>${kh ? 'Đã thu' : 'Đã trả'}</th><th>Còn nợ</th><th></th></tr></thead><tbody>
+    ${hien.map(x => `<tr><td>${fmtDate(x.ngay)}<div class="muted soCTNho">${thoat(x.soCT || '')}</div></td><td>${thoat(x.doiTac || (kh ? 'Khách lẻ' : '—'))}<div class="chiMobi">Còn nợ <b>${fmtMoney(x.conNo)}</b>${quaHanNo(x) ? `, quá ${x.soNgayQua} ngày` : ''}</div></td><td><span class="tag info">${x.loai}</span></td><td>${nhanHan(x.han, x.soNgayQua)}</td>
+      <td>${fmtMoney(x.tongTien)}</td><td>${fmtMoney(kh ? x.daNhan : x.daTra)}</td><td><span class="tag ${quaHanNo(x) ? 'bad' : 'warn'}">${fmtMoney(x.conNo)}</span></td>
+      <td class="rowActions"><button class="iconBtn" title="Xem phiếu" onclick="moXemPhieu('${LOAI_PHIEU_CUA_BANG[BANG_CUA_LOAI[x.loai]]}','${x.idPhieu}')">${ICON_XEM}</button><button class="btn secondary small" onclick="${x.khoa ? `moThuNo('${loaiDT}','${oJS(x.khoa)}','${x.idPhieu}')` : `moXemPhieu('${LOAI_PHIEU_CUA_BANG[BANG_CUA_LOAI[x.loai]]}','${x.idPhieu}')`}">${kh ? 'Thu tiền' : 'Trả tiền'}</button></td></tr>`).join('')}
+  </tbody></table>`;
+}
+function veUngTruoc(idWrap, ds, loaiDT, tieuDe) {
+  document.getElementById(idWrap).innerHTML = !ds.length ? '' : `<div class="panel khungUng"><h3>${tieuDe}</h3><div class="tableWrap"><table><thead><tr><th>${DT_UI[loaiDT].Ten}</th><th>Còn lại</th><th></th></tr></thead><tbody>
+    ${ds.map(x => `<tr><td>${thoat(x.ten)}</td><td>${fmtMoney(x.conLai)}</td><td class="rowActions"><button class="btn secondary small" onclick="moThuNo('${loaiDT}','${thoat(x.ma)}',null,'UngTruoc')">Trừ vào phiếu</button><button class="btn secondary small" onclick="moHoanUng('${loaiDT}','${thoat(x.ma)}')">${loaiDT === 'KH' ? 'Trả lại khách' : 'Nhận lại tiền'}</button></td></tr>`).join('')}</tbody></table></div></div>`;
 }
 
 function veCanHoan(idWrap, ds, loaiPhieu, tieuDe) {
   const w = document.getElementById(idWrap);
-  w.innerHTML = !ds || !ds.length ? '' : `<div class="panel canhBao"><h3>${tieuDe}</h3><div class="tableWrap"><table><thead><tr><th>Ngày</th><th>Đối tác</th><th>Phiếu gốc</th><th>Số tiền phải hoàn</th><th></th></tr></thead><tbody>
-    ${ds.map(x => `<tr><td>${fmtDate(x.ngay)}</td><td>${thoat(x.doiTac || '—')}</td><td>${thoat(x.idPhieu)}</td><td>${fmtMoney(x.canHoan)}</td><td class="rowActions"><button class="btn secondary small" onclick="moPhieuCanHoan('${loaiPhieu}','${thoat(x.idPhieu)}')">Ghi hoàn tiền</button></td></tr>`).join('')}</tbody></table></div></div>`;
+  w.innerHTML = !ds || !ds.length ? '' : `<div class="panel canhBao"><h3>${tieuDe}</h3><div class="tableWrap"><table><thead><tr><th>Ngày</th><th>Đối tác</th><th>Phiếu gốc</th><th>Tiền dư</th><th></th></tr></thead><tbody>
+    ${ds.map(x => `<tr><td>${fmtDate(x.ngay)}</td><td>${thoat(x.doiTac || '—')}</td><td>${thoat(x.soCT || x.idPhieu)}</td><td>${fmtMoney(x.canHoan)}</td><td class="rowActions"><button class="btn secondary small" onclick="moPhieuCanHoan('${loaiPhieu}','${thoat(x.idPhieu)}')">Xử lý</button></td></tr>`).join('')}</tbody></table></div></div>`;
 }
 // Phiếu cần hoàn có thể đã cũ, chưa nằm trong danh sách đang tải -> lấy từ máy chủ trước khi mở.
 function moPhieuCanHoan(loaiPhieu, idPhieu) {
@@ -41,14 +50,27 @@ function moPhieuCanHoan(loaiPhieu, idPhieu) {
 /* ================= SỔ QUỸ ================= */
 const NHOM_MUC_THU_LABEL = { BanHang: 'Bán hàng', SuaChua: 'Sửa chữa', GiaCong: 'Gia công', ThuKhac: 'Thu khác' };
 const NHOM_MUC_CHI_LABEL = { MuaHang: 'Mua hàng', Luong: 'Lương nhân viên', ThueMatBang: 'Thuê mặt bằng', DienNuoc: 'Điện nước', HoaHong: 'Hoa hồng', ChiKhac: 'Chi khác' };
-function nhomMucLabel(loai, nhomMuc) { return (loai === 'Thu' ? NHOM_MUC_THU_LABEL : NHOM_MUC_CHI_LABEL)[nhomMuc] || { GiaCong: 'Gia công', HoanTienKhach: 'Hoàn tiền khách trả hàng', NccHoanTien: 'Nhà cung cấp hoàn tiền' }[nhomMuc] || nhomMuc; }
+function nhomMucLabel(loai, nhomMuc) { return (loai === 'Thu' ? NHOM_MUC_THU_LABEL : NHOM_MUC_CHI_LABEL)[nhomMuc] || { GiaCong: 'Gia công', HoanTienKhach: 'Hoàn tiền khách trả hàng', NccHoanTien: 'Nhà cung cấp hoàn tiền', KhachUngTruoc: 'Khách ứng trước', UngTruocNCC: 'Ứng trước cho nhà cung cấp', TraLaiUngTruoc: 'Trả lại tiền khách ứng trước', NccTraLaiUng: 'Nhà cung cấp trả lại tiền ứng trước' }[nhomMuc] || nhomMuc; }
 function phuongThucLabel(pt) { return { TienMat: 'Tiền mặt', ChuyenKhoan: 'Chuyển khoản', The: 'Thẻ' }[pt] || pt; }
-function nguonGocLabel(ng, r) {
-  if (!ng || ng === 'TuDo') return '<span class="muted">Nhập tay</span>';
-  const [sheet, id] = ng.split(':');
-  const map = { XuatBan: 'Xuất bán', NhapKho: 'Nhập kho', SuaChua: 'Sửa chữa', GiaCong: 'Gia công' };
-  const them = r && r.MoCoi ? ' <span class="tag bad">phiếu đã xoá</span>' : (r && r.DoiTacGoc ? `<br><span class="muted">${thoat(r.DoiTacGoc)}</span>` : '');
-  return `${map[sheet] || sheet} <span class="muted">${id || ''}</span>${them}`;
+const TEN_BANG_GOC = { XuatBan: 'Xuất bán', NhapKho: 'Nhập kho', SuaChua: 'Sửa chữa', GiaCong: 'Gia công', UngTruoc: 'Ứng trước' };
+const laUng = r => /^UngTruoc:/.test(r.NguonGoc || '');
+const soPhieuGoc = r => (laUng(r) ? 'tiền ứng trước' : r.SoCTGoc || String(r.NguonGoc || '').split(':')[1] || '');
+function nguonGocLabel(r) {
+  if (!r.NguonGoc || r.NguonGoc === 'TuDo') return '<span class="muted">Nhập tay</span>';
+  const nhom = r.CacDong || [r], doiTac = r.DoiTacGoc ? `<br><span class="muted">${thoat(r.DoiTacGoc)}</span>` : '';
+  if (nhom.length > 1) { const p = nhom.map(soPhieuGoc); return `<span title="${thoat(p.join(', '))}">${thoat(p.slice(0, 3).join(', '))}${p.length > 3 ? ` và ${p.length - 3} khoản khác` : ''}</span>${doiTac}`; }
+  return `${TEN_BANG_GOC[r.NguonGoc.split(':')[0]] || ''} <span class="muted">${laUng(r) ? '' : thoat(soPhieuGoc(r))}</span>${r.MoCoi ? ' <span class="tag bad">phiếu đã xoá</span>' : doiTac}`;
+}
+// Một phiếu thu/chi trả cho nhiều phiếu hàng nằm ở nhiều dòng sổ: gộp lại thành 1 dòng để xem, in và huỷ.
+function gopPhieuQuy(list) {
+  const kq = [], theo = {};
+  list.forEach(r => {
+    const n = r.MaNhom && theo[r.MaNhom];
+    if (n) { n.CacDong.push(r); n.SoTien += Number(r.SoTien) || 0; return; }
+    const x = { SoTien: Number(r.SoTien) || 0, CacDong: [r] }; if (r.MaNhom) theo[r.MaNhom] = x; kq.push(x);
+  });
+  // Sổ quỹ xếp mới trước cũ sau nên các dòng trong 1 phiếu bị ngược: trả về đúng thứ tự lúc lập.
+  return kq.map(x => { if (x.CacDong.length > 1 && x.CacDong[0].IDPhieu !== x.CacDong[0].MaNhom) x.CacDong.reverse(); return { ...x.CacDong[0], ...x }; });
 }
 // Khoản thu/chi gắn với phiếu: Admin huỷ được khi ghi nhầm (hoặc để xoá phiếu). Khoản nhập tay thì xoá như cũ.
 function nutXoaKhoanQuy(r) {
@@ -60,11 +82,11 @@ function nutXoaKhoanQuy(r) {
 async function huyThanhToanUI(idPhieu) {
   const r = (STATE.soQuyList || []).find(x => x.IDPhieu === idPhieu);
   if (!r) return;
-  const [, maPhieu] = String(r.NguonGoc).split(':');
+  const nhom = gopPhieuQuy(STATE.soQuyList.filter(x => x.IDPhieu === idPhieu || (r.MaNhom && x.MaNhom === r.MaNhom)))[0];
   const laThu = r.Loai === 'Thu';
   const ok = await xacNhan({
     tieuDe: laThu ? 'Huỷ khoản thu này?' : 'Huỷ khoản chi này?', kieu: 'nguyHiem', nhanDongY: 'Huỷ khoản này', nhanHuy: 'Giữ lại',
-    noiDung: `${fmtDate(r.Ngay)} — ${vnd(r.SoTien)} — phiếu ${maPhieu}\n\n` + (r.MoCoi
+    noiDung: `${maCT(r)} — ${fmtDate(r.Ngay)} — ${vnd(nhom.SoTien)} — ${nhom.CacDong.map(soPhieuGoc).join(', ')}\n\n` + (laUng(r) && nhom.CacDong.length === 1 ? 'Dòng này bị xoá khỏi Sổ quỹ và tiền ứng trước của đối tác đổi theo.' : nhom.CacDong.length > 1 ? `Phiếu này gồm ${nhom.CacDong.length} khoản, huỷ là huỷ cả ${nhom.CacDong.length}. Công nợ của các phiếu tăng lại.` : r.MoCoi
       ? 'Phiếu này đã bị xoá, khoản tiền đang nằm lại trong Sổ quỹ. Huỷ để số dư quỹ đúng.'
       : ['HoanTienKhach', 'NccHoanTien'].includes(r.NhomMuc) ? 'Đây là tiền hoàn của hàng trả lại. Dòng này bị xoá khỏi Sổ quỹ và phiếu gốc trở lại trạng thái chưa hoàn tiền.'
       : `Dòng này bị xoá khỏi Sổ quỹ và số "${laThu ? 'đã thu' : 'đã trả'}" trên phiếu giảm tương ứng. Công nợ của phiếu tăng lại.`)
@@ -114,6 +136,7 @@ function renderSoQuy() {
     phuongThuc: document.getElementById('quyLocPT').value
   })]).then(([soDu, list]) => {
     STATE.soQuyList = list; // dùng khi in phiếu thu/chi
+    const gop = gopPhieuQuy(list);
     veKpi('soQuyCards', [
       { label: 'Số dư tiền mặt', val: fmtMoney(soDu.tienMat.soDu), mau: soDu.tienMat.soDu < 0 ? 'red' : 'blue' },
       { label: 'Số dư chuyển khoản', val: fmtMoney(soDu.chuyenKhoan.soDu), mau: soDu.chuyenKhoan.soDu < 0 ? 'red' : 'navy' },
@@ -123,16 +146,16 @@ function renderSoQuy() {
     ]);
 
     const wrap = document.getElementById('soQuyTableWrap');
-    if (!list.length) { wrap.innerHTML = trangThaiRong({ bieuTuong: 'vi', tieuDe: 'Chưa có khoản thu chi trong khoảng đã chọn', moTa: 'Đổi khoảng ngày ở trên, hoặc ghi nhận một khoản mới.', nhan: '+ Thu tiền', hanhDong: "document.getElementById('btnThuTien').click()" }); return; }
+    if (!list.length) { wrap.innerHTML = trangThaiRong({ bieuTuong: 'vi', tieuDe: 'Chưa có khoản thu chi trong khoảng đã chọn', moTa: 'Đổi khoảng ngày ở trên, hoặc ghi nhận một khoản mới.', nhan: '+ Thu nợ khách', hanhDong: "document.getElementById('btnThuNo').click()" }); return; }
     wrap.innerHTML = `<table><thead><tr><th>Ngày</th><th>Loại</th><th>Nhóm mục</th><th>Số tiền</th><th>Phương thức</th><th>Nguồn gốc</th><th>Ghi chú</th><th></th></tr></thead><tbody>
-      ${list.map(r => `<tr>
-        <td>${fmtDate(r.Ngay)}</td>
-        <td>${r.Loai === 'Thu' ? '<span class="tag good">Thu</span>' : '<span class="tag bad">Chi</span>'}</td>
-        <td>${nhomMucLabel(r.Loai, r.NhomMuc)}</td>
+      ${gop.map(r => `<tr>
+        <td>${oNgayCT(r)}</td>
+        <td>${r.Loai === 'Thu' ? '<span class="tag good">Thu</span>' : '<span class="tag bad">Chi</span>'}<div class="chiMobi">${fmtMoney(r.SoTien)}</div></td>
+        <td>${[...new Set(r.CacDong.map(x => nhomMucLabel(x.Loai, x.NhomMuc)))].join(', ')}</td>
         <td>${fmtMoney(r.SoTien)}</td>
         <td>${phuongThucLabel(r.PhuongThuc)}</td>
-        <td>${nguonGocLabel(r.NguonGoc, r)}</td>
-        <td class="muted">${r.MoTa || ''}</td>
+        <td>${nguonGocLabel(r)}</td>
+        <td class="muted">${thoat(r.MoTa || '')}</td>
         <td class="rowActions"><button class="iconBtn" title="In phiếu ${r.Loai === 'Thu' ? 'thu' : 'chi'}" onclick="inPhieuThuChi('${r.IDPhieu}')">${ICON_IN}</button>${nutXoaKhoanQuy(r)}</td>
       </tr>`).join('')}
     </tbody></table>`;
@@ -144,7 +167,8 @@ function moFormThuChi(loai) {
   const nhomOptions = Object.keys(danhSachNhom).map(k => `<option value="${k}">${danhSachNhom[k]}</option>`).join('');
   openModal(`
     <button class="modalClose" onclick="closeModal()">&times;</button>
-    <h3>${loai === 'Thu' ? '+ Thu tiền' : '+ Chi tiền'}</h3>
+    <h3>${loai === 'Thu' ? 'Thu khác' : 'Chi khác'}</h3>
+    <p class="muted">${loai === 'Thu' ? 'Tiền khách trả nợ hoặc đặt cọc thì ghi ở nút Thu nợ khách, công nợ mới giảm.' : 'Tiền trả nhà cung cấp thì ghi ở nút Trả nợ nhà cung cấp, công nợ mới giảm.'}</p>
     <div class="formGrid">
       <div class="field"><label>Ngày</label><input type="date" id="fNgay" value="${todayISO()}"></div>
       <div class="field"><label>Nhóm mục</label><select id="fNhomMuc">${nhomOptions}</select></div>
@@ -152,7 +176,7 @@ function moFormThuChi(loai) {
       <div class="field"><label>Phương thức</label><select id="fPhuongThuc"><option value="TienMat">Tiền mặt</option><option value="ChuyenKhoan">Chuyển khoản</option><option value="The">Thẻ</option></select></div>
       <div class="field span2"><label>Ghi chú</label><input id="fMoTa" placeholder="VD: Lương tháng 8, tiền điện T8..."></div>
     </div>
-    <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" onclick="submitThuChi('${loai}')">Lưu</button></div>
+    <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" onclick="luuMotLan(() => submitThuChi('${loai}'))">Lưu</button></div>
   `);
 }
 document.getElementById('btnThuTien').addEventListener('click', () => moFormThuChi('Thu'));
@@ -170,7 +194,7 @@ function submitThuChi(loai) {
     PhuongThuc: document.getElementById('fPhuongThuc').value,
     MoTa: document.getElementById('fMoTa').value.trim()
   };
-  apiCall('saveThuChi', { data }).then(res => {
+  return apiCall('saveThuChi', { data }).then(res => {
     closeModal();
     showToast(`Đã ghi nhận ${loai === 'Thu' ? 'khoản thu' : 'khoản chi'}.`, res && res.idPhieu ? { nhan: 'Hoàn tác', ms: 9000, fn: () => hoanTacThuChi(res.idPhieu) } : undefined);
     renderSoQuy();
@@ -186,3 +210,5 @@ async function xoaThuChiUI(idPhieu) {
     noiDung: `${r ? `${fmtDate(r.Ngay)} — ${r.Loai === 'Thu' ? 'Thu' : 'Chi'} ${vnd(r.SoTien)}${r.MoTa ? ' — ' + r.MoTa : ''}\n\n` : ''}Số dư quỹ sẽ được tính lại. Khoản đã xoá không khôi phục được.`, nhanDongY: 'Xoá khoản này' }))) return;
   apiCall('xoaThuChi', { idPhieu }).then(() => { showToast('Đã xoá.'); renderSoQuy(); }).catch(err => showToast('Lỗi: ' + err.message));
 }
+
+[['timNoThu', 'input', 'KH'], ['locNoThu', 'change', 'KH'], ['timNoTra', 'input', 'NCC'], ['locNoTra', 'change', 'NCC']].forEach(([id, sk, l]) => document.getElementById(id).addEventListener(sk, () => veBangNo(l)));

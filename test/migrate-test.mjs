@@ -1,19 +1,19 @@
 // Kiểm thử trọn quy trình chuyển dữ liệu bằng Chromium thật: migrate.html -> đối soát -> đăng nhập index.html
 // bằng mật khẩu cũ -> kiểm tra số liệu hiển thị. Chạy 2 lần liên tiếp (lần 2 có "xoá sạch rồi chuyển lại").
 import { createRequire } from 'node:module';
-const require = createRequire('/tmp/claude-0/-home-claude/2c28eb33-5af1-55c1-9ee2-5fa2e7bcef5e/scratchpad/tools/package.json');
+const require = createRequire(process.env.PL_TOOLS + '/package.json');
 const { chromium } = require('playwright-core');
 const WEB = 'http://localhost:8000', API = 'http://localhost:8787', KEY = 'khoa-chuyen-du-lieu-test-123';
-const FILE = '/tmp/claude-0/-home-claude/2c28eb33-5af1-55c1-9ee2-5fa2e7bcef5e/scratchpad/QLBanHangPhuongLinh.xlsx';
-const SHOT = '/tmp/claude-0/-home-claude/2c28eb33-5af1-55c1-9ee2-5fa2e7bcef5e/scratchpad/shots';
+const FILE = process.env.PL_TOOLS + '/QLBanHangPhuongLinh.xlsx';
+const SHOT = process.env.PL_SHOTS || '/tmp/pl-shots';
 let pass = 0, fail = 0;
 const ok = (dk, ten, ct) => { if (dk) { pass++; console.log('  ✓', ten); } else { fail++; console.log('  ✗', ten, ct !== undefined ? JSON.stringify(ct).slice(0, 400) : ''); } };
 const cho = ms => new Promise(r => setTimeout(r, ms));
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+const browser = await chromium.launch({ executablePath: process.env.PL_CHROME });
 const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
 await ctx.route('**/js/config.js*', r => r.fulfill({ contentType: 'application/javascript', body: `window.PL_CONFIG={API_URL:'${API}'};` }));
 await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
-await ctx.route(/cdnjs\.cloudflare\.com\/ajax\/libs\/xlsx/, r => r.fulfill({ contentType: 'application/javascript', path: '/tmp/claude-0/-home-claude/2c28eb33-5af1-55c1-9ee2-5fa2e7bcef5e/scratchpad/tools/node_modules/xlsx/dist/xlsx.full.min.js' }));
+await ctx.route(/cdnjs\.cloudflare\.com\/ajax\/libs\/xlsx/, r => r.fulfill({ contentType: 'application/javascript', path: process.env.PL_TOOLS + '/node_modules/xlsx/dist/xlsx.full.min.js' }));
 const page = await ctx.newPage();
 const loi = [];
 page.on('pageerror', e => loi.push(e.message));

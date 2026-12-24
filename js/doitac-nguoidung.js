@@ -1,43 +1,45 @@
 /* ================= ĐỐI TÁC (KH / NCC) ================= */
 function renderKhachHangTable() {
   hienDangTai('khTableWrap');
-  apiCall('getKhachHangList').then(list => {
-    STATE.khachHangList = list;
-    const wrap = document.getElementById('khTableWrap');
-    if (!list.length) { wrap.innerHTML = trangThaiRong({ bieuTuong: 'nguoi', tieuDe: 'Chưa có khách hàng nào', moTa: 'Khách hàng được tự thêm khi nhập hoá đơn từ file XML, hoặc thêm tay ở đây.', nhan: '+ Thêm khách hàng', hanhDong: "document.getElementById('btnAddKH').click()" }); return; }
-    wrap.innerHTML = `<table><thead><tr><th>Tên</th><th>MST</th><th>SĐT</th><th>Địa chỉ</th><th></th></tr></thead><tbody>
-      ${list.map(k => `<tr><td>${k.TenKH}</td><td>${k.MST || ''}</td><td>${k.SDT || ''}</td><td>${k.DiaChi || ''}</td><td class="rowActions"><button class="iconBtn iconDanger" title="Xoá" onclick="deleteDoiTac('kh','${k.MaKH}')">${ICON_XOA}</button></td></tr>`).join('')}
-    </tbody></table>`;
-  }).catch(err => showToast('Lỗi: ' + err.message));
+  apiCall('getKhachHangList').then(list => { STATE.khachHangList = list; veBangDoiTac('KH'); }).catch(err => showToast('Lỗi: ' + err.message));
 }
 function renderNhaCungCapTable() {
   hienDangTai('nccTableWrap');
-  apiCall('getNhaCungCapList').then(list => {
-    STATE.nhaCungCapList = list;
-    const wrap = document.getElementById('nccTableWrap');
-    if (!list.length) { wrap.innerHTML = trangThaiRong({ bieuTuong: 'nguoi', tieuDe: 'Chưa có nhà cung cấp nào', moTa: 'Nhà cung cấp được tự thêm khi nhập hoá đơn mua vào, hoặc thêm tay ở đây.', nhan: '+ Thêm nhà cung cấp', hanhDong: "document.getElementById('btnAddNCC').click()" }); return; }
-    wrap.innerHTML = `<table><thead><tr><th>Tên</th><th>MST</th><th>SĐT</th><th>Địa chỉ</th><th></th></tr></thead><tbody>
-      ${list.map(n => `<tr><td>${n.TenNCC}</td><td>${n.MST || ''}</td><td>${n.SDT || ''}</td><td>${n.DiaChi || ''}</td><td class="rowActions"><button class="iconBtn iconDanger" title="Xoá" onclick="deleteDoiTac('ncc','${n.MaNCC}')">${ICON_XOA}</button></td></tr>`).join('')}
-    </tbody></table>`;
-  }).catch(err => showToast('Lỗi: ' + err.message));
+  apiCall('getNhaCungCapList').then(list => { STATE.nhaCungCapList = list; veBangDoiTac('NCC'); }).catch(err => showToast('Lỗi: ' + err.message));
 }
+function veBangDoiTac(loaiDT) {
+  const kh = loaiDT === 'KH', u = DT_UI[loaiDT], l = kh ? 'kh' : 'ncc', list = STATE[u.ds] || [], wrap = document.getElementById(l + 'TableWrap'), q = boDau(document.getElementById(kh ? 'timKH' : 'timNCC').value).trim();
+  if (!list.length) { wrap.innerHTML = trangThaiRong({ bieuTuong: 'nguoi', tieuDe: `Chưa có ${u.ten} nào`, moTa: kh ? 'Khách hàng được tự thêm khi nhập hoá đơn từ file XML, hoặc thêm tay ở đây.' : 'Nhà cung cấp được tự thêm khi nhập hoá đơn mua vào, hoặc thêm tay ở đây.', nhan: '+ Thêm ' + u.ten, hanhDong: `document.getElementById('${kh ? 'btnAddKH' : 'btnAddNCC'}').click()` }); return; }
+  const hien = q ? list.filter(d => khopTu([d[u.tenCot], d.MST, d.SDT, d.DiaChi, d.GhiChu].join(' '), q)) : list;
+  if (!hien.length) { wrap.innerHTML = '<div class="empty">Không tìm thấy. Thử gõ ít chữ hơn.</div>'; return; }
+  const rieng = d => d.SoNgayNo !== '' && d.SoNgayNo != null, mucNo = d => kh && d.HanMucNo !== '' && d.HanMucNo != null;
+  wrap.innerHTML = `<table><thead><tr><th>Tên</th><th>MST</th><th>SĐT</th><th>Địa chỉ</th><th>Được nợ</th>${kh ? '<th>Hạn mức nợ</th>' : ''}<th></th></tr></thead><tbody>
+    ${hien.map(d => `<tr><td>${thoat(d[u.tenCot])}</td><td>${thoat(d.MST || '')}</td><td>${thoat(d.SDT || '')}</td><td>${thoat(d.DiaChi || '')}</td><td>${rieng(d) ? `${Number(d.SoNgayNo)} ngày` : `<span class="muted">${soNgayNoCua(loaiDT)} ngày (mặc định)</span>`}</td>${kh ? `<td>${mucNo(d) ? fmtMoney(d.HanMucNo) : '<span class="muted">Không đặt</span>'}</td>` : ''}
+      <td class="rowActions"><button class="iconBtn" title="Sửa" onclick="openDoiTacForm('${l}','${d[u.ma]}')">${ICON_SUA}</button><button class="iconBtn iconDanger" title="Xoá" onclick="deleteDoiTac('${l}','${d[u.ma]}')">${ICON_XOA}</button></td></tr>`).join('')}
+  </tbody></table>`;
+}
+document.getElementById('timKH').addEventListener('input', () => veBangDoiTac('KH'));
+document.getElementById('timNCC').addEventListener('input', () => veBangDoiTac('NCC'));
 document.getElementById('btnAddKH').addEventListener('click', () => openDoiTacForm('kh'));
 document.getElementById('btnAddNCC').addEventListener('click', () => openDoiTacForm('ncc'));
-function openDoiTacForm(loai) {
-  const isKH = loai === 'kh';
+function openDoiTacForm(loai, id) {
+  const isKH = loai === 'kh', loaiDT = isKH ? 'KH' : 'NCC', cu = id ? timDoiTac(loaiDT, id) : null, o = k => thoat(cu && cu[k] != null ? cu[k] : '');
   openModal(`
     <button class="modalClose" onclick="closeModal()">&times;</button>
-    <h3>Thêm ${isKH ? 'khách hàng' : 'nhà cung cấp'}</h3>
+    <h3>${cu ? 'Sửa' : 'Thêm'} ${isKH ? 'khách hàng' : 'nhà cung cấp'}</h3>
     <div class="formGrid">
-      <div class="field"><label>Mã số thuế</label><input id="fMSTDT" placeholder="Nhập MST rồi bấm Tra cứu"></div>
+      <div class="field"><label>Mã số thuế</label><input id="fMSTDT" value="${o('MST')}" placeholder="Nhập MST rồi bấm Tra cứu"></div>
       <div class="field" style="align-self:end;"><button class="btn secondary" type="button" style="width:100%;" onclick="traCuuMST()">🔍 Tra cứu theo MST</button></div>
       <div id="traCuuMSTStatus" class="muted span2" style="margin:-6px 0 0;"></div>
-      <div class="field span2"><label>Tên ${isKH ? 'khách hàng' : 'nhà cung cấp'}</label><input id="fTenDT"></div>
-      <div class="field"><label>Số điện thoại</label><input id="fSDTDT"></div>
-      <div class="field span2"><label>Địa chỉ</label><input id="fDiaChiDT"></div>
-      <div class="field span2"><label>Ghi chú</label><input id="fGhiChuDT"></div>
+      <div class="field span2"><label>Tên ${isKH ? 'khách hàng' : 'nhà cung cấp'}</label><input id="fTenDT" value="${o(isKH ? 'TenKH' : 'TenNCC')}"></div>
+      <div class="field"><label>Số điện thoại</label><input type="tel" id="fSDTDT" value="${o('SDT')}"></div>
+      <div class="field"><label>Email</label><input type="email" id="fEmailDT" value="${o('Email')}"></div>
+      <div class="field span2"><label>Địa chỉ</label><input id="fDiaChiDT" value="${o('DiaChi')}"></div>
+      <div class="field"><label for="fSoNgayNoDT">${isKH ? 'Khách được nợ' : 'Mình được nợ'} (số ngày)</label><input type="text" inputmode="numeric" id="fSoNgayNoDT" value="${o('SoNgayNo')}" placeholder="Để trống: ${soNgayNoCua(loaiDT)} ngày"></div>
+      ${isKH ? `<div class="field"><label for="fHanMucDT">Hạn mức nợ (đồng)</label><input type="text" inputmode="numeric" class="moneyInput" id="fHanMucDT" value="${cu && cu.HanMucNo !== '' && cu.HanMucNo != null ? soVN(cu.HanMucNo) : ''}" placeholder="Để trống: không giới hạn"></div>` : ''}
+      <div class="field span2"><label>Ghi chú</label><input id="fGhiChuDT" value="${o('GhiChu')}"></div>
     </div>
-    <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" onclick="saveDoiTacUI('${loai}')">Lưu</button></div>
+    <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" onclick="saveDoiTacUI('${loai}'${cu ? `,'${id}'` : ''})">Lưu</button></div>
   `);
 }
 function traCuuMST() {
@@ -58,10 +60,13 @@ function traCuuMST() {
     })
     .catch(() => { statusEl.textContent = 'Không tra cứu được (lỗi mạng) — vui lòng nhập tay.'; });
 }
-function saveDoiTacUI(loai) {
+function saveDoiTacUI(loai, id) {
   const isKH = loai === 'kh'; const ten = document.getElementById('fTenDT').value.trim();
-  if (baoLoiForm(!ten ? [{ el: 'fTenDT', msg: isKH ? 'Nhập tên khách hàng' : 'Nhập tên nhà cung cấp' }] : [])) return;
-  const data = { MST: document.getElementById('fMSTDT').value.trim(), SDT: document.getElementById('fSDTDT').value.trim(), DiaChi: document.getElementById('fDiaChiDT').value.trim(), GhiChu: document.getElementById('fGhiChuDT').value.trim() };
+  const ngayNo = document.getElementById('fSoNgayNoDT').value.trim();
+  if (baoLoiForm([...(!ten ? [{ el: 'fTenDT', msg: isKH ? 'Nhập tên khách hàng' : 'Nhập tên nhà cung cấp' }] : []), ...(ngayNo && !/^\d{1,3}$/.test(ngayNo) ? [{ el: 'fSoNgayNoDT', msg: 'Nhập số ngày từ 0 đến 999, hoặc để trống' }] : [])])) return;
+  const data = { MST: document.getElementById('fMSTDT').value.trim(), SDT: document.getElementById('fSDTDT').value.trim(), DiaChi: document.getElementById('fDiaChiDT').value.trim(), GhiChu: document.getElementById('fGhiChuDT').value.trim(), Email: document.getElementById('fEmailDT').value.trim(), SoNgayNo: ngayNo };
+  if (isKH) { const v = document.getElementById('fHanMucDT').value; data.HanMucNo = v.trim() ? parseSoTien(v) : ''; }
+  if (id) data[isKH ? 'MaKH' : 'MaNCC'] = id;
   if (isKH) data.TenKH = ten; else data.TenNCC = ten;
   apiCall(isKH ? 'saveKhachHang' : 'saveNhaCungCap', { data }).then(() => { closeModal(); showToast('Đã lưu.'); if (isKH) renderKhachHangTable(); else renderNhaCungCapTable(); }).catch(err => showToast('Lỗi: ' + err.message));
 }

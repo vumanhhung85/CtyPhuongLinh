@@ -794,3 +794,45 @@ table.bangNXT thead th:first-child,table.bangNXT tfoot td:first-child{background
 .ksMuc ul{margin:0 0 10px;padding-left:22px;max-height:220px;overflow-y:auto;font-size:14px;line-height:1.7;}
 .ksMuc .btn{margin-bottom:12px;}
 b.xau{color:var(--bad);}
+
+/* ---------- Thu nợ, ứng trước, hạn thanh toán ---------- */
+.soCTNho{font-size:12px;white-space:nowrap;}
+.oCombo{position:relative;}
+.oCombo .hhComboList{text-align:left;}
+.selAn{display:none !important;}
+.theNo{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-2);}
+.theNo>div{padding:10px 14px;border-left:1px solid var(--line);min-width:0;}
+.theNo>div:first-child{border-left:none;}
+.theNo span{display:block;font-size:12.5px;color:var(--ink-soft);}
+.theNo b{font-size:15.5px;font-variant-numeric:tabular-nums;}
+.theNo .qua b,td.xau{color:var(--bad);}
+#tnoDs{margin-top:16px;}
+#tnoTong{text-align:right;margin-left:auto;}
+.itemsTable.bangThuNo th:nth-child(1),.itemsTable.bangThuNo td:nth-child(1){width:28%;}
+.itemsTable.bangThuNo th:nth-child(n+2),.itemsTable.bangThuNo td:nth-child(n+2){width:24%;}
+.itemsTable.bangThuNo .oThu{width:100%;max-width:150px;min-height:38px;padding:7px 9px;border:1px solid var(--line-strong);border-radius:4px;font-size:15px;text-align:right;background:var(--surface);color:var(--ink);box-sizing:border-box;}
+.itemsTable.bangThuNo .oThu:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);}
+.noKhach:not(:empty){margin-top:5px;}
+.rowActions .btn+.btn{margin-left:6px;}
+.chiMobi{display:none;margin-top:3px;font-size:12.5px;color:var(--ink-soft);}
+@media (max-width:600px){.chiMobi{display:block;}}
+.dongNo{text-align:right;margin:8px 0;}
+.dongHan{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:14px;}
+.dongHan .field{flex:0 1 190px;}
+.dongHan:has(.field){align-items:flex-end;}
+.lsTT{margin:4px 0 16px;font-size:14px;}
+.khungLsTT{margin-top:6px;max-height:210px;overflow-y:auto;border:1px solid var(--line);border-radius:var(--radius);}
+.dongLs{display:grid;grid-template-columns:86px 1fr auto 34px;gap:10px;align-items:center;padding:6px 10px;min-height:44px;border-bottom:1px solid var(--line);box-sizing:border-box;}
+.dongLs:last-child{border-bottom:none;}
+.dongLs small{display:block;}
+.dongLs b{font-variant-numeric:tabular-nums;white-space:nowrap;}
+#ungKHWrap .panel,#ungNCCWrap .panel{margin:16px 0 0;}
+@media (max-width:560px){
+  .theNo>div{padding:9px 10px;}
+  .theNo b{font-size:14px;}
+  .itemsTable.bangThuNo td:nth-child(n){width:auto !important;}
+  .itemsTable.bangThuNo td{align-items:center;}
+  .dongLs{grid-template-columns:1fr auto 34px;}
+  .dongLs>span:first-child{grid-column:1/-1;font-size:12.5px;color:var(--ink-soft);}
+}
+.modalCard .tableWrap>table.itemsTable{margin:0;}

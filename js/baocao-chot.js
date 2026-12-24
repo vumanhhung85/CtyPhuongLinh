@@ -5,8 +5,8 @@ const soVN = n => (Math.round(Number(n) || 0) || 0).toLocaleString('vi-VN');
 const slVN = n => n ? fmtSoLuong(n) : '';
 const tienO = n => n ? soVN(n) : '';
 const ngayKyBC = ct => (ct.NoiLap ? escIn(ct.NoiLap) + ', ' : '') + ngayChu(todayISO());
-// Mã chứng từ dài 19 ký tự: chữ nhỏ hơn 1 chút và không cho ngắt giữa chừng khi in.
-const oMaCT = ma => `<td style="font-size:9pt;white-space:nowrap">${escIn(ma)}</td>`;
+// Số chứng từ không cho ngắt giữa chừng khi in.
+const oMaCT = ma => `<td style="white-space:nowrap">${escIn(ma)}</td>`;
 const chuKyBC = (tu, den) => `Từ ngày ${tu ? ngaySo(tu) : '…'} đến ngày ${den ? ngaySo(den) : '…'}`;
 // Mỗi báo cáo đánh số lượt tải: kết quả về muộn của lần bấm trước không được đè lần bấm sau.
 function luotMoi(ten) { BC.luot[ten] = (BC.luot[ten] || 0) + 1; const l = BC.luot[ten]; return () => BC.luot[ten] === l; }
@@ -228,9 +228,9 @@ function inTheKho() {
 /* ---------- Sổ quỹ theo kỳ ---------- */
 const tenQuy = pt => pt ? phuongThucLabel(pt) : 'Tất cả (tiền mặt, chuyển khoản, thẻ)';
 function dienGiaiQuy(r) {
-  const goc = r.NguonGoc && r.NguonGoc !== 'TuDo' ? r.NguonGoc.split(':')[1] : '';
-  const phan = [nhomMucLabel(r.Loai, r.NhomMuc), r.DoiTacGoc, goc ? 'phiếu ' + goc + (r.MoCoi ? ' (đã xoá)' : '') : '', r.MoTa];
-  return phan.filter(Boolean).join(' — ');
+  const goc = r.NguonGoc && r.NguonGoc !== 'TuDo', cac = (r.CacPhieu || []).filter(Boolean);
+  const phieu = cac.length ? 'phiếu ' + cac.join(', ') + (r.CacPhieu.length > cac.length ? ' và ứng trước' : '') : goc && !laUng(r) ? 'phiếu ' + r.NguonGoc.split(':')[1] + (r.MoCoi ? ' (đã xoá)' : '') : '';
+  return [cac.length > 1 ? (r.Loai === 'Thu' ? 'Thu nợ' : 'Trả nợ') : nhomMucLabel(r.Loai, r.NhomMuc), r.DoiTacGoc, phieu, r.MoTa].filter(Boolean).join(' — ');
 }
 function xemSoQuyKy() {
   const ky = Object.assign(khoangNgayBC('sq'), { phuongThuc: document.getElementById('sqPT').value }), conHieuLuc = luotMoi('quy');
@@ -246,7 +246,7 @@ function xemSoQuyKy() {
       { label: 'Tồn quỹ cuối kỳ', val: fmtMoney(d.soDuCuoiKy), mau: d.soDuCuoiKy < 0 ? 'red' : 'blue' }
     ]);
     document.getElementById('sqWrap').innerHTML = `<table class="bangBC" data-da-lam-dep="1"><thead><tr><th>Ngày</th><th>Số chứng từ</th><th>Diễn giải</th><th>Quỹ</th><th class="soCot">Thu</th><th class="soCot">Chi</th><th class="soCot">Tồn quỹ</th></tr></thead>
-      <tbody>${d.dong.length ? d.dong.map(r => `<tr><td>${ngaySo(r.Ngay)}</td><td>${thoat(r.IDPhieu)}</td><td class="dienGiai">${thoat(dienGiaiQuy(r))}</td><td>${thoat(phuongThucLabel(r.PhuongThuc))}</td><td class="soCot">${r.Loai === 'Thu' ? soVN(r.SoTien) : ''}</td><td class="soCot">${r.Loai === 'Chi' ? soVN(r.SoTien) : ''}</td><td class="soCot">${soVN(r.soDu)}</td></tr>`).join('') : '<tr><td colspan="7" class="muted">Không có khoản thu, chi nào trong kỳ.</td></tr>'}</tbody>
+      <tbody>${d.dong.length ? d.dong.map(r => `<tr><td>${ngaySo(r.Ngay)}</td><td>${thoat(maCT(r))}</td><td class="dienGiai">${thoat(dienGiaiQuy(r))}</td><td>${thoat(phuongThucLabel(r.PhuongThuc))}</td><td class="soCot">${r.Loai === 'Thu' ? soVN(r.SoTien) : ''}</td><td class="soCot">${r.Loai === 'Chi' ? soVN(r.SoTien) : ''}</td><td class="soCot">${soVN(r.soDu)}</td></tr>`).join('') : '<tr><td colspan="7" class="muted">Không có khoản thu, chi nào trong kỳ.</td></tr>'}</tbody>
       <tfoot><tr><td colspan="4">Cộng trong kỳ (tồn đầu kỳ ${soVN(d.soDuDauKy)})</td><td class="soCot">${soVN(d.tongThu)}</td><td class="soCot">${soVN(d.tongChi)}</td><td class="soCot">${soVN(d.soDuCuoiKy)}</td></tr></tfoot></table>`;
     locDongBang(document.getElementById('sqTim'));
   }).catch(err => { if (conHieuLuc()) showToast('Lỗi: ' + err.message); });
@@ -261,7 +261,7 @@ function inSoQuyKy() {
       <table class="bang" style="font-size:11pt">
         <thead><tr><th style="width:9%">Ngày</th><th style="width:16%">Số chứng từ</th><th>Diễn giải</th><th style="width:9%">Quỹ</th><th style="width:11%">Thu</th><th style="width:11%">Chi</th><th style="width:12%">Tồn quỹ</th></tr></thead>
         <tbody><tr><td colspan="6" class="b">Tồn quỹ đầu kỳ</td><td class="r b">${soVN(d.soDuDauKy)}</td></tr>
-          ${d.dong.map(r => `<tr><td class="c">${ngaySo(r.Ngay)}</td>${oMaCT(r.IDPhieu)}<td>${escIn(dienGiaiQuy(r))}</td><td class="c">${escIn(phuongThucLabel(r.PhuongThuc))}</td><td class="r">${r.Loai === 'Thu' ? soVN(r.SoTien) : ''}</td><td class="r">${r.Loai === 'Chi' ? soVN(r.SoTien) : ''}</td><td class="r">${soVN(r.soDu)}</td></tr>`).join('')}
+          ${d.dong.map(r => `<tr><td class="c">${ngaySo(r.Ngay)}</td>${oMaCT(maCT(r))}<td>${escIn(dienGiaiQuy(r))}</td><td class="c">${escIn(phuongThucLabel(r.PhuongThuc))}</td><td class="r">${r.Loai === 'Thu' ? soVN(r.SoTien) : ''}</td><td class="r">${r.Loai === 'Chi' ? soVN(r.SoTien) : ''}</td><td class="r">${soVN(r.soDu)}</td></tr>`).join('')}
           <tr><td colspan="4" class="r b">Cộng, tồn quỹ cuối kỳ</td><td class="r b">${soVN(d.tongThu)}</td><td class="r b">${soVN(d.tongChi)}</td><td class="r b">${soVN(d.soDuCuoiKy)}</td></tr></tbody>
       </table>
       ${khoiKyTen([{ chuc: 'THỦ QUỸ' }, { chuc: 'KẾ TOÁN' }, { chuc: 'GIÁM ĐỐC', ghi: '(Ký, họ tên, đóng dấu)', ten: ct.DaiDien }], ngayKyBC(ct))}`
@@ -273,7 +273,7 @@ function excelSoQuyKy() {
     ['Sổ quỹ: ' + tenQuy(d.phuongThuc)], [chuKyBC(d.tuNgay, d.denNgay)], [],
     ['Ngày', 'Số chứng từ', 'Diễn giải', 'Quỹ', 'Thu', 'Chi', 'Tồn quỹ'],
     ['', '', 'Tồn quỹ đầu kỳ', '', '', '', d.soDuDauKy],
-    ...d.dong.map(r => [ngaySo(r.Ngay), r.IDPhieu, dienGiaiQuy(r), phuongThucLabel(r.PhuongThuc), r.Loai === 'Thu' ? r.SoTien : '', r.Loai === 'Chi' ? r.SoTien : '', r.soDu]),
+    ...d.dong.map(r => [ngaySo(r.Ngay), maCT(r), dienGiaiQuy(r), phuongThucLabel(r.PhuongThuc), r.Loai === 'Thu' ? r.SoTien : '', r.Loai === 'Chi' ? r.SoTien : '', r.soDu]),
     ['', '', 'Cộng, tồn quỹ cuối kỳ', '', d.tongThu, d.tongChi, d.soDuCuoiKy]
   ], [12, 18, 60, 14, 15, 15, 16]);
 }

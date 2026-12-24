@@ -43,7 +43,7 @@ function drawBaoGiaTable() {
         <td><b>${x.SoBaoGia || ''}</b></td><td>${fmtDate(x.Ngay)}</td><td>${x.TenKH || '—'}</td><td>${x.TieuDe || ''}</td>
         <td>${fmtMoney(x.TongTien)}</td>
         <td>${x.HieuLucDen ? fmtDate(x.HieuLucDen) : ''}${hetHan ? ' <span class="tag warn">Hết hạn</span>' : ''}</td>
-        <td>${tagTrangThaiBG(x.TrangThai)}${chot && x.IDPhieuXuat ? `<div class="muted" style="font-size:11.5px;">${x.IDPhieuXuat}</div>` : ''}</td>
+        <td>${tagTrangThaiBG(x.TrangThai)}${chot && x.IDPhieuXuat ? `<div class="muted" style="font-size:11.5px;">${thoat(maCT((STATE.xuatBanList || []).find(p => p.IDPhieu === x.IDPhieuXuat)) || x.IDPhieuXuat)}</div>` : ''}</td>
         <td class="rowActions">
           <button class="iconBtn" title="In báo giá" onclick="inBaoGia('${x.IDPhieu}')">${ICON_IN}</button>
           ${!chot ? `<button class="iconBtn" title="Sửa báo giá" onclick="openBaoGiaForm('${x.IDPhieu}')">${ICON_SUA}</button>` : ''}
@@ -198,7 +198,7 @@ function chuyenBaoGiaThanhPhieuXuat(idPhieu) {
     _baoGiaDangChuyen = idPhieu;
     document.querySelector('#modalCard h3').textContent = `Tạo phiếu xuất từ báo giá ${p.SoBaoGia}`;
     const sel = document.getElementById('fDoiTac');
-    if (p.MaKH && [...sel.options].some(o => o.value === p.MaKH)) sel.value = p.MaKH;
+    if (p.MaKH && [...sel.options].some(o => o.value === p.MaKH)) { sel.value = p.MaKH; hienNoKhach(p.MaKH); }
     document.getElementById('fMSTKhach').value = p.MSTKhachHang || '';
     document.getElementById('fGhiChuPhieu').value = `Theo báo giá ${p.SoBaoGia}`;
     document.getElementById('xuatItemsContainer_list').innerHTML = '';

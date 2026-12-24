@@ -95,6 +95,7 @@ function applyRoleVisibility() {
   if (panelExcel) panelExcel.style.display = isAdmin ? '' : 'none';
   const panelCT = document.getElementById('panelThongTinCongTy');
   if (panelCT) panelCT.style.display = isAdmin ? '' : 'none';
+  document.getElementById('panelCongNo').style.display = isAdmin ? '' : 'none';
 }
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -201,7 +202,7 @@ function loadAllData() {
   // 2) Gọi ngầm lấy dữ liệu mới nhất từ server (nguồn đúng/đầy đủ), ghi đè lại khi có kết quả.
   apiCall('getInitData').then(data => {
     STATE.hangHoaList = data.hangHoaList; STATE.khachHangList = data.khachHangList; STATE.nhaCungCapList = data.nhaCungCapList;
-    STATE.ngayKhoaSo = data.ngayKhoaSo || '';
+    STATE.ngayKhoaSo = data.ngayKhoaSo || ''; STATE.cauHinhCongNo = data.cauHinhCongNo || null;
     STATE.nhapKhoList = data.nhapKhoList; STATE.xuatBanList = data.xuatBanList; STATE.suaChuaList = data.suaChuaList; STATE.giaCongList = data.giaCongList;
     luuDanhMucVaoLocalStorage();
     renderDashboard();

@@ -158,13 +158,24 @@ document.getElementById('modalBg').addEventListener('click', e => {
   if (e.target.id === 'modalBg' && _modalMouseDownOnBg) closeModal();
   _modalMouseDownOnBg = false;
 });
+// Bấm Lưu 2 lần liền không được tạo 2 phiếu: lần trước chưa xong thì bỏ qua lần sau. fn trả về Promise của lệnh lưu.
+let _dangLuuPhieu = false;
+function luuMotLan(fn) {
+  if (_dangLuuPhieu) return;
+  _dangLuuPhieu = true;
+  Promise.resolve().then(fn).finally(() => { _dangLuuPhieu = false; });
+}
 // Còn nợ của phiếu bán / phiếu nhập, đã trừ hàng trả lại. Âm = thu/trả dư, thường là chờ hoàn tiền hàng trả.
 const conNoXuat = x => (Number(x.TongTien) || 0) - (Number(x.TienTraLai) || 0) - (Number(x.DaThu) || 0);
 const conNoNhap = n => (Number(n.TongTien) || 0) - (Number(n.TienTraLai) || 0) - (Number(n.DaTra) || 0);
 const chuaXuatHD = x => x.TrangThaiHD !== 'DaXuat' && !(Number(x.TienTraLai) > 0 && Number(x.TienTraLai) >= Number(x.TongTien));
+// Số chứng từ (XB26-0001) để đọc và in. Mã phiếu dài (IDPhieu) vẫn là khoá và là nội dung chuyển khoản.
+const maCT = p => (p && (p.SoCT || p.IDPhieu)) || '';
+const oNgayCT = p => `${fmtDate(p.Ngay)}<div class="muted soCTNho">${thoat(p.SoCT || '')}</div>`;
 function oConNo(no, p, nhanDu) {
   if (no > 0) return `<span class="tag warn">${fmtMoney(no)}</span>`;
   if (no < -0.5 && Number(p.TienTraLai) > 0) return `<span class="tag bad">Cần hoàn ${fmtMoney(-no)}</span>`;
+  if (no < -0.5) return `<span class="tag bad">Đang dư ${fmtMoney(-no)}</span>`;
   return `<span class="tag good">${nhanDu}</span>`;
 }
 const nhanTraLai = p => Number(p.TienTraLai) > 0 ? `<div class="muted">Đã trả lại hàng ${fmtMoney(p.TienTraLai)}</div>` : '';
