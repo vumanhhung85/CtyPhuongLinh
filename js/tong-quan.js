@@ -134,6 +134,14 @@ document.getElementById('btnBangDoanhThu').addEventListener('click', e => {
 });
 
 function veTongQuan(d) {
+  // Vai không phải kế toán: máy chủ chỉ trả phần được xem, không có doanh thu / lợi nhuận / công nợ phải trả.
+  if (d.gioiHan) {
+    veKpi('dashCards', d.congNoPhaiThu === undefined ? [] : [{ label: 'Công nợ phải thu', val: fmtMoney(d.congNoPhaiThu), mau: 'orange', phu: d.noQuaHan && d.noQuaHan.so ? `${d.noQuaHan.so} phiếu quá hạn` : '' }]);
+    veBieuDo12Thang(null);
+    const moc = document.getElementById('dashMoc'); if (moc) moc.innerHTML = '';
+    veViecCanXuLy(d);
+    return;
+  }
   veTheTongQuan(d);
   veBieuDo12Thang(d.chuoi12Thang);
   veMocDoanhThuNam(d);

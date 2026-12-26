@@ -20,7 +20,7 @@
 <meta name="apple-mobile-web-app-title" content="QL Phương Linh">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* Áp giao diện sáng/tối trước khi vẽ trang để không bị nháy trắng */try{var _m=localStorage.getItem('pl_theme');document.documentElement.dataset.theme=(_m==='toi'||(_m!=='sang'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light';}catch(e){}</script>
-<link rel="stylesheet" href="css/app.css?v=20261226a">
+<link rel="stylesheet" href="css/app.css?v=20261226b">
 <!-- xlsx / pdf.js / tesseract.js tải khi cần (caiThuVien) — không nạp sẵn ở đây để app mở nhanh. -->
 </head>
 <body>
@@ -57,23 +57,23 @@
     <nav class="sbNav" id="tabbar">
       <button data-tab="dashboard" class="active"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Tổng quan</span></button>
       <div class="sbGroup">Nghiệp vụ</div>
-      <button data-tab="baogia"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 11v6M14.5 12.2c-.4-.7-1.3-1.2-2.5-1.2-1.4 0-2.5.7-2.5 1.7 0 2.4 5 1.3 5 3.7 0 1-1.1 1.7-2.5 1.7-1.2 0-2.1-.5-2.5-1.2"/></svg><span>Báo giá</span></button>
-      <button data-tab="xuatban"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 11.4a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.5L21 7H6"/></svg><span>Bán hàng</span></button>
-      <button data-tab="nhapkho"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Nhập kho</span></button>
-      <button data-tab="trahang"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Trả hàng</span></button>
-      <button data-tab="kiemke"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3h6v3H9z"/><path d="M8.5 12l2 2 4.5-4.5M8.5 17.5h7"/></svg><span>Kiểm kê kho</span></button>
+      <button data-quyen="bh" data-tab="baogia"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 11v6M14.5 12.2c-.4-.7-1.3-1.2-2.5-1.2-1.4 0-2.5.7-2.5 1.7 0 2.4 5 1.3 5 3.7 0 1-1.1 1.7-2.5 1.7-1.2 0-2.1-.5-2.5-1.2"/></svg><span>Báo giá</span></button>
+      <button data-quyen="bh" data-tab="xuatban"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 11.4a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.5L21 7H6"/></svg><span>Bán hàng</span></button>
+      <button data-quyen="tc" data-tab="nhapkho"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Nhập kho</span></button>
+      <button data-quyen="bh" data-tab="trahang"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Trả hàng</span></button>
+      <button data-quyen="tc" data-tab="kiemke"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3h6v3H9z"/><path d="M8.5 12l2 2 4.5-4.5M8.5 17.5h7"/></svg><span>Kiểm kê kho</span></button>
       <button data-tab="suachua"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.6-.6-.6-2.6z"/></svg><span>Sửa chữa</span></button>
       <button data-tab="giacong"><svg viewBox="0 0 24 24"><path d="M12 2l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5M3 17l9 5 9-5"/></svg><span>Gia công</span></button>
-      <div class="sbGroup">Tài chính</div>
-      <button data-tab="soquy"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20M16 15h2M6 6V4h12v2"/></svg><span>Sổ quỹ</span></button>
-      <button data-tab="congno"><svg viewBox="0 0 24 24"><path d="M4 2h16v20l-3-2-3 2-2-2-2 2-3-2-3 2z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg><span>Công nợ</span></button>
-      <button data-tab="baocao"><svg viewBox="0 0 24 24"><path d="M3 21h18"/><rect x="5" y="11" width="3" height="7"/><rect x="10.5" y="6" width="3" height="12"/><rect x="16" y="13" width="3" height="5"/></svg><span>Báo cáo</span></button>
+      <div class="sbGroup" data-quyen="bh">Tài chính</div>
+      <button data-quyen="tc" data-tab="soquy"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20M16 15h2M6 6V4h12v2"/></svg><span>Sổ quỹ</span></button>
+      <button data-quyen="bh" data-tab="congno"><svg viewBox="0 0 24 24"><path d="M4 2h16v20l-3-2-3 2-2-2-2 2-3-2-3 2z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg><span>Công nợ</span></button>
+      <button data-quyen="tc" data-tab="baocao"><svg viewBox="0 0 24 24"><path d="M3 21h18"/><rect x="5" y="11" width="3" height="7"/><rect x="10.5" y="6" width="3" height="12"/><rect x="16" y="13" width="3" height="5"/></svg><span>Báo cáo</span></button>
       <div class="sbGroup">Danh mục</div>
       <button data-tab="danhmuc"><svg viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Hàng hoá, dịch vụ</span></button>
       <button data-tab="doitac"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></svg><span>Khách hàng, NCC</span></button>
-      <button data-tab="dongbohd"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg><span>Hoá đơn điện tử</span></button>
+      <button data-quyen="tc" data-tab="dongbohd"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg><span>Hoá đơn điện tử</span></button>
       <div class="sbGroup">Hệ thống</div>
-      <button data-tab="nguoidung"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Người dùng</span></button>
+      <button data-quyen="admin" data-tab="nguoidung"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Người dùng</span></button>
       <button data-tab="caidat"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>Cài đặt</span></button>
     </nav>
   </aside>
@@ -101,7 +101,7 @@
         <div class="subhead"><h2 class="viewTitle">Tổng quan</h2></div>
         <div class="cardGrid kpiRow" id="dashCards"></div>
         <div class="dashMain">
-          <div class="dashCol">
+          <div class="dashCol" data-quyen="tc">
             <div class="panel chartPanel">
               <div class="panelHead">
                 <h3>Doanh thu 12 tháng gần nhất</h3>
@@ -123,7 +123,7 @@
             <h3>Tình hình hoạt động</h3>
             <div class="miniStats" id="dashDemSo"></div>
           </div>
-          <div class="panel">
+          <div class="panel" data-quyen="tc">
             <h3>Số dư quỹ hiện tại</h3>
             <div class="miniStats" id="dashSoDuQuy"></div>
           </div>
@@ -138,7 +138,7 @@
       <section class="view" id="view-danhmuc">
         <div class="subhead">
           <h2 class="viewTitle">Hàng hoá, dịch vụ</h2>
-          <button class="btn" id="btnAddHH">+ Thêm mới</button>
+          <button data-quyen="bh" class="btn" id="btnAddHH">+ Thêm mới</button>
         </div>
         <div class="khung">
           <div class="toolbar">
@@ -156,7 +156,7 @@
       <section class="view" id="view-nhapkho">
         <div class="subhead">
           <h2 class="viewTitle">Nhập kho</h2>
-          <button class="btn" id="btnAddNhap">+ Tạo phiếu nhập</button>
+          <button data-quyen="tc" class="btn" id="btnAddNhap">+ Tạo phiếu nhập</button>
         </div>
         <div class="cardGrid kpiRow" id="kpiNhap"></div>
         <div class="khung">
@@ -172,7 +172,7 @@
       <section class="view" id="view-baogia">
         <div class="subhead">
           <h2 class="viewTitle">Báo giá</h2>
-          <button class="btn" id="btnAddBaoGia">+ Tạo báo giá</button>
+          <button data-quyen="bh" class="btn" id="btnAddBaoGia">+ Tạo báo giá</button>
         </div>
         <div class="cardGrid kpiRow" id="kpiBaoGia"></div>
         <div class="khung">
@@ -189,8 +189,8 @@
         <div class="subhead">
           <h2 class="viewTitle">Kiểm kê kho</h2>
           <div class="nhomNut">
-            <button class="btn" id="btnKiemKe">+ Kiểm kê kho</button>
-            <button class="btn secondary" id="btnTonDauKy">+ Nhập tồn đầu kỳ</button>
+            <button data-quyen="tc" class="btn" id="btnKiemKe">+ Kiểm kê kho</button>
+            <button data-quyen="tc" class="btn secondary" id="btnTonDauKy">+ Nhập tồn đầu kỳ</button>
           </div>
         </div>
         <div class="panel">
@@ -205,7 +205,7 @@
       <section class="view" id="view-xuatban">
         <div class="subhead">
           <h2 class="viewTitle">Bán hàng</h2>
-          <button class="btn" id="btnAddXuat">+ Tạo phiếu xuất</button>
+          <button data-quyen="bh" class="btn" id="btnAddXuat">+ Tạo phiếu xuất</button>
         </div>
         <div class="cardGrid kpiRow" id="kpiXuat"></div>
         <div class="khung">
@@ -222,8 +222,8 @@
         <div class="subhead">
           <h2 class="viewTitle">Trả hàng</h2>
           <div class="nhomNut">
-            <button class="btn" id="btnKhachTra">+ Khách trả hàng</button>
-            <button class="btn secondary" id="btnTraNCC">+ Trả nhà cung cấp</button>
+            <button data-quyen="bh" class="btn" id="btnKhachTra">+ Khách trả hàng</button>
+            <button data-quyen="tc" class="btn secondary" id="btnTraNCC">+ Trả nhà cung cấp</button>
           </div>
         </div>
         <div class="cardGrid kpiRow" id="kpiTraHang"></div>
@@ -284,7 +284,7 @@
         <div class="cardGrid kpiRow" id="kpiCongNo"></div>
         <div class="pillTabs" data-nhom="congno">
           <button class="active" data-pane="thu">Phải thu khách hàng</button>
-          <button data-pane="tra">Phải trả nhà cung cấp</button>
+          <button data-quyen="tc" data-pane="tra">Phải trả nhà cung cấp</button>
         </div>
         <div class="khung pane active" data-nhom="congno" data-pane="thu">
           <div id="hoanKhachWrap"></div>
@@ -438,7 +438,7 @@
           <div class="tableWrap" id="khTableWrap"></div>
         </div>
         <div class="khung pane" data-nhom="doitac" data-pane="ncc">
-          <div class="toolbar"><input type="text" id="timNCC" class="oTim" placeholder="Tìm tên, MST, SĐT, địa chỉ..."><span style="flex:1;"></span><button class="btn" id="btnAddNCC">+ Thêm nhà cung cấp</button></div>
+          <div class="toolbar"><input type="text" id="timNCC" class="oTim" placeholder="Tìm tên, MST, SĐT, địa chỉ..."><span style="flex:1;"></span><button data-quyen="tc" class="btn" id="btnAddNCC">+ Thêm nhà cung cấp</button></div>
           <div class="tableWrap" id="nccTableWrap"></div>
         </div>
       </section>
@@ -562,6 +562,7 @@
               <button class="btn" id="btnTaoPhieuLichSu">Tạo phiếu hàng loạt cho các dòng đã chọn</button>
             </div>
             <div class="tableWrap" id="lichSuPreviewWrap"></div>
+            <div id="lichSuKetQua"></div>
           </div>
         </div>
       </section>
@@ -680,26 +681,26 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- Thứ tự nạp quan trọng: config -> core (hàm dùng chung) -> shell (đăng nhập, chuyển tab) -> các nghiệp vụ. -->
-<script src="js/config.js?v=20261226a"></script>
-<script src="js/core.js?v=20261226a"></script>
-<script src="js/giao-dien.js?v=20261226a"></script>
-<script src="js/shell.js?v=20261226a"></script>
-<script src="js/tong-quan.js?v=20261226a"></script>
-<script src="js/danhmuc.js?v=20261226a"></script>
-<script src="js/phieu-form.js?v=20261226a"></script>
-<script src="js/in-an.js?v=20261226a"></script>
-<script src="js/nhap-xuat.js?v=20261226a"></script>
-<script src="js/baogia.js?v=20261226a"></script>
-<script src="js/kiemke.js?v=20261226a"></script>
-<script src="js/tra-hang.js?v=20261226a"></script>
-<script src="js/suachua-giacong.js?v=20261226a"></script>
-<script src="js/congno-soquy.js?v=20261226a"></script>
-<script src="js/baocao.js?v=20261226a"></script>
-<script src="js/baocao-chot.js?v=20261226a"></script>
-<script src="js/thu-chi-no.js?v=20261226a"></script>
-<script src="js/khoa-so.js?v=20261226a"></script>
-<script src="js/doitac-nguoidung.js?v=20261226a"></script>
-<script src="js/dongbo-hd.js?v=20261226a"></script>
-<script src="js/caidat.js?v=20261226a"></script>
+<script src="js/config.js?v=20261226b"></script>
+<script src="js/core.js?v=20261226b"></script>
+<script src="js/giao-dien.js?v=20261226b"></script>
+<script src="js/shell.js?v=20261226b"></script>
+<script src="js/tong-quan.js?v=20261226b"></script>
+<script src="js/danhmuc.js?v=20261226b"></script>
+<script src="js/phieu-form.js?v=20261226b"></script>
+<script src="js/in-an.js?v=20261226b"></script>
+<script src="js/nhap-xuat.js?v=20261226b"></script>
+<script src="js/baogia.js?v=20261226b"></script>
+<script src="js/kiemke.js?v=20261226b"></script>
+<script src="js/tra-hang.js?v=20261226b"></script>
+<script src="js/suachua-giacong.js?v=20261226b"></script>
+<script src="js/congno-soquy.js?v=20261226b"></script>
+<script src="js/baocao.js?v=20261226b"></script>
+<script src="js/baocao-chot.js?v=20261226b"></script>
+<script src="js/thu-chi-no.js?v=20261226b"></script>
+<script src="js/khoa-so.js?v=20261226b"></script>
+<script src="js/doitac-nguoidung.js?v=20261226b"></script>
+<script src="js/dongbo-hd.js?v=20261226b"></script>
+<script src="js/caidat.js?v=20261226b"></script>
 </body>
 </html>

@@ -86,7 +86,7 @@ function enterApp(isSetupOnly) {
 function applyRoleVisibility() {
   const role = STATE.user ? STATE.user.vaiTro : null;
   const isAdmin = role === 'Admin';
-  document.querySelectorAll('#tabbar button[data-tab="nguoidung"]').forEach(b => b.style.display = isAdmin ? '' : 'none');
+  document.body.dataset.vaiTro = role || '';
   const panelQuy = document.getElementById('panelSoDuDauKy');
   if (panelQuy) panelQuy.style.display = isAdmin ? '' : 'none';
   const panelQR = document.getElementById('panelQRThanhToan');
@@ -96,6 +96,21 @@ function applyRoleVisibility() {
   const panelCT = document.getElementById('panelThongTinCongTy');
   if (panelCT) panelCT.style.display = isAdmin ? '' : 'none';
   document.getElementById('panelCongNo').style.display = isAdmin ? '' : 'none';
+  const panelNK = document.getElementById('nhatKyWrap');
+  if (panelNK && panelNK.closest('.panel')) panelNK.closest('.panel').style.display = isAdmin ? '' : 'none';
+  if (!isAdmin) { const wrapNK = document.getElementById('nhatKyWrap'); if (wrapNK) wrapNK.innerHTML = ''; }
+  // Người trước đăng nhập trên máy này có thể đang đứng ở tab mà vai này không được xem.
+  const dang = document.querySelector('#tabbar button.active');
+  if (dang && !duocXemTab(dang.dataset.tab)) switchTab('dashboard');
+}
+const vaiTro = () => (STATE.user ? STATE.user.vaiTro : '');
+const coTaiChinh = () => ['Admin', 'KeToan'].includes(vaiTro());
+const coBanHang = () => coTaiChinh() || vaiTro() === 'BanHang';
+const TAB_CAN_TC = ['nhapkho', 'kiemke', 'soquy', 'baocao', 'dongbohd'], TAB_CAN_BH = ['baogia', 'xuatban', 'trahang', 'congno'];
+function duocXemTab(tab) {
+  if (tab === 'nguoidung') return vaiTro() === 'Admin';
+  if (TAB_CAN_TC.includes(tab)) return coTaiChinh();
+  return TAB_CAN_BH.includes(tab) ? coBanHang() : true;
 }
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -144,6 +159,7 @@ document.getElementById('tabbar').addEventListener('click', e => {
   const btn = e.target.closest('button[data-tab]'); if (!btn) return; switchTab(btn.dataset.tab);
 });
 function switchTab(tab) {
+  if (STATE.user && !duocXemTab(tab)) return;
   document.body.classList.remove('sbMo');
   window.scrollTo(0, 0);
   document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
@@ -214,8 +230,8 @@ function loadAllData() {
 /* ================= DASHBOARD ================= */
 function renderDashboard() {
   // Lần đầu (chưa có số liệu): khung chờ thay vì để trống
-  if (!document.querySelector('#dashCards .statCard')) document.getElementById('dashCards').innerHTML = [0, 1, 2, 3].map(() => '<div class="kpi kpiXam"><i></i><i></i></div>').join('');
-  const bd = document.getElementById('dashChart'); if (bd && !bd.firstChild) bd.innerHTML = khungXam(4);
+  if (!document.querySelector('#dashCards .statCard') && coTaiChinh()) document.getElementById('dashCards').innerHTML = [0, 1, 2, 3].map(() => '<div class="kpi kpiXam"><i></i><i></i></div>').join('');
+  const bd = document.getElementById('dashChart'); if (bd && !bd.firstChild && coTaiChinh()) bd.innerHTML = khungXam(4);
   apiCall('getDashboard').then(d => {
     STATE.dash = d;
     veTongQuan(d);
@@ -223,25 +239,25 @@ function renderDashboard() {
       { label: 'Phiếu xuất bán tháng này', val: d.soPhieuXuatThangNay, den: 'xuatban' },
       { label: 'Sửa chữa đang xử lý', val: d.suaChuaDangXuLy, cls: d.suaChuaDangXuLy > 0 ? 'warn' : '', den: 'suachua' },
       { label: 'Gia công đang xử lý', val: d.giaCongDangXuLy, cls: d.giaCongDangXuLy > 0 ? 'warn' : '', den: 'giacong' },
-      { label: 'Phiếu chưa xuất hoá đơn', val: d.soHoaDonChuaXuat || 0, cls: d.soHoaDonChuaXuat > 0 ? 'bad' : '', den: 'xuatban' },
+      { label: 'Phiếu chưa xuất hoá đơn', val: d.gioiHan ? d.soHoaDonChuaXuat : d.soHoaDonChuaXuat || 0, cls: d.soHoaDonChuaXuat > 0 ? 'bad' : '', den: 'xuatban' },
       { label: 'Số mặt hàng / dịch vụ', val: d.soLuongHangHoa + ' / ' + d.soLuongDichVu, den: 'danhmuc' },
       { label: 'Hàng dưới mức tồn tối thiểu', val: (d.hangSapHet || []).length, cls: (d.hangSapHet || []).length ? 'bad' : 'good' }
-    ];
+    ].filter(c => c.val !== undefined);
     document.getElementById('dashDemSo').innerHTML = demSo.map(c => `<div class="miniStat ${c.cls || ''}" ${c.den ? `data-den="${c.den}" title="Mở trang"` : ''}><span class="ms-label">${c.label}</span><span class="ms-val">${c.val}</span></div>`).join('');
     const lowStockWrap = document.getElementById('dashLowStock');
     if (!d.hangSapHet || d.hangSapHet.length === 0) {
       lowStockWrap.innerHTML = trangThaiRong({ bieuTuong: 'tick', tieuDe: 'Tồn kho ổn', moTa: 'Không có mặt hàng nào dưới mức tồn tối thiểu.' });
     } else {
       lowStockWrap.innerHTML = `<table><thead><tr><th>Mã</th><th>Tên hàng</th><th>Tồn kho</th><th>Tồn tối thiểu</th></tr></thead><tbody>
-        ${d.hangSapHet.map(h => `<tr><td>${h.MaHH}</td><td>${h.TenHH}</td><td>${tonKhoKep(h)}</td><td>${h.TonKhoToiThieu}</td></tr>`).join('')}
+        ${d.hangSapHet.map(h => `<tr><td>${thoat(h.MaHH)}</td><td>${thoat(h.TenHH)}</td><td>${thoat(tonKhoKep(h))}</td><td>${h.TonKhoToiThieu}</td></tr>`).join('')}
       </tbody></table>`;
     }
     // Các trang Bán hàng / Nhập kho dùng lại số tháng này của Tổng quan cho thẻ đầu trang
     if (document.getElementById('view-xuatban').classList.contains('active')) veKpiXuat();
     if (document.getElementById('view-nhapkho').classList.contains('active')) veKpiNhap();
   }).catch(err => showToast('Lỗi: ' + err.message));
-  // Số dư quỹ hiện tại — gọi riêng (không nằm trong getDashboard).
-  apiCall('getSoDuQuy').then(soDu => {
+  // Số dư quỹ hiện tại — gọi riêng (không nằm trong getDashboard). Chỉ kế toán / quản trị được xem.
+  if (coTaiChinh()) apiCall('getSoDuQuy').then(soDu => {
     const wrap = document.getElementById('dashSoDuQuy');
     if (!wrap) return;
     wrap.innerHTML = [

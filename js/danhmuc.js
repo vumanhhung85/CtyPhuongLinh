@@ -26,12 +26,12 @@ function drawHangHoaTable() {
       const ton = Number(h.TonKho);
       const tonHtml = h.Loai === 'HangHoa' ? (ton <= 0 ? `<span class="tag bad">${fmtSoLuong(ton)}</span>` : thoat(tonKhoKep(h))) : '—';
       return `<tr>
-      ${anCotMa ? '' : `<td class="muted" style="font-size:11px;white-space:nowrap;">${h.MaHH}</td>`}
+      ${anCotMa ? '' : `<td class="muted" style="font-size:11px;white-space:nowrap;">${thoat(h.MaHH)}</td>`}
       <td>${thoat(h.TenHH)}${h.DVTNhap && Number(h.HeSoQuyDoi) > 1 ? `<div class="muted" style="font-size:11.5px;">1 ${thoat(h.DVTNhap)} = ${h.HeSoQuyDoi} ${thoat(h.DVT)}</div>` : ''}</td>
       <td>${h.Loai === 'HangHoa' ? '<span class="tag hh">Hàng hoá</span>' : '<span class="tag dv">Dịch vụ</span>'}</td>
       <td>${thoat(h.DVT)}</td><td>${fmtMoney(h.GiaVonTB)}</td><td>${fmtMoney(h.GiaBan)}</td>
       <td>${tonHtml}</td>
-      <td class="rowActions"><button class="iconBtn" title="Sửa" onclick="openEditHH('${h.MaHH}')">${ICON_SUA}</button><button class="iconBtn iconDanger" title="Xoá" onclick="deleteHH('${h.MaHH}')">${ICON_XOA}</button></td>
+      <td class="rowActions"><button class="iconBtn" title="Sửa" data-quyen="bh" onclick="openEditHH('${h.MaHH}')">${ICON_SUA}</button><button class="iconBtn iconDanger" title="Xoá" onclick="deleteHH('${h.MaHH}')">${ICON_XOA}</button></td>
     </tr>`;
     }).join('')}
   </tbody></table>`;
@@ -63,7 +63,7 @@ function openEditHH(maHH) {
     </div>
     ${item && item.Loai === 'HangHoa' ? `
     <div class="panel" style="margin:14px 0 0;background:var(--good-soft);border-color:var(--line);">
-      <p class="muted" style="margin:0 0 8px;">Tồn kho hiện tại: <b>${tonKhoKep(item)}</b>. Số lượng tồn không gõ trực tiếp ở đây — tồn kho luôn tính từ các phiếu. Muốn có hàng để bán: hàng mua có hoá đơn dùng <b>phiếu Nhập kho</b>; hàng có sẵn / mua ngoài không hoá đơn dùng <b>Nhập tồn đầu kỳ</b>.</p>
+      <p class="muted" style="margin:0 0 8px;">Tồn kho hiện tại: <b>${thoat(tonKhoKep(item))}</b>. Số lượng tồn không gõ trực tiếp ở đây — tồn kho luôn tính từ các phiếu. Muốn có hàng để bán: hàng mua có hoá đơn dùng <b>phiếu Nhập kho</b>; hàng có sẵn / mua ngoài không hoá đơn dùng <b>Nhập tồn đầu kỳ</b>.</p>
       <button class="btn secondary small" type="button" onclick="moTonDauKyChoHang('${item.MaHH}')">📦 Nhập tồn đầu kỳ cho mặt hàng này</button>
     </div>` : ''}
     ${item ? `
@@ -137,14 +137,14 @@ function veDongTheoDonVi() {
   if (!dong.length) { box.innerHTML = '<p class="muted" style="margin:0;">Chưa có phiếu nào dùng mặt hàng này.</p>'; return; }
   const dvHienTai = d => (Number(d.HeSoQuyDoi) > 1 ? 'nhap' : 'goc');
   box.innerHTML = `
-    ${coDonViLon ? `<p class="muted" style="margin:0 0 6px;">1 ${h.DVTNhap} = ${fmtSoLuong(heSo)} ${h.DVT}. Dòng tô vàng: hệ số 1 và không ghi ĐVT — thường là dòng nhập từ bảng kê trước khi khai hệ số.</p>`
+    ${coDonViLon ? `<p class="muted" style="margin:0 0 6px;">1 ${thoat(h.DVTNhap)} = ${fmtSoLuong(heSo)} ${thoat(h.DVT)}. Dòng tô vàng: hệ số 1 và không ghi ĐVT — thường là dòng nhập từ bảng kê trước khi khai hệ số.</p>`
       : `<p style="color:var(--warn);margin:0 0 6px;">Mặt hàng chưa khai "Đơn vị nhập lớn" và hệ số (&gt; 1) — khai rồi bấm Lưu trước khi chọn lại đơn vị.</p>`}
-    <div class="tableWrap"><table class="itemsTable"><thead><tr><th>Phiếu</th><th>Số lượng ghi</th><th>Đơn vị</th><th class="num">Quy ra ${h.DVT || 'ĐV chính'}</th><th class="num">Thành tiền</th></tr></thead><tbody>
+    <div class="tableWrap"><table class="itemsTable"><thead><tr><th>Phiếu</th><th>Số lượng ghi</th><th>Đơn vị</th><th class="num">Quy ra ${thoat(h.DVT || 'ĐV chính')}</th><th class="num">Thành tiền</th></tr></thead><tbody>
     ${dong.map((d, i) => {
       const nghiVan = coDonViLon && Number(d.HeSoQuyDoi) <= 1 && !d.DVT;
       return `<tr style="${nghiVan ? 'background:var(--warn-soft);' : ''}">
-        <td>${d.TenBang} · ${fmtDate(d.Ngay)}${d.SoHD ? ' · HĐ ' + d.SoHD : ''}</td>
-        <td data-label="Số lượng ghi">${fmtSoLuong(d.SoLuong)}${d.DVT ? ' ' + d.DVT : ''}</td>
+        <td>${d.TenBang} · ${fmtDate(d.Ngay)}${d.SoHD ? ' · HĐ ' + thoat(d.SoHD) : ''}</td>
+        <td data-label="Số lượng ghi">${fmtSoLuong(d.SoLuong)}${d.DVT ? ' ' + thoat(d.DVT) : ''}</td>
         <td data-label="Đơn vị"><select data-i="${i}" onchange="capNhatXemTruocDonVi(this)" ${coDonViLon ? '' : 'disabled'} style="width:100%;padding:6px;">
           <option value="goc" ${dvHienTai(d) === 'goc' ? 'selected' : ''}>${thoat(h.DVT || 'ĐV chính')}</option>
           ${coDonViLon ? `<option value="nhap" ${dvHienTai(d) === 'nhap' ? 'selected' : ''}>${thoat(h.DVTNhap)}</option>` : ''}
@@ -179,7 +179,7 @@ async function luuDonViDongCu(maHH) {
     if (idx >= 0 && res.hangHoa) STATE.hangHoaList[idx] = res.hangHoa;
     drawHangHoaTable();
     showToast(`Đã cập nhật ${res.soDongCapNhat} dòng.`);
-    moDongTheoDonVi(maHH, `✅ Đã cập nhật ${res.soDongCapNhat} dòng. <b>Tồn kho mới: ${tonKhoKep(res.hangHoa)}</b> · <b>Giá vốn mới: ${fmtMoney(res.giaVonMoi)}/${res.hangHoa.DVT || ''}</b>`);
+    moDongTheoDonVi(maHH, `✅ Đã cập nhật ${res.soDongCapNhat} dòng. <b>Tồn kho mới: ${thoat(tonKhoKep(res.hangHoa))}</b> · <b>Giá vốn mới: ${fmtMoney(res.giaVonMoi)}/${thoat(res.hangHoa.DVT || '')}</b>`);
   }).catch(err => { kq.textContent = ''; showToast('Lỗi: ' + err.message); });
 }
 function tinhLaiTonKhoUI(maHH) {
@@ -187,7 +187,7 @@ function tinhLaiTonKhoUI(maHH) {
   box.textContent = 'Đang quét lịch sử phiếu...';
   apiCall('tinhLaiTonKho', { maHH }).then(res => {
     const hh = STATE.hangHoaList.find(h => h.MaHH === maHH);
-    box.innerHTML = `Đã quét ${res.soSuKien} phiếu liên quan. <b>Tồn kho mới: ${hh ? tonKhoKep(hh, res.tonKhoMoi) : res.tonKhoMoi}</b> · <b>Giá vốn mới: ${fmtMoney(res.giaVonMoi)}</b>`;
+    box.innerHTML = `Đã quét ${res.soSuKien} phiếu liên quan. <b>Tồn kho mới: ${hh ? thoat(tonKhoKep(hh, res.tonKhoMoi)) : res.tonKhoMoi}</b> · <b>Giá vốn mới: ${fmtMoney(res.giaVonMoi)}</b>`;
     showToast('Đã tính lại tồn kho.');
     renderHangHoaTable();
   }).catch(err => { box.textContent = ''; showToast('Lỗi: ' + err.message); });

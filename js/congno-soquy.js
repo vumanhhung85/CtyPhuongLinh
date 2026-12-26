@@ -9,8 +9,11 @@ function renderCongNo() {
     veKpi('kpiCongNo', [
       { label: 'Tổng phải thu', val: fmtMoney(tongThu), mau: 'orange', phu: res.phaiThu.length + ' phiếu' + phuUng(res.ungTruocKH) },
       { label: 'Phải thu đã quá hạn', val: fmtMoney(tongTien(quaThu, x => x.conNo)), mau: quaThu.length ? 'red' : 'green', phu: quaThu.length + ' phiếu' },
-      { label: 'Tổng phải trả', val: fmtMoney(tongTra), mau: 'gray', phu: res.phaiTra.length + ' phiếu' + phuUng(res.ungTruocNCC) },
-      { label: 'Phải trả đã quá hạn', val: fmtMoney(tongTien(quaTra, x => x.conNo)), mau: quaTra.length ? 'red' : 'green', phu: quaTra.length + ' phiếu' }
+      // Vai không xem tiền nhà cung cấp thì máy chủ không gửi số -> ẩn thẻ, đừng hiện "0 đ" gây hiểu là không nợ ai.
+      ...(coTaiChinh() ? [
+        { label: 'Tổng phải trả', val: fmtMoney(tongTra), mau: 'gray', phu: res.phaiTra.length + ' phiếu' + phuUng(res.ungTruocNCC) },
+        { label: 'Phải trả đã quá hạn', val: fmtMoney(tongTien(quaTra, x => x.conNo)), mau: quaTra.length ? 'red' : 'green', phu: quaTra.length + ' phiếu' }
+      ] : [])
     ]);
     veCanHoan('hoanKhachWrap', res.hoanKhach, 'xuat', 'Đang giữ tiền dư của khách');
     veCanHoan('nccHoanWrap', res.nccHoan, 'nhap', 'Nhà cung cấp đang giữ tiền dư của mình');
@@ -33,7 +36,7 @@ function veBangNo(loaiDT) {
 }
 function veUngTruoc(idWrap, ds, loaiDT, tieuDe) {
   document.getElementById(idWrap).innerHTML = !ds.length ? '' : `<div class="panel khungUng"><h3>${tieuDe}</h3><div class="tableWrap"><table><thead><tr><th>${DT_UI[loaiDT].Ten}</th><th>Còn lại</th><th></th></tr></thead><tbody>
-    ${ds.map(x => `<tr><td>${thoat(x.ten)}</td><td>${fmtMoney(x.conLai)}</td><td class="rowActions"><button class="btn secondary small" onclick="moThuNo('${loaiDT}','${thoat(x.ma)}',null,'UngTruoc')">Trừ vào phiếu</button><button class="btn secondary small" onclick="moHoanUng('${loaiDT}','${thoat(x.ma)}')">${loaiDT === 'KH' ? 'Trả lại khách' : 'Nhận lại tiền'}</button></td></tr>`).join('')}</tbody></table></div></div>`;
+    ${ds.map(x => `<tr><td>${thoat(x.ten)}</td><td>${fmtMoney(x.conLai)}</td><td class="rowActions"><button class="btn secondary small" onclick="moThuNo('${loaiDT}','${thoat(x.ma)}',null,'UngTruoc')">Trừ vào phiếu</button><button class="btn secondary small" data-quyen="tc" onclick="moHoanUng('${loaiDT}','${thoat(x.ma)}')">${loaiDT === 'KH' ? 'Trả lại khách' : 'Nhận lại tiền'}</button></td></tr>`).join('')}</tbody></table></div></div>`;
 }
 
 function veCanHoan(idWrap, ds, loaiPhieu, tieuDe) {

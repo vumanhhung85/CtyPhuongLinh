@@ -42,7 +42,7 @@ document.getElementById('btnDocFile').addEventListener('click', async () => {
       const data = new Uint8Array(e.target.result);
       const wb = XLSX.read(data, { type: 'array' });
       const sheet = wb.Sheets[wb.SheetNames[0]];
-      const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+      const aoa = docSheet(sheet);
       let headerRowIdx = 0;
       for (let i = 0; i < Math.min(15, aoa.length); i++) {
         const rowText = normalizeVN((aoa[i] || []).join(' '));
@@ -68,7 +68,7 @@ function showColumnMapping() {
     mst: guessColumn(headers, isXuat ? ['ma so thue nguoi mua', 'mst nguoi mua', 'mst ben mua'] : ['ma so thue nguoi ban', 'mst nguoi ban', 'mst ben ban']),
     tongTien: guessColumn(headers, ['tong tien thanh toan', 'tong cong tien thanh toan', 'tong tien'])
   };
-  const optionsHtml = sel => '<option value="-1">-- không có --</option>' + headers.map((h, i) => `<option value="${i}" ${sel === i ? 'selected' : ''}>${h || ('(cột ' + (i + 1) + ')')}</option>`).join('');
+  const optionsHtml = sel => '<option value="-1">-- không có --</option>' + headers.map((h, i) => `<option value="${i}" ${sel === i ? 'selected' : ''}>${thoat(h || ('(cột ' + (i + 1) + ')'))}</option>`).join('');
   document.getElementById('dongboResultPanel').style.display = 'block';
   document.getElementById('dongboTableWrap').innerHTML = `
     <p class="muted">App đã đoán các cột bên dưới dựa theo tiêu đề trong file — anh kiểm tra lại và sửa nếu chưa đúng, rồi bấm "Khớp dữ liệu".</p>
@@ -155,14 +155,14 @@ function renderMatchTable(wrap, matches, showLoaiFixed) {
         selectHtml = `<select data-idx="${idx}" class="matchSelectGeneric">
           <option value="-1">-- Bỏ qua --</option>
           ${m.ungVien.map(c => {
-            if (c.trangThai === 'daDongBo') return `<option value="${c.idPhieu}" data-trangthai="daDongBo">${c.idPhieu} — ${c.ten || ''} — ${fmtMoney(c.tongTien)} (đã đồng bộ đúng HĐ này)</option>`;
-            if (c.trangThai === 'khacHD') return `<option value="${c.idPhieu}" data-trangthai="khacHD">⚠ ${c.idPhieu} — ${c.ten || ''} — ${fmtMoney(c.tongTien)} (đang có HĐ khác: ${c.hienTaiSoHD} — chọn = GHI ĐÈ)</option>`;
-            return `<option value="${c.idPhieu}" data-trangthai="moi" selected>${c.idPhieu} — ${c.ten || ''} — ${fmtMoney(c.tongTien)}</option>`;
+            if (c.trangThai === 'daDongBo') return `<option value="${c.idPhieu}" data-trangthai="daDongBo">${c.idPhieu} — ${thoat(c.ten || '')} — ${fmtMoney(c.tongTien)} (đã đồng bộ đúng HĐ này)</option>`;
+            if (c.trangThai === 'khacHD') return `<option value="${c.idPhieu}" data-trangthai="khacHD">⚠ ${c.idPhieu} — ${thoat(c.ten || '')} — ${fmtMoney(c.tongTien)} (đang có HĐ khác: ${thoat(c.hienTaiSoHD)} — chọn = GHI ĐÈ)</option>`;
+            return `<option value="${c.idPhieu}" data-trangthai="moi" selected>${c.idPhieu} — ${thoat(c.ten || '')} — ${fmtMoney(c.tongTien)}</option>`;
           }).join('')}
         </select>`;
       }
       const tagTrangThai = daDongBo ? '' : (m.ungVien.some(c => c.trangThai === 'khacHD') ? '<span class="tag bad" style="margin-left:6px;">HĐ khác</span>' : (m.ungVien.length ? '<span class="tag good" style="margin-left:6px;">Mới</span>' : ''));
-      return `<tr>${showLoaiFixed ? '' : `<td>${m.loai === 'xuat' ? 'Bán ra' : (m.loai === 'nhap' ? 'Mua vào' : '<span class="tag bad">Không rõ</span>')}</td>`}<td>${m.soHD}</td><td>${m.kyHieu}</td><td>${m.mst}</td><td>${fmtMoney(m.tongTien)}</td><td>${selectHtml}${tagTrangThai}</td></tr>`;
+      return `<tr>${showLoaiFixed ? '' : `<td>${m.loai === 'xuat' ? 'Bán ra' : (m.loai === 'nhap' ? 'Mua vào' : '<span class="tag bad">Không rõ</span>')}</td>`}<td>${thoat(m.soHD)}</td><td>${thoat(m.kyHieu)}</td><td>${thoat(m.mst)}</td><td>${fmtMoney(m.tongTien)}</td><td>${selectHtml}${tagTrangThai}</td></tr>`;
     }).join('')}
   </tbody></table>`;
 }
@@ -218,7 +218,7 @@ function textOfTag(root, names) { const el = findByTagNames(root, names); return
 // Tiền từng dòng lấy theo "Thành tiền" ghi trên hoá đơn (đã trừ chiết khấu của dòng), không lấy số lượng x đơn giá.
 // Chiết khấu thương mại được chia vào các dòng hàng cùng thuế suất theo tỷ lệ tiền -> đơn giá, giá vốn, doanh thu đều là số sau chiết khấu.
 function docDongHangXML(xmlDoc) {
-  const so = (goc, the) => parseVNNumber(textOfTag(goc, the));
+  const so = (goc, the) => parseSoXML(textOfTag(goc, the));
   const hang = [], giam = [];
   [...xmlDoc.getElementsByTagName('*')].filter(e => (e.localName || e.tagName.split(':').pop()).toLowerCase() === 'hhdvu').forEach(hh => {
     const tenHang = textOfTag(hh, ['thhdvu']), tc = textOfTag(hh, ['tchat']);
@@ -581,7 +581,7 @@ document.getElementById('btnDocFileLichSu').addEventListener('click', async () =
       const data = new Uint8Array(e.target.result);
       const wb = XLSX.read(data, { type: 'array' });
       const sheet = wb.Sheets[wb.SheetNames[0]];
-      const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+      const aoa = docSheet(sheet);
       let headerRowIdx = 0;
       for (let i = 0; i < Math.min(15, aoa.length); i++) {
         const rowText = normalizeVN((aoa[i] || []).join(' '));
@@ -606,9 +606,11 @@ function showLichSuMapping() {
     ngay: guessColumn(headers, ['ngay lap', 'ngay hoa don', 'ngay ct']),
     ten: guessColumn(headers, isXuat ? ['ten nguoi mua', 'ten khach hang'] : ['ten nguoi ban', 'ten ncc', 'ten nha cung cap']),
     mst: guessColumn(headers, isXuat ? ['ma so thue nguoi mua', 'mst nguoi mua'] : ['ma so thue nguoi ban', 'mst nguoi ban']),
-    tongTien: guessColumn(headers, ['tong tien thanh toan', 'tong cong tien thanh toan', 'tong tien'])
+    tongTien: guessColumn(headers, ['tong tien thanh toan', 'tong cong tien thanh toan', 'tong tien']),
+    truocThue: guessColumn(headers, ['truoc thue', 'chua thue', 'chua co thue']),
+    tienThue: guessColumn(headers, ['tien thue', 'thue gtgt'])
   };
-  const optionsHtml = sel => '<option value="-1">-- không có --</option>' + headers.map((h, i) => `<option value="${i}" ${sel === i ? 'selected' : ''}>${h || ('(cột ' + (i + 1) + ')')}</option>`).join('');
+  const optionsHtml = sel => '<option value="-1">-- không có --</option>' + headers.map((h, i) => `<option value="${i}" ${sel === i ? 'selected' : ''}>${thoat(h || ('(cột ' + (i + 1) + ')'))}</option>`).join('');
   document.getElementById('lichSuMapPanel').style.display = 'block';
   document.getElementById('lichSuMapPanel').innerHTML = `
     <h3>Chọn đúng cột trong file</h3>
@@ -619,7 +621,12 @@ function showLichSuMapping() {
       <div class="field"><label>Cột: Tên đối tác *</label><select id="lsMapTen">${optionsHtml(guess.ten)}</select></div>
       <div class="field"><label>Cột: Mã số thuế đối tác</label><select id="lsMapMST">${optionsHtml(guess.mst)}</select></div>
       <div class="field"><label>Cột: Tổng tiền thanh toán *</label><select id="lsMapTongTien">${optionsHtml(guess.tongTien)}</select></div>
+      <div class="field"><label>Cột: Tiền trước thuế</label><select id="lsMapTruocThue">${optionsHtml(guess.truocThue)}</select></div>
+      <div class="field"><label>Cột: Tiền thuế GTGT</label><select id="lsMapTienThue">${optionsHtml(guess.tienThue)}</select></div>
+      <div class="field"><label>Thuế suất (khi file không có 2 cột trên)</label><select id="lsThueSuat">
+        <option value="">-- chọn thuế suất --</option><option value="8">8%</option><option value="10">10%</option><option value="5">5%</option><option value="0">0%</option><option value="KCT">Không chịu thuế</option></select></div>
     </div>
+    <p class="muted" style="margin:6px 0 0;">Doanh thu và tiền nhập tính theo số <b>trước thuế</b>. File có nhiều mức thuế thì chọn cột thuế, đừng chọn một thuế suất chung.</p>
     <button class="btn small" style="margin-top:10px;" onclick="xemTruocLichSu()">Xem trước (${LICHSU_ROWS.length} dòng)</button>
   `;
 }
@@ -635,6 +642,12 @@ function xemTruocLichSu() {
 
   const loai = document.getElementById('lichSuLoai').value;
   const daThanhToanDu = document.getElementById('lichSuDaThanhToan').checked;
+  const idxTruocThue = Number(document.getElementById('lsMapTruocThue').value);
+  const idxTienThue = Number(document.getElementById('lsMapTienThue').value);
+  const thueSuat = document.getElementById('lsThueSuat').value;
+  if (idxTruocThue < 0 && idxTienThue < 0 && !thueSuat) { showToast('Chọn cột tiền trước thuế / tiền thuế, hoặc chọn thuế suất chung.', { loai: 'loi' }); return; }
+  // Ô trống gửi '' (không phải 0) để máy chủ biết là không có số, tính theo thuế suất.
+  const oTien = (row, i) => (i >= 0 && String(row[i] === undefined ? '' : row[i]).trim() !== '' ? parseVNNumber(row[i]) : '');
 
   const rows = LICHSU_ROWS.map(row => {
     const soHD = String(row[idxSoHD] || '').trim();
@@ -648,6 +661,9 @@ function xemTruocLichSu() {
       TenDoiTac: String(row[idxTen] || '').trim(),
       MST: idxMST >= 0 ? String(row[idxMST] || '').trim() : '',
       TongTien: parseVNNumber(row[idxTongTien]),
+      TruocThue: oTien(row, idxTruocThue),
+      TienThue: oTien(row, idxTienThue),
+      ThueSuat: thueSuat,
       daThanhToanDu
     };
   }).filter(Boolean);
@@ -662,12 +678,19 @@ function renderLichSuPreview() {
   const wrap = document.getElementById('lichSuPreviewWrap');
   const tongTienAll = LICHSU_ROWS_PARSED.reduce((s, r) => s + (Number(r.TongTien) || 0), 0);
   wrap.innerHTML = `<p class="muted">${LICHSU_ROWS_PARSED.length} dòng · Tổng cộng: <b>${fmtMoney(tongTienAll)}</b></p>
-    <table><thead><tr><th><input type="checkbox" checked onclick="toggleAllLichSu(this)"></th><th>Ngày</th><th>Đối tác</th><th>MST</th><th>Số HĐ</th><th>Ký hiệu</th><th>Tổng tiền</th></tr></thead><tbody>
+    <table><thead><tr><th><input type="checkbox" checked onclick="toggleAllLichSu(this)"></th><th>Ngày</th><th>Đối tác</th><th>MST</th><th>Số HĐ</th><th>Ký hiệu</th><th>Tiền thuế</th><th>Tổng tiền</th></tr></thead><tbody>
     ${LICHSU_ROWS_PARSED.map((r, idx) => `<tr>
       <td><input type="checkbox" ${r.chon ? 'checked' : ''} onchange="LICHSU_ROWS_PARSED[${idx}].chon=this.checked"></td>
-      <td>${fmtDate(r.Ngay)}</td><td>${r.TenDoiTac}</td><td>${r.MST}</td><td>${r.SoHDDT}</td><td>${r.KyHieuHD}</td><td>${fmtMoney(r.TongTien)}</td>
+      <td>${fmtDate(r.Ngay)}</td><td>${thoat(r.TenDoiTac)}</td><td>${thoat(r.MST)}</td><td>${thoat(r.SoHDDT)}</td><td>${thoat(r.KyHieuHD)}</td><td>${fmtMoney(thueXemTruoc(r))}</td><td>${fmtMoney(r.TongTien)}</td>
     </tr>`).join('')}
   </tbody></table>`;
+}
+// Cùng cách tính với máy chủ (tachThueLichSu) để xem trước đúng số sẽ ghi.
+function thueXemTruoc(r) {
+  const tong = Math.round(Number(r.TongTien) || 0), ts = parseFloat(r.ThueSuat);
+  if (r.TienThue !== '' && Number.isFinite(r.TienThue)) return Math.round(r.TienThue);
+  if (r.TruocThue !== '' && Number.isFinite(r.TruocThue) && r.TruocThue !== 0) return tong - Math.round(r.TruocThue);
+  return ts > 0 ? tong - Math.round(tong * 100 / (100 + ts)) : 0;
 }
 function toggleAllLichSu(cb) {
   LICHSU_ROWS_PARSED.forEach(r => r.chon = cb.checked);
@@ -680,17 +703,22 @@ document.getElementById('btnTaoPhieuLichSu').addEventListener('click', async () 
   if (!(await xacNhan({ tieuDe: `Tạo mới ${items.length} phiếu?`, kieu: 'canhBao', noiDung: 'Các phiếu sẽ được tạo trong hệ thống. Không thể huỷ hàng loạt — chỉ xoá được từng phiếu một.', nhanDongY: 'Tạo phiếu', nhanHuy: 'Quay lại' }))) return;
   // Gửi theo lô 20 hoá đơn/lần (máy chủ gói miễn phí giới hạn số lệnh mỗi lần gọi), cộng dồn kết quả.
   const LO = 20;
-  let tongThanhCong = 0, tongLoi = [];
+  let tongThanhCong = 0, tongDaCo = 0, tongLoi = [];
+  const nut = document.getElementById('btnTaoPhieuLichSu'), kq = document.getElementById('lichSuKetQua');
+  nut.disabled = true; kq.innerHTML = '';
   const guiLo = (i) => {
     if (i >= items.length) {
-      showToast(`Đã tạo ${tongThanhCong}/${items.length} phiếu.` + (tongLoi.length ? ` Có ${tongLoi.length} dòng lỗi (xem Console F12).` : ''));
-      if (tongLoi.length) console.warn('Lỗi nhập lịch sử:', tongLoi);
+      nut.disabled = false;
+      const tomTat = `Đã tạo ${tongThanhCong}/${items.length} phiếu.` + (tongDaCo ? ` ${tongDaCo} hoá đơn đã có từ trước nên bỏ qua.` : '') + (tongLoi.length ? ` ${tongLoi.length} dòng lỗi.` : '');
+      showToast(tomTat + (tongLoi.length ? ' Xem bảng lỗi bên dưới.' : ''));
+      kq.innerHTML = `<p style="margin:10px 0 6px;"><b>${thoat(tomTat)}</b></p>` + (tongLoi.length ? `<div class="tableWrap"><table><thead><tr><th>Số HĐ</th><th>Đối tác</th><th>Lỗi</th></tr></thead><tbody>
+        ${tongLoi.map(l => `<tr><td>${thoat(l.soHD)}</td><td>${thoat(l.doiTac || '')}</td><td>${thoat(l.error)}</td></tr>`).join('')}</tbody></table></div>` : '');
       renderXuatBanTable(); renderNhapKhoTable(); renderHangHoaTable();
       return;
     }
     showToast(`Đang tạo phiếu ${i + 1}–${Math.min(i + LO, items.length)}/${items.length}...`);
     apiCall('importLichSuTuBangKe', { items: items.slice(i, i + LO) }).then(res => {
-      tongThanhCong += Number(res.thanhCong) || 0; tongLoi = tongLoi.concat(res.loi || []);
+      tongThanhCong += Number(res.thanhCong) || 0; tongDaCo += Number(res.daTonTai) || 0; tongLoi = tongLoi.concat(res.loi || []);
       guiLo(i + LO);
     }).catch(err => { tongLoi.push({ soHD: `(lô ${i / LO + 1})`, error: err.message }); guiLo(i + LO); });
   };
@@ -771,11 +799,38 @@ function timHangHoaLoai(tenHang, dvt) {
   return 'HangHoa';
 }
 
+// Số trong file Excel / bảng kê: nhận cả kiểu Việt (1.234.567,5) lẫn kiểu Anh (1,234,567.5).
+// Một loại dấu lặp lại, hoặc đứng trước đúng 3 chữ số ("1.234", "25,000") là dấu ngăn hàng nghìn.
 function parseVNNumber(val) {
+  if (typeof val === 'number') return Number.isFinite(val) ? val : NaN;
   if (val === undefined || val === null || val === '') return NaN;
-  const s = String(val).trim().replace(/,/g, ''); // bỏ dấu phẩy ngăn cách hàng nghìn, giữ dấu chấm thập phân
+  let s = String(val).replace(/\s|₫|VNĐ|VND|đ/gi, '');
+  const am = /^\(.*\)$/.test(s); // kế toán hay ghi số âm trong ngoặc
+  if (am) s = s.slice(1, -1);
+  const cham = s.lastIndexOf('.'), phay = s.lastIndexOf(',');
+  if (cham >= 0 && phay >= 0) {
+    const thapPhan = cham > phay ? '.' : ',';
+    s = s.split(thapPhan === '.' ? ',' : '.').join('').replace(thapPhan, '.');
+  } else if (cham >= 0 || phay >= 0) {
+    const phan = s.split(cham >= 0 ? '.' : ',');
+    s = phan.length > 2 || (/^-?[1-9]\d{0,2}$/.test(phan[0]) && /^\d{3}$/.test(phan[1])) ? phan.join('') : phan.join('.');
+  }
   const num = parseFloat(s);
+  return isNaN(num) ? NaN : am ? -num : num;
+}
+// Số trong XML hoá đơn điện tử luôn dùng dấu chấm thập phân ("1.500" = một phẩy năm).
+function parseSoXML(val) {
+  const num = parseFloat(String(val === undefined || val === null ? '' : val).trim().replace(/,/g, ''));
   return isNaN(num) ? NaN : num;
+}
+// Đọc 1 sheet: ô số có dấu chấm / phẩy thì lấy thẳng giá trị số của Excel, không đoán từ chữ hiển thị.
+function docSheet(sheet) {
+  const chu = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+  const tho = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: '' });
+  return chu.map((dong, i) => dong.map((o, j) => {
+    const v = tho[i] && tho[i][j];
+    return typeof v === 'number' && /^-?[\d.,\s]+$/.test(o) && /[.,]/.test(o) && !/^0\d/.test(o) ? v : o;
+  }));
 }
 
 function findColByKeywords(headerRow, keywords, fromIdx, exact) {
@@ -919,7 +974,7 @@ document.getElementById('btnDocFileBK').addEventListener('click', async () => {
         const result = { fileName: file.name, invoices: [], errors: [] };
         ['BKBR', 'BKMV'].forEach(sheetName => {
           if (!wb.Sheets[sheetName]) { result.errors.push(`Không có sheet ${sheetName} trong file ${file.name}`); return; }
-          const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, raw: false, defval: '' });
+          const aoa = docSheet(wb.Sheets[sheetName]);
           const loai = sheetName === 'BKBR' ? 'xuat' : 'nhap';
           const parsed = parseBangKeSheet(aoa, loai, file.name);
           if (parsed.error) result.errors.push(`${file.name} / ${sheetName}: ${parsed.error}`);
@@ -1009,7 +1064,7 @@ function renderBkClassifyTable() {
       const coMua = m.dong.some(d => d.loai === 'nhap'), coBan = m.dong.some(d => d.loai === 'xuat');
       const hh = timHHDanhMucTheoTen(m.tenGoc);
       const trangThai = hh
-        ? `<div class="bkTrangThai daCo">Đã có trong danh mục · ${hh.Loai === 'DichVu' ? 'Dịch vụ' : 'Hàng hoá, tồn ' + tonKhoKep(hh)}</div>`
+        ? `<div class="bkTrangThai daCo">Đã có trong danh mục · ${hh.Loai === 'DichVu' ? 'Dịch vụ' : 'Hàng hoá, tồn ' + thoat(tonKhoKep(hh))}</div>`
         : `<div class="bkTrangThai moi">Mặt hàng mới — sẽ tự tạo trong danh mục</div>`;
       const dsHD = m.dong.map(d => `<div class="bkHD"><span class="tag ${d.loai === 'nhap' ? 'info' : 'warn'}">${d.loai === 'nhap' ? 'Mua' : 'Bán'}</span>
           HĐ <b>${escBK(d.soHD)}</b> · ${fmtDate(d.ngay)} · ${escBK(d.doiTac)}
@@ -1118,11 +1173,11 @@ document.getElementById('btnBatDauNhapBK').addEventListener('click', async () =>
         const uniqueMap = {};
         tongCanhBaoTonKhoAm.forEach(w => { uniqueMap[w.tenHH] = w.tonKho; });
         resultWrap.innerHTML += `<p class="muted" style="color:var(--warn);margin-top:10px;">⚠️ ${Object.keys(uniqueMap).length} mặt hàng đang bị âm tồn kho sau khi nhập (do bán trước khi có phiếu nhập tương ứng trong dữ liệu) — anh rà lại ở tab Danh mục:</p>
-          <ul class="muted">${Object.keys(uniqueMap).map(ten => `<li>${ten}: còn ${uniqueMap[ten]}</li>`).join('')}</ul>`;
+          <ul class="muted">${Object.keys(uniqueMap).map(ten => `<li>${thoat(ten)}: còn ${thoat(uniqueMap[ten])}</li>`).join('')}</ul>`;
       }
       if (tongCanhBaoDonVi.length) {
         resultWrap.innerHTML += `<p class="muted" style="color:var(--warn);margin-top:10px;">⚠️ ${tongCanhBaoDonVi.length} dòng hoá đơn có ĐVT khác cả đơn vị chính lẫn đơn vị nhập lớn trong danh mục — đã ghi theo đơn vị chính (hệ số 1). Anh kiểm tra lại bằng nút "Kiểm tra đơn vị các phiếu đã ghi" trong form sửa hàng hoá:</p>
-          <ul class="muted">${tongCanhBaoDonVi.map(w => `<li>HĐ ${w.soHD} · ${w.tenHH}: hoá đơn ghi "${w.dvtHoaDon}", danh mục: ${w.dvt} / ${w.dvtNhap}</li>`).join('')}</ul>`;
+          <ul class="muted">${tongCanhBaoDonVi.map(w => `<li>HĐ ${thoat(w.soHD)} · ${thoat(w.tenHH)}: hoá đơn ghi "${thoat(w.dvtHoaDon)}", danh mục: ${thoat(w.dvt)} / ${thoat(w.dvtNhap)}</li>`).join('')}</ul>`;
       }
       if (tongLoi.length) {
         resultWrap.innerHTML += `<div class="tableWrap"><table><thead><tr><th>Số HĐ</th><th>Ngày</th><th>Đối tác</th><th>Lỗi</th></tr></thead><tbody>
@@ -1131,7 +1186,7 @@ document.getElementById('btnBatDauNhapBK').addEventListener('click', async () =>
       }
       if (tongDsDaTonTai.length) {
         resultWrap.innerHTML += `<p class="muted" style="margin-top:10px;">${tongDsDaTonTai.length} hoá đơn đã có phiếu trong hệ thống từ trước (kể cả phiếu nhập tay ghi số HĐ không có số 0 đầu) — đã bỏ qua, không nhập lần 2:</p>
-          <ul class="muted">${tongDsDaTonTai.map(d => `<li>HĐ ${d.soHD} · ${fmtDate(d.ngay)} · ${d.doiTac}</li>`).join('')}</ul>`;
+          <ul class="muted">${tongDsDaTonTai.map(d => `<li>HĐ ${thoat(d.soHD)} · ${fmtDate(d.ngay)} · ${thoat(d.doiTac)}</li>`).join('')}</ul>`;
       }
       renderXuatBanTable(); renderNhapKhoTable(); renderHangHoaTable(); renderKhachHangTable(); renderNhaCungCapTable();
       // Đã đưa vào hệ thống xong -> danh sách chờ về 0, giữ lại khung kết quả để xem. Lô lỗi (nếu có) cần đọc lại file

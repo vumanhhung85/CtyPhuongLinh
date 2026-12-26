@@ -287,11 +287,15 @@ function veKhuThanhToan(loai, phieu, conNo, nutIn) {
   const ma = gc ? phieu.MaDoiTac : loai === 'nhap' ? phieu.MaNCC : phieu.MaKH, thu = loaiDT === 'KH', id = phieu.IDPhieu;
   _tt = { loai, bang: BANG_CUA_PHIEU[loai], loaiDT, ma: timDoiTac(loaiDT, ma) ? ma : '', ten: phieu.TenDoiTac || phieu.TenNCC || phieu.TenKH || '', phieu, conNo: Math.round(conNo), khoaGui: taoKhoaGui(), ungTruoc: 0 };
   const du = -_tt.conNo, no = _tt.conNo > 0, coHoan = du > 0 && (loai === 'xuat' || loai === 'nhap');
+  // Thu của khách: bán hàng + kế toán. Trả nhà cung cấp, hoàn tiền, giữ ứng trước: chỉ kế toán (máy chủ cũng chặn).
+  _tt.duocXem = thu ? coBanHang() : coTaiChinh();
   const oNgay = `<div class="field"><label for="fNgayTT">Ngày</label><input type="date" id="fNgayTT" value="${todayISO()}" max="${todayISO()}"></div>`;
   const oPT = `<div class="field span2"><label for="fPhuongThucTT">Phương thức</label><select id="fPhuongThucTT" onchange="document.getElementById('fNgayTT').disabled=this.value==='UngTruoc'">${LUA_CHON_PT}</select></div>`;
   const oTien = (nhan, so) => `<div class="field"><label for="fSoTienTT">${nhan}</label><input type="text" inputmode="numeric" class="moneyInput" id="fSoTienTT" placeholder="Số tiền" value="${soVN(so)}"></div>`;
   const chuDu = Number(phieu.TienTraLai) > 0 ? (thu ? 'Phải hoàn cho khách' : 'Nhà cung cấp phải hoàn') : (thu ? 'Đang thu dư của khách' : 'Đang trả dư');
   const dong = '<button class="btn secondary" onclick="closeModal()">Đóng</button>';
+  if (!_tt.duocXem) return `<p class="muted">Phần thu, trả tiền của phiếu này do kế toán theo dõi.</p><div class="modalActions">${nutIn}<button class="btn secondary" onclick="closeModal()">Đóng</button></div>`;
+  if (du > 0 && !coTaiChinh()) return `<p class="muted dongNo">${chuDu}: <b>${fmtMoney(du)}</b></p><div id="lsTT"></div><div class="hopGhiChu">Phần tiền dư do kế toán hoàn lại hoặc giữ làm ứng trước.</div><div class="modalActions">${nutIn}${dong}</div>`;
   return `<p class="muted dongNo">${du > 0 ? `${chuDu}: <b>${fmtMoney(du)}</b>` : `Còn nợ: <b>${fmtMoney(Math.max(0, _tt.conNo))}</b>`}</p>
     ${no && (loai === 'xuat' || loai === 'nhap') ? `<div id="dongHan" class="dongHan">${veDongHan()}</div>` : ''}
     ${no && thu ? `<div style="text-align:right;margin-bottom:8px;"><button class="btn secondary small" onclick="toggleQR('${id}',${_tt.conNo})">Hiện mã QR chuyển khoản</button></div><div id="qrBox_${id}" style="display:none;text-align:right;"></div>` : ''}
@@ -304,6 +308,7 @@ function veKhuThanhToan(loai, phieu, conNo, nutIn) {
 }
 // Sau khi cửa sổ hiện: nạp các lần thanh toán và tiền ứng trước của đối tác.
 function sauMoKhuThanhToan() {
+  if (!_tt.duocXem) return;
   const t = _tt, daThu = Number(t.phieu.DaThu) || Number(t.phieu.DaTra) || Number(t.phieu.TienTraLai);
   if (daThu) apiCall('getLichSuThanhToan', { bang: t.bang, idPhieu: t.phieu.IDPhieu }).then(ds => { if (_tt === t) veLichSuTT(ds); }).catch(() => {});
   if (t.ma && t.conNo > 0) apiCall('getThongTinNo', { loaiDT: t.loaiDT, khoa: t.ma }).then(no => {

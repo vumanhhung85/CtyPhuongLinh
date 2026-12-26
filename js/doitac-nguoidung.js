@@ -15,7 +15,7 @@ function veBangDoiTac(loaiDT) {
   const rieng = d => d.SoNgayNo !== '' && d.SoNgayNo != null, mucNo = d => kh && d.HanMucNo !== '' && d.HanMucNo != null;
   wrap.innerHTML = `<table><thead><tr><th>Tên</th><th>MST</th><th>SĐT</th><th>Địa chỉ</th><th>Được nợ</th>${kh ? '<th>Hạn mức nợ</th>' : ''}<th></th></tr></thead><tbody>
     ${hien.map(d => `<tr><td>${thoat(d[u.tenCot])}</td><td>${thoat(d.MST || '')}</td><td>${thoat(d.SDT || '')}</td><td>${thoat(d.DiaChi || '')}</td><td>${rieng(d) ? `${Number(d.SoNgayNo)} ngày` : `<span class="muted">${soNgayNoCua(loaiDT)} ngày (mặc định)</span>`}</td>${kh ? `<td>${mucNo(d) ? fmtMoney(d.HanMucNo) : '<span class="muted">Không đặt</span>'}</td>` : ''}
-      <td class="rowActions"><button class="iconBtn" title="Sửa" onclick="openDoiTacForm('${l}','${d[u.ma]}')">${ICON_SUA}</button><button class="iconBtn iconDanger" title="Xoá" onclick="deleteDoiTac('${l}','${d[u.ma]}')">${ICON_XOA}</button></td></tr>`).join('')}
+      <td class="rowActions"><button class="iconBtn" title="Sửa" ${kh ? '' : 'data-quyen="tc"'} onclick="openDoiTacForm('${l}','${d[u.ma]}')">${ICON_SUA}</button><button class="iconBtn iconDanger" title="Xoá" onclick="deleteDoiTac('${l}','${d[u.ma]}')">${ICON_XOA}</button></td></tr>`).join('')}
   </tbody></table>`;
 }
 document.getElementById('timKH').addEventListener('input', () => veBangDoiTac('KH'));
@@ -35,8 +35,8 @@ function openDoiTacForm(loai, id) {
       <div class="field"><label>Số điện thoại</label><input type="tel" id="fSDTDT" value="${o('SDT')}"></div>
       <div class="field"><label>Email</label><input type="email" id="fEmailDT" value="${o('Email')}"></div>
       <div class="field span2"><label>Địa chỉ</label><input id="fDiaChiDT" value="${o('DiaChi')}"></div>
-      <div class="field"><label for="fSoNgayNoDT">${isKH ? 'Khách được nợ' : 'Mình được nợ'} (số ngày)</label><input type="text" inputmode="numeric" id="fSoNgayNoDT" value="${o('SoNgayNo')}" placeholder="Để trống: ${soNgayNoCua(loaiDT)} ngày"></div>
-      ${isKH ? `<div class="field"><label for="fHanMucDT">Hạn mức nợ (đồng)</label><input type="text" inputmode="numeric" class="moneyInput" id="fHanMucDT" value="${cu && cu.HanMucNo !== '' && cu.HanMucNo != null ? soVN(cu.HanMucNo) : ''}" placeholder="Để trống: không giới hạn"></div>` : ''}
+      <div class="field" data-quyen="tc"><label for="fSoNgayNoDT">${isKH ? 'Khách được nợ' : 'Mình được nợ'} (số ngày)</label><input type="text" inputmode="numeric" id="fSoNgayNoDT" value="${o('SoNgayNo')}" placeholder="Để trống: ${soNgayNoCua(loaiDT)} ngày"></div>
+      ${isKH ? `<div class="field" data-quyen="tc"><label for="fHanMucDT">Hạn mức nợ (đồng)</label><input type="text" inputmode="numeric" class="moneyInput" id="fHanMucDT" value="${cu && cu.HanMucNo !== '' && cu.HanMucNo != null ? soVN(cu.HanMucNo) : ''}" placeholder="Để trống: không giới hạn"></div>` : ''}
       <div class="field span2"><label>Ghi chú</label><input id="fGhiChuDT" value="${o('GhiChu')}"></div>
     </div>
     <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" onclick="saveDoiTacUI('${loai}'${cu ? `,'${id}'` : ''})">Lưu</button></div>
@@ -84,7 +84,7 @@ function renderNguoiDungTable() {
   apiCall('getNguoiDungList').then(list => {
     const wrap = document.getElementById('nguoiDungTableWrap');
     wrap.innerHTML = `<table><thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Vai trò</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-      ${list.map(u => `<tr><td>${u.HoTen}</td><td>${u.TenDangNhap}</td><td>${vaiTroLabel(u.VaiTro)}</td>
+      ${list.map(u => `<tr><td>${thoat(u.HoTen)}</td><td>${thoat(u.TenDangNhap)}</td><td>${vaiTroLabel(u.VaiTro)}</td>
         <td>${u.TrangThai === 'Active' ? '<span class="tag good">Hoạt động</span>' : '<span class="tag bad">Đã khoá</span>'}</td>
         <td class="rowActions">
           <button class="iconBtn" title="Sửa" onclick="openEditNguoiDung('${u.MaNV}')">${ICON_SUA}</button>

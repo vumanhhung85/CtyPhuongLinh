@@ -103,8 +103,8 @@ document.getElementById('btnXemNhatKy').addEventListener('click', () => {
   apiCall('getNhatKy').then(list => {
     const wrap = document.getElementById('nhatKyWrap');
     if (!list.length) { wrap.innerHTML = '<div class="empty">Chưa có hoạt động nào.</div>'; return; }
-    wrap.innerHTML = `<table><thead><tr><th>Thời gian</th><th>Người dùng</th><th>Hành động</th></tr></thead><tbody>
-      ${list.map(l => `<tr><td>${new Date(l.Timestamp).toLocaleString('vi-VN')}</td><td>${l.NguoiDung}</td><td>${l.HanhDong}</td></tr>`).join('')}
+    wrap.innerHTML = `<table><thead><tr><th>Thời gian</th><th>Người dùng</th><th>Hành động</th><th>Nội dung</th></tr></thead><tbody>
+      ${list.map(l => `<tr><td>${new Date(l.Timestamp).toLocaleString('vi-VN')}</td><td>${thoat(l.NguoiDung)}</td><td>${thoat(l.HanhDong)}</td><td class="nkChiTiet">${thoat(l.ChiTiet || '')}</td></tr>`).join('')}
     </tbody></table>`;
   }).catch(err => showToast('Lỗi: ' + err.message));
 });

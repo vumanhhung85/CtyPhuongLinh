@@ -307,7 +307,7 @@ let _tn = null;
 function nhomChucNang() {
   const ds = [];
   document.querySelectorAll('#tabbar button[data-tab]').forEach(b => {
-    if (b.style.display === 'none') return;
+    if (b.style.display === 'none' || !duocXemTab(b.dataset.tab)) return;
     const ten = (b.querySelector('span') || b).textContent.trim();
     ds.push({ nhom: 'Đi tới', ten, phu: '', hanhDong: () => switchTab(b.dataset.tab) });
   });
@@ -316,7 +316,7 @@ function nhomChucNang() {
     ['Thu nợ khách hàng', 'soquy', 'btnThuNo'], ['Trả nợ nhà cung cấp', 'soquy', 'btnTraNo'], ['Khách trả hàng', 'trahang', 'btnKhachTra'], ['Trả hàng nhà cung cấp', 'trahang', 'btnTraNCC']
   ];
   them.forEach(([ten, tab, idNut]) => {
-    if (document.getElementById(idNut)) ds.unshift({ nhom: 'Tạo mới', ten, phu: '', hanhDong: () => { switchTab(tab); setTimeout(() => { const n = document.getElementById(idNut); if (n) n.click(); }, 60); } });
+    if (document.getElementById(idNut) && duocXemTab(tab) && (idNut !== 'btnTraNCC' && idNut !== 'btnTraNo' || coTaiChinh())) ds.unshift({ nhom: 'Tạo mới', ten, phu: '', hanhDong: () => { switchTab(tab); setTimeout(() => { const n = document.getElementById(idNut); if (n) n.click(); }, 60); } });
   });
   return ds;
 }
@@ -325,14 +325,14 @@ function timTrongDuLieu(q) {
   const tach = boDau(q).split(/\s+/).filter(Boolean);
   const khop = s => { const h = boDau(s); return tach.every(t => h.includes(t)); };
   (STATE.hangHoaList || []).filter(h => khop([h.MaHH, h.TenHH].join(' '))).slice(0, 6).forEach(h =>
-    kq.push({ nhom: 'Hàng hoá, dịch vụ', ten: h.TenHH, phu: `${h.MaHH}${h.Loai === 'HangHoa' ? ' · tồn ' + tonKhoKep(h) : ''}`, hanhDong: () => { switchTab('danhmuc'); setTimeout(() => { if (typeof openEditHH === 'function') openEditHH(h.MaHH); }, 80); } }));
-  (STATE.khachHangList || []).filter(k => khop([k.TenKH, k.MST, k.SDT].join(' '))).slice(0, 5).forEach(k =>
+    kq.push({ nhom: 'Hàng hoá, dịch vụ', ten: h.TenHH, phu: `${h.MaHH}${h.Loai === 'HangHoa' ? ' · tồn ' + tonKhoKep(h) : ''}`, hanhDong: () => { switchTab('danhmuc'); setTimeout(() => { if (typeof openEditHH === 'function' && coBanHang()) openEditHH(h.MaHH); }, 80); } }));
+  (coBanHang() ? STATE.khachHangList || [] : []).filter(k => khop([k.TenKH, k.MST, k.SDT].join(' '))).slice(0, 5).forEach(k =>
     kq.push({ nhom: 'Khách hàng', ten: k.TenKH, phu: `${k.MST || ''} · xem phiếu bán`, hanhDong: () => { const o = document.getElementById('timXuat'); if (o) o.value = k.TenKH; switchTab('xuatban'); } }));
-  (STATE.nhaCungCapList || []).filter(k => khop([k.TenNCC, k.MST, k.SDT].join(' '))).slice(0, 4).forEach(k =>
+  (coTaiChinh() ? STATE.nhaCungCapList || [] : []).filter(k => khop([k.TenNCC, k.MST, k.SDT].join(' '))).slice(0, 4).forEach(k =>
     kq.push({ nhom: 'Nhà cung cấp', ten: k.TenNCC, phu: `${k.MST || ''} · xem phiếu nhập`, hanhDong: () => { const o = document.getElementById('timNhap'); if (o) o.value = k.TenNCC; switchTab('nhapkho'); } }));
-  (STATE.xuatBanList || []).filter(x => khop([x.TenKH, x.SoHDDT, x.SoCT, x.IDPhieu, x.MSTKhachHang].join(' '))).slice(0, 5).forEach(x =>
+  (coBanHang() ? STATE.xuatBanList || [] : []).filter(x => khop([x.TenKH, x.SoHDDT, x.SoCT, x.IDPhieu, x.MSTKhachHang].join(' '))).slice(0, 5).forEach(x =>
     kq.push({ nhom: 'Phiếu bán hàng', ten: `${fmtDate(x.Ngay)} — ${x.TenKH || 'Khách lẻ'}`, phu: `${maCT(x)} · ${x.SoHDDT ? 'HĐ ' + x.SoHDDT + ' · ' : ''}${(Number(x.TongTien) || 0).toLocaleString('vi-VN')} đ`, hanhDong: () => viewPhieuNhapXuat('xuat', x.IDPhieu) }));
-  (STATE.nhapKhoList || []).filter(x => khop([x.TenNCC, x.SoHDMuaVao, x.SoCT, x.IDPhieu].join(' '))).slice(0, 4).forEach(x =>
+  (coTaiChinh() ? STATE.nhapKhoList || [] : []).filter(x => khop([x.TenNCC, x.SoHDMuaVao, x.SoCT, x.IDPhieu].join(' '))).slice(0, 4).forEach(x =>
     kq.push({ nhom: 'Phiếu nhập kho', ten: `${fmtDate(x.Ngay)} — ${x.TenNCC || '—'}`, phu: `${maCT(x)} · ${x.SoHDMuaVao ? 'HĐ ' + x.SoHDMuaVao + ' · ' : ''}${(Number(x.TongTien) || 0).toLocaleString('vi-VN')} đ`, hanhDong: () => viewPhieuNhapXuat('nhap', x.IDPhieu) }));
   return kq;
 }

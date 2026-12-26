@@ -40,7 +40,7 @@ function drawBaoGiaTable() {
       const chot = x.TrangThai === 'DaChot';
       const hetHan = !chot && x.TrangThai !== 'Huy' && x.HieuLucDen && x.HieuLucDen < todayISO();
       return `<tr>
-        <td><b>${x.SoBaoGia || ''}</b></td><td>${fmtDate(x.Ngay)}</td><td>${x.TenKH || '—'}</td><td>${x.TieuDe || ''}</td>
+        <td><b>${x.SoBaoGia || ''}</b></td><td>${fmtDate(x.Ngay)}</td><td>${thoat(x.TenKH || '—')}</td><td>${thoat(x.TieuDe || '')}</td>
         <td>${fmtMoney(x.TongTien)}</td>
         <td>${x.HieuLucDen ? fmtDate(x.HieuLucDen) : ''}${hetHan ? ' <span class="tag warn">Hết hạn</span>' : ''}</td>
         <td>${tagTrangThaiBG(x.TrangThai)}${chot && x.IDPhieuXuat ? `<div class="muted" style="font-size:11.5px;">${thoat(maCT((STATE.xuatBanList || []).find(p => p.IDPhieu === x.IDPhieuXuat)) || x.IDPhieuXuat)}</div>` : ''}</td>
@@ -172,7 +172,7 @@ async function xoaBaoGiaUI(idPhieu) {
   const p = (STATE.baoGiaList || []).find(x => x.IDPhieu === idPhieu);
   const ok = await xacNhan({
     tieuDe: `Xoá báo giá ${p ? p.SoBaoGia : ''}?`, kieu: 'nguyHiem',
-    noiDung: `${p ? `${fmtDate(p.Ngay)} — ${p.TenKH || '—'} — ${vnd(p.TongTien)}\n\n` : ''}${p && p.TrangThai === 'DaChot' ? 'Phiếu xuất đã tạo từ báo giá này vẫn giữ nguyên. ' : ''}Báo giá đã xoá không khôi phục được.`,
+    noiDung: `${p ? `${fmtDate(p.Ngay)} — ${thoat(p.TenKH || '—')} — ${vnd(p.TongTien)}\n\n` : ''}${p && p.TrangThai === 'DaChot' ? 'Phiếu xuất đã tạo từ báo giá này vẫn giữ nguyên. ' : ''}Báo giá đã xoá không khôi phục được.`,
     nhanDongY: 'Xoá báo giá'
   });
   if (!ok) return;

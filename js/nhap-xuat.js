@@ -42,10 +42,10 @@ function drawNhapKhoTable() {
     const goiYXemThem = !STATE_DA_TAI_HET.nhap ? `<p class="muted" style="margin:8px 0;">Đang hiện ${STATE.nhapKhoList.length} phiếu gần đây (+ các phiếu còn nợ dù cũ). <a href="#" onclick="xemToanBoLichSu('nhap');return false;">Xem toàn bộ lịch sử</a></p>` : '';
     wrap.innerHTML = `${goiYXemThem}<table><thead><tr><th>Ngày</th><th>Nhà cung cấp</th><th>Số HĐ mua vào</th><th>Tổng thanh toán</th><th>Đã trả</th><th>Còn nợ</th><th>Người tạo</th><th></th></tr></thead><tbody>
       ${hienThi.map(n => { return `<tr>
-        <td>${oNgayCT(n)}</td><td>${n.TenNCC || '—'}${nhanTraLai(n)}</td><td>${n.SoHDMuaVao || '—'}</td>
+        <td>${oNgayCT(n)}</td><td>${thoat(n.TenNCC || '—')}${nhanTraLai(n)}</td><td>${thoat(n.SoHDMuaVao || '—')}</td>
         <td>${fmtMoney(n.TongTien)}</td><td>${fmtMoney(n.DaTra)}</td>
         <td>${oConNo(conNoNhap(n), n, 'Đã trả đủ')}</td>
-        <td class="muted">${n.NguoiTao || ''}</td>
+        <td class="muted">${thoat(n.NguoiTao || '')}</td>
         <td class="rowActions"><button class="iconBtn" title="In phiếu nhập kho" onclick="inPhieuNhapKho('${n.IDPhieu}')">${ICON_IN}</button><button class="iconBtn" title="Xem" onclick="viewPhieuNhapXuat('nhap','${n.IDPhieu}')">${ICON_XEM}</button>${daKhoaSo(n.Ngay) ? oKhoaSo() : `<button class="iconBtn iconDanger" title="Xoá" onclick="xoaPhieuUI('nhap','${n.IDPhieu}')">${ICON_XOA}</button>`}</td>
       </tr>`; }).join('')}
     </tbody></table>`;
@@ -145,11 +145,11 @@ function drawXuatBanTable() {
     const goiYXemThem = !STATE_DA_TAI_HET.xuat ? `<p class="muted" style="margin:8px 0;">Đang hiện ${STATE.xuatBanList.length} phiếu gần đây (+ các phiếu còn nợ/chưa xuất HĐ dù cũ). <a href="#" onclick="xemToanBoLichSu('xuat');return false;">Xem toàn bộ lịch sử</a></p>` : '';
     wrap.innerHTML = `${goiYXemThem}<table><thead><tr><th>Ngày</th><th>Khách hàng</th><th>Số HĐĐT</th><th>Tổng thanh toán</th><th>Đã thu</th><th>Còn nợ</th><th>Trạng thái HĐ</th><th>Người tạo</th><th></th></tr></thead><tbody>
       ${hienThi.map(x => { return `<tr>
-        <td>${oNgayCT(x)}</td><td>${x.TenKH || 'Khách lẻ'}${nhanTraLai(x)}</td><td>${x.SoHDDT || '—'}</td>
+        <td>${oNgayCT(x)}</td><td>${thoat(x.TenKH || 'Khách lẻ')}${nhanTraLai(x)}</td><td>${thoat(x.SoHDDT || '—')}</td>
         <td>${fmtMoney(x.TongTien)}</td><td>${fmtMoney(x.DaThu)}</td>
         <td>${oConNo(conNoXuat(x), x, 'Đã thu đủ')}</td>
         <td>${x.TrangThaiHD === 'DaXuat' ? '<span class="tag good">Đã xuất HĐ</span>' : '<span class="tag bad">Chưa xuất HĐ</span>'}</td>
-        <td class="muted">${x.NguoiTao || ''}</td>
+        <td class="muted">${thoat(x.NguoiTao || '')}</td>
         <td class="rowActions">${x.TrangThaiHD !== 'DaXuat' && !daKhoaSo(x.Ngay) ? `<button class="iconBtn" title="Sửa phiếu" onclick="openSuaPhieuXuatForm('${x.IDPhieu}')">${ICON_SUA}</button>` : ''}<button class="iconBtn iconPrimary" title="Cập nhật hoá đơn" onclick="openCapNhatHD('xuat','${x.IDPhieu}')">${ICON_HD}</button><button class="iconBtn" title="In biên bản giao nhận" onclick="inBienBanGiaoNhan('${x.IDPhieu}')">${ICON_IN}</button><button class="iconBtn" title="Xem" onclick="viewPhieuNhapXuat('xuat','${x.IDPhieu}')">${ICON_XEM}</button>${daKhoaSo(x.Ngay) ? oKhoaSo() : `<button class="iconBtn iconDanger" title="Xoá" onclick="xoaPhieuUI('xuat','${x.IDPhieu}')">${ICON_XOA}</button>`}</td>
       </tr>`; }).join('')}
     </tbody></table>`;
@@ -308,8 +308,8 @@ function openCapNhatHD(loai, idPhieu) {
     <h3>Cập nhật hoá đơn điện tử</h3>
     <p class="muted">Nhập số hoá đơn đã xuất từ EasyInvoice cho phiếu này.${phieu.TrangThaiHD === 'DaXuat' ? ' Gõ nhầm số thì sửa lại, hoặc xoá trống rồi Lưu để bỏ đánh dấu đã xuất (chỉ Quản trị viên). Hoá đơn đã phát hành mà sai thì lập hoá đơn điều chỉnh hoặc thay thế; nếu thay thế thì ghi số hoá đơn mới vào đây.' : ''}</p>
     <div class="formGrid">
-      <div class="field"><label>Số hoá đơn điện tử</label><input id="fSoHDDT" value="${phieu.SoHDDT || ''}"></div>
-      <div class="field"><label>Ký hiệu hoá đơn</label><input id="fKyHieuHD" value="${phieu.KyHieuHD || ''}" placeholder="VD: 1C25TAB"></div>
+      <div class="field"><label>Số hoá đơn điện tử</label><input id="fSoHDDT" value="${thoat(phieu.SoHDDT || '')}"></div>
+      <div class="field"><label>Ký hiệu hoá đơn</label><input id="fKyHieuHD" value="${thoat(phieu.KyHieuHD || '')}" placeholder="VD: 1C25TAB"></div>
     </div>
     <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" onclick="luuHoaDon('${loai}','${idPhieu}')">Lưu</button></div>
   `);
@@ -338,7 +338,7 @@ function viewPhieuNhapXuat(loai, idPhieu) {
     openModal(`
       <button class="modalClose" onclick="closeModal()">&times;</button>
       <h3>Phiếu ${loai === 'nhap' ? 'nhập kho' : 'bán hàng'} ${thoat(maCT(phieu))}</h3>
-      <p class="muted">Ngày: ${fmtDate(phieu.Ngay)} &nbsp;|&nbsp; ${loai === 'nhap' ? 'NCC: ' + (phieu.TenNCC || '—') : 'Khách: ' + (phieu.TenKH || 'Khách lẻ')} &nbsp;|&nbsp; Mã: ${idPhieu}</p>
+      <p class="muted">Ngày: ${fmtDate(phieu.Ngay)} &nbsp;|&nbsp; ${thoat(loai === 'nhap' ? 'NCC: ' + (phieu.TenNCC || '—') : 'Khách: ' + (phieu.TenKH || 'Khách lẻ'))} &nbsp;|&nbsp; Mã: ${idPhieu}</p>
       <div class="tableWrap"><table class="itemsTable ctPhieu"><thead><tr><th>Hàng hoá/dịch vụ</th><th class="num">SL</th><th>ĐVT</th><th class="num">Đơn giá</th><th class="num">Thuế</th><th class="num">Thành tiền</th></tr></thead>
       <tbody>${items.map(it => `<tr><td>${thoat(it.TenHH)}</td><td class="num" data-label="SL">${fmtSoLuong(it.SoLuong)}</td><td data-label="ĐVT">${thoat(it.DVT)}</td><td class="num" data-label="Đơn giá">${fmtMoney(it.DonGia)}</td><td class="num" data-label="Thuế">${thueSuatLabel(it.ThueSuat || '0')}</td><td class="num" data-label="Thành tiền">${fmtMoney(it.ThanhTienSauThue != null ? it.ThanhTienSauThue : it.ThanhTien)}</td></tr>`).join('')}</tbody></table></div>
       <div class="grandTotal" style="font-size:13px;font-weight:400;text-align:right;line-height:1.8;">
@@ -371,7 +371,12 @@ async function xoaPhieuUI(loai, idPhieu) {
   });
   if (!ok) return;
   const action = loai === 'nhap' ? 'xoaPhieuNhap' : 'xoaPhieuXuat';
-  apiCall(action, { idPhieu }).then(() => { showToast('Đã xoá phiếu.'); if (loai === 'nhap') renderNhapKhoTable(); else renderXuatBanTable(); }).catch(baoLoiXoaPhieu);
+  const xoa = them => apiCall(action, Object.assign({ idPhieu }, them)).then(() => { showToast('Đã xoá phiếu.'); if (loai === 'nhap') renderNhapKhoTable(); else renderXuatBanTable(); }).catch(async err => {
+    const am = /^TON_KHO_SE_AM: ([\s\S]+)$/.exec(err.message);
+    if (!am || them) return baoLoiXoaPhieu(err);
+    if (await xacNhan({ tieuDe: 'Xoá phiếu này sẽ làm âm kho', kieu: 'nguyHiem', noiDung: `${am[1]}\n\nChỉ xoá khi chắc phiếu nhập này ghi sai. Vẫn xoá?`, nhanDongY: 'Vẫn xoá', nhanHuy: 'Giữ lại phiếu' })) return xoa({ choPhepTonKhoAm: true });
+  });
+  xoa();
 }
 async function xoaPhieuGeneric(action, idPhieu, rerender) {
   const ok = await xacNhan({ tieuDe: 'Xoá phiếu này?', kieu: 'nguyHiem', noiDung: `Phiếu ${maCT([...(STATE.suaChuaList || []), ...(STATE.giaCongList || [])].find(p => p.IDPhieu === idPhieu)) || idPhieu}\n\nTồn kho các mặt hàng liên quan được hoàn lại đúng chiều. Phiếu đã xoá không khôi phục được.`, nhanDongY: 'Xoá phiếu' });

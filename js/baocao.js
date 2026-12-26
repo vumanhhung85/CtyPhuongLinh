@@ -21,6 +21,7 @@ function renderBaoCao() {
       { label: '— Doanh thu nhận gia công', val: fmtMoney(d.doanhThuGiaCongThu), cls: '' },
       ...(d.hangBanTraLai ? [{ label: '— Hàng bán bị trả lại (đã trừ ở trên)', val: '−' + fmtMoney(d.hangBanTraLai), cls: 'warn' }] : []),
       ...(d.hangMuaTraLai ? [{ label: '— Hàng trả nhà cung cấp (đã trừ vào tổng nhập)', val: '−' + fmtMoney(d.hangMuaTraLai), cls: 'warn' }] : []),
+      ...(d.giaVonVatTu ? [{ label: '— Giá vốn linh kiện, vật tư (đã trừ vào lợi nhuận)', val: '−' + fmtMoney(d.giaVonVatTu), cls: 'warn' }] : []),
       { label: 'Thuế GTGT đầu ra (thu hộ)', val: fmtMoney(d.thueDauRa), cls: 'warn' },
       { label: 'Thuế GTGT đầu vào (được khấu trừ)', val: fmtMoney(d.thueDauVao), cls: 'warn' },
       { label: 'Số phiếu xuất bán', val: d.soPhieuXuat, cls: '' },
@@ -30,11 +31,11 @@ function renderBaoCao() {
     document.getElementById('baocaoCards').insertAdjacentHTML('beforeend', cards.map(c => `<div class="statCard ${c.cls}"><div class="label">${c.label}</div><div class="val">${c.val}</div></div>`).join(''));
     const topWrap = document.getElementById('baocaoTopWrap');
     if (!d.topBanChay.length) { topWrap.innerHTML = '<div class="empty">Chưa có dữ liệu trong khoảng thời gian này.</div>'; }
-    else { topWrap.innerHTML = `<table><thead><tr><th>Hàng hoá</th><th class="num">SL bán</th><th class="num">Doanh thu</th></tr></thead><tbody>${d.topBanChay.map(t => `<tr><td>${t.ten}</td><td>${t.soLuong}${t.dvt ? ' ' + t.dvt : ''}</td><td>${fmtMoney(t.doanhThu)}</td></tr>`).join('')}</tbody></table>`; }
+    else { topWrap.innerHTML = `<table><thead><tr><th>Hàng hoá</th><th class="num">SL bán</th><th class="num">Doanh thu</th></tr></thead><tbody>${d.topBanChay.map(t => `<tr><td>${thoat(t.ten)}</td><td>${t.soLuong}${thoat(t.dvt ? ' ' + t.dvt : '')}</td><td>${fmtMoney(t.doanhThu)}</td></tr>`).join('')}</tbody></table>`; }
 
     const topKHWrap = document.getElementById('baocaoTopKHWrap');
     if (!d.topKhachHang || !d.topKhachHang.length) { topKHWrap.innerHTML = '<div class="empty">Chưa có dữ liệu trong khoảng thời gian này.</div>'; }
-    else { topKHWrap.innerHTML = `<table><thead><tr><th>Khách hàng</th><th class="num">Số lần mua</th><th class="num">Doanh thu</th></tr></thead><tbody>${d.topKhachHang.map(k => `<tr><td>${k.ten}</td><td>${k.soLanMua}</td><td>${fmtMoney(k.doanhThu)}</td></tr>`).join('')}</tbody></table>`; }
+    else { topKHWrap.innerHTML = `<table><thead><tr><th>Khách hàng</th><th class="num">Số lần mua</th><th class="num">Doanh thu</th></tr></thead><tbody>${d.topKhachHang.map(k => `<tr><td>${thoat(k.ten)}</td><td>${k.soLanMua}</td><td>${fmtMoney(k.doanhThu)}</td></tr>`).join('')}</tbody></table>`; }
   }).catch(err => showToast('Lỗi: ' + err.message));
 }
 
@@ -68,10 +69,10 @@ function renderCongNoTheoDoiTac() {
   apiCall('getCongNoTheoDoiTac').then(d => {
     const wrapThu = document.getElementById('baocaoCongNoKHWrap');
     if (!d.phaiThuTheoKH.length) { wrapThu.innerHTML = '<div class="empty">Không có công nợ phải thu.</div>'; }
-    else { wrapThu.innerHTML = `<table><thead><tr><th>Khách hàng</th><th class="num">Số lần còn nợ</th><th class="num">Tổng còn nợ</th></tr></thead><tbody>${d.phaiThuTheoKH.map(k => `<tr><td>${k.ten}</td><td>${k.soLanNo}</td><td><span class="tag warn">${fmtMoney(k.tongNo)}</span></td></tr>`).join('')}</tbody></table>`; }
+    else { wrapThu.innerHTML = `<table><thead><tr><th>Khách hàng</th><th class="num">Số lần còn nợ</th><th class="num">Tổng còn nợ</th></tr></thead><tbody>${d.phaiThuTheoKH.map(k => `<tr><td>${thoat(k.ten)}</td><td>${k.soLanNo}</td><td><span class="tag warn">${fmtMoney(k.tongNo)}</span></td></tr>`).join('')}</tbody></table>`; }
 
     const wrapTra = document.getElementById('baocaoCongNoNCCWrap');
     if (!d.phaiTraTheoNCC.length) { wrapTra.innerHTML = '<div class="empty">Không có công nợ phải trả.</div>'; }
-    else { wrapTra.innerHTML = `<table><thead><tr><th>Nhà cung cấp</th><th class="num">Số lần còn nợ</th><th class="num">Tổng còn nợ</th></tr></thead><tbody>${d.phaiTraTheoNCC.map(n => `<tr><td>${n.ten}</td><td>${n.soLanNo}</td><td><span class="tag bad">${fmtMoney(n.tongNo)}</span></td></tr>`).join('')}</tbody></table>`; }
+    else { wrapTra.innerHTML = `<table><thead><tr><th>Nhà cung cấp</th><th class="num">Số lần còn nợ</th><th class="num">Tổng còn nợ</th></tr></thead><tbody>${d.phaiTraTheoNCC.map(n => `<tr><td>${thoat(n.ten)}</td><td>${n.soLanNo}</td><td><span class="tag bad">${fmtMoney(n.tongNo)}</span></td></tr>`).join('')}</tbody></table>`; }
   }).catch(err => showToast('Lỗi: ' + err.message));
 }

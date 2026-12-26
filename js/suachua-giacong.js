@@ -6,15 +6,17 @@ function renderSuaChuaTable() {
     drawSuaChuaTable();
   }).catch(err => showToast('Lỗi: ' + err.message));
 }
+// Phiếu đã huỷ không còn là nợ (khớp với công nợ trên máy chủ).
+const noSC = s => (s.TrangThai === 'Huy' ? 0 : (Number(s.TongTien) || 0) - (Number(s.DaThu) || 0));
 function veKpiSuaChua() {
   const list = STATE.suaChuaList || [];
   const dem = tt => list.filter(x => tt.includes(x.TrangThai)).length;
-  const conNo = list.filter(x => (Number(x.TongTien) || 0) - (Number(x.DaThu) || 0) > 0);
+  const conNo = list.filter(x => noSC(x) > 0);
   veKpi('kpiSuaChua', [
     { label: 'Đang xử lý', val: dem(['TiepNhan', 'DangSua']) + ' máy', mau: 'blue' },
     { label: 'Chờ linh kiện', val: dem(['ChoLinhKien']) + ' máy', mau: 'orange' },
     { label: 'Xong, chờ giao khách', val: dem(['HoanThanh']) + ' máy', mau: 'green' },
-    { label: 'Khách còn nợ', val: fmtMoney(tongTien(conNo, x => (Number(x.TongTien) || 0) - (Number(x.DaThu) || 0))), mau: 'gray', phu: conNo.length + ' phiếu' }
+    { label: 'Khách còn nợ', val: fmtMoney(tongTien(conNo, noSC)), mau: 'gray', phu: conNo.length + ' phiếu' }
   ]);
 }
 function drawSuaChuaTable() {
@@ -26,18 +28,18 @@ function drawSuaChuaTable() {
     if (filtered.length === 0) { wrap.innerHTML = STATE.suaChuaList.length ? trangThaiKhongKhop('', 'filterTrangThaiSC') : trangThaiRong({ bieuTuong: 'cle', tieuDe: 'Chưa có phiếu sửa chữa nào', moTa: 'Tiếp nhận máy của khách để theo dõi tình trạng, linh kiện và công nợ.', nhan: '+ Tiếp nhận sửa chữa', hanhDong: "document.getElementById('btnAddSuaChua').click()" }); return; }
     const goiYXemThem = !STATE_DA_TAI_HET.suachua ? `<p class="muted" style="margin:8px 0;">Đang hiện ${STATE.suaChuaList.length} phiếu gần đây (+ các phiếu chưa xong dù cũ). <a href="#" onclick="xemToanBoLichSu('suachua');return false;">Xem toàn bộ lịch sử</a></p>` : '';
     wrap.innerHTML = `${goiYXemThem}<table><thead><tr><th>Ngày</th><th>Khách hàng</th><th>Thiết bị</th><th>Trạng thái</th><th>Tổng thanh toán</th><th>Còn nợ</th><th>Kỹ thuật viên</th><th></th></tr></thead><tbody>
-      ${filtered.map(s => { const conNo = (Number(s.TongTien) || 0) - (Number(s.DaThu) || 0); return `<tr>
-        <td>${oNgayCT(s)}</td><td>${s.TenKH || '—'}<div class="muted">${s.SDT || ''}</div></td>
-        <td>${s.ThietBi || ''}</td><td>${trangThaiSCTag(s.TrangThai)}</td>
+      ${filtered.map(s => { const conNo = noSC(s), huy = s.TrangThai === 'Huy'; return `<tr>
+        <td>${oNgayCT(s)}</td><td>${thoat(s.TenKH || '—')}<div class="muted">${thoat(s.SDT || '')}</div></td>
+        <td>${thoat(s.ThietBi || '')}</td><td>${trangThaiSCTag(s.TrangThai)}</td>
         <td>${fmtMoney(s.TongTien)}</td>
-        <td>${conNo > 0 ? `<span class="tag warn">${fmtMoney(conNo)}</span>` : '<span class="tag good">Đã thu đủ</span>'}</td>
-        <td>${s.NguoiPhuTrach || ''}</td>
+        <td>${huy ? '<span class="muted">Đã huỷ</span>' : conNo > 0 ? `<span class="tag warn">${fmtMoney(conNo)}</span>` : '<span class="tag good">Đã thu đủ</span>'}</td>
+        <td>${thoat(s.NguoiPhuTrach || '')}</td>
         <td class="rowActions">
           ${s.TrangThaiHD !== 'DaXuat' && !daKhoaSo(s.Ngay) ? `<button class="iconBtn" title="Sửa phiếu" onclick="openSuaPhieuSuaChuaForm('${s.IDPhieu}')">${ICON_SUA}</button>` : ''}
           <button class="iconBtn" title="In phiếu sửa chữa" onclick="inPhieuSuaChua('${s.IDPhieu}')">${ICON_IN}</button>
           <button class="iconBtn" title="Xem" onclick="viewPhieuSuaChua('${s.IDPhieu}')">${ICON_XEM}</button>
           <button class="iconBtn" title="Cập nhật trạng thái" onclick="openCapNhatTrangThaiSC('${s.IDPhieu}')">${ICON_TRANGTHAI}</button>
-          <button class="iconBtn iconPrimary" title="Cập nhật hoá đơn" onclick="openCapNhatHD('suachua','${s.IDPhieu}')">${ICON_HD}</button>
+          ${huy ? '' : `<button class="iconBtn iconPrimary" title="Cập nhật hoá đơn" data-quyen="bh" onclick="openCapNhatHD('suachua','${s.IDPhieu}')">${ICON_HD}</button>`}
           ${daKhoaSo(s.Ngay) ? oKhoaSo() : `<button class="iconBtn iconDanger" title="Xoá" onclick="xoaPhieuGeneric('xoaPhieuSuaChua','${s.IDPhieu}',renderSuaChuaTable)">${ICON_XOA}</button>`}
         </td>
       </tr>`; }).join('')}
@@ -195,15 +197,15 @@ function viewPhieuSuaChua(idPhieu) {
   if (!phieu) return;
   apiCall('getSuaChuaDetail', { idPhieu }).then(res => {
     const items = res.items || [];
-    const conNo = (Number(phieu.TongTien) || 0) - (Number(phieu.DaThu) || 0);
+    const conNo = noSC(phieu);
     openModal(`
       <button class="modalClose" onclick="closeModal()">&times;</button>
       <h3>Phiếu sửa chữa ${thoat(maCT(phieu))}</h3>
-      <p class="muted">Ngày: ${fmtDate(phieu.Ngay)} · Khách: ${phieu.TenKH || '—'} (${phieu.SDT || ''}) · Trạng thái: ${trangThaiSCTag(phieu.TrangThai)} · Mã: ${idPhieu}</p>
-      <p><b>Thiết bị:</b> ${phieu.ThietBi || ''}</p>
-      <p><b>Tình trạng tiếp nhận:</b> ${phieu.TinhTrangTiepNhan || ''}</p>
-      <p><b>Phụ kiện kèm theo:</b> ${phieu.PhuKienKemTheo || '—'}</p>
-      <p><b>Kỹ thuật viên:</b> ${phieu.NguoiPhuTrach || '—'} &nbsp;|&nbsp; <b>Bảo hành:</b> ${phieu.BaoHanhNgay || 0} ngày</p>
+      <p class="muted">Ngày: ${fmtDate(phieu.Ngay)} · Khách: ${thoat(phieu.TenKH || '—')} (${thoat(phieu.SDT || '')}) · Trạng thái: ${trangThaiSCTag(phieu.TrangThai)} · Mã: ${idPhieu}</p>
+      <p><b>Thiết bị:</b> ${thoat(phieu.ThietBi || '')}</p>
+      <p><b>Tình trạng tiếp nhận:</b> ${thoat(phieu.TinhTrangTiepNhan || '')}</p>
+      <p><b>Phụ kiện kèm theo:</b> ${thoat(phieu.PhuKienKemTheo || '—')}</p>
+      <p><b>Kỹ thuật viên:</b> ${thoat(phieu.NguoiPhuTrach || '—')} &nbsp;|&nbsp; <b>Bảo hành:</b> ${phieu.BaoHanhNgay || 0} ngày</p>
       ${items.length ? `<div class="tableWrap"><table class="itemsTable ctPhieu"><thead><tr><th>Linh kiện</th><th class="num">SL</th><th>ĐVT</th><th class="num">Đơn giá</th><th class="num">Thuế</th><th class="num">Thành tiền</th></tr></thead>
       <tbody>${items.map(it => `<tr><td>${thoat(it.TenHH)}</td><td class="num" data-label="SL">${fmtSoLuong(it.SoLuong)}</td><td data-label="ĐVT">${thoat(it.DVT)}</td><td class="num" data-label="Đơn giá">${fmtMoney(it.DonGia)}</td><td class="num" data-label="Thuế">${thueSuatLabel(it.ThueSuat || '0')}</td><td class="num" data-label="Thành tiền">${fmtMoney(it.ThanhTienSauThue != null ? it.ThanhTienSauThue : it.ThanhTien)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Không có linh kiện thay thế.</p>'}
       <p>Tiền công (trước thuế): ${fmtMoney(phieu.TienCong)} — thuế ${thueSuatLabel(phieu.TienCongThueSuat || '0')} &nbsp;|&nbsp; Tiền linh kiện (trước thuế): ${fmtMoney(phieu.TongTienLinhKien)}</p>
@@ -234,7 +236,7 @@ function formatForInput(d) { if (/^\d{4}-\d{2}-\d{2}/.test(String(d))) return St
 function luuTrangThaiSC(idPhieu) {
   const trangThai = document.getElementById('fTrangThaiSC').value;
   const ngayHoanThanh = document.getElementById('fNgayHoanThanhSC').value;
-  apiCall('capNhatTrangThaiSuaChua', { idPhieu, trangThai, ngayHoanThanh }).then(() => { closeModal(); showToast('Đã cập nhật trạng thái.'); renderSuaChuaTable(); }).catch(err => showToast('Lỗi: ' + err.message));
+  apiCall('capNhatTrangThaiSuaChua', { idPhieu, trangThai, ngayHoanThanh }).then(res => { mergeTonKhoVaoState(res && res.tonKhoCapNhat); closeModal(); showToast('Đã cập nhật trạng thái.'); renderSuaChuaTable(); }).catch(err => showToast('Lỗi: ' + err.message));
 }
 
 /* ================= GIA CÔNG ================= */
@@ -278,7 +280,7 @@ function drawGiaCongTable() {
         return `<tr>
           <td>${oNgayCT(g)}</td>
           <td>${isThu ? '<span class="tag hh">Nhận GC</span>' : '<span class="tag dv">Thuê ngoài</span>'}</td>
-          <td>${g.TenDoiTac || '—'}</td><td>${g.MoTaCongViec || ''}</td>
+          <td>${thoat(g.TenDoiTac || '—')}</td><td>${thoat(g.MoTaCongViec || '')}</td>
           <td>${trangThaiGCTag(g.TrangThai)}</td><td>${fmtMoney(g.ChiPhiGiaCong)}</td>
           <td>${conNo > 0 ? `<span class="tag warn">${fmtMoney(conNo)}</span>` : '<span class="tag good">Đã xong</span>'}</td>
           <td class="rowActions">
@@ -286,7 +288,7 @@ function drawGiaCongTable() {
             <button class="iconBtn" title="In biên bản nghiệm thu" onclick="inBienBanGiaCong('${g.IDPhieu}')">${ICON_IN}</button>
             <button class="iconBtn" title="Xem" onclick="viewPhieuGiaCong('${g.IDPhieu}')">${ICON_XEM}</button>
             <button class="iconBtn" title="Cập nhật trạng thái" onclick="openCapNhatTrangThaiGC('${g.IDPhieu}')">${ICON_TRANGTHAI}</button>
-            <button class="iconBtn iconPrimary" title="Cập nhật hoá đơn" onclick="openCapNhatHD('giacong','${g.IDPhieu}')">${ICON_HD}</button>
+            <button class="iconBtn iconPrimary" title="Cập nhật hoá đơn" data-quyen="bh" onclick="openCapNhatHD('giacong','${g.IDPhieu}')">${ICON_HD}</button>
             ${daKhoaSo(g.Ngay) ? oKhoaSo() : `<button class="iconBtn iconDanger" title="Xoá" onclick="xoaPhieuGeneric('xoaPhieuGiaCong','${g.IDPhieu}',renderGiaCongTable)">${ICON_XOA}</button>`}
           </td>
         </tr>`;
@@ -454,9 +456,9 @@ function viewPhieuGiaCong(idPhieu) {
     openModal(`
       <button class="modalClose" onclick="closeModal()">&times;</button>
       <h3>Phiếu gia công ${thoat(maCT(phieu))}</h3>
-      <p class="muted">${loaiGCLabel(phieu.Loai)} · Ngày: ${fmtDate(phieu.Ngay)} · Đối tác: ${phieu.TenDoiTac || '—'} · Trạng thái: ${trangThaiGCTag(phieu.TrangThai)} · Mã: ${idPhieu}</p>
-      <p><b>Mô tả công việc:</b> ${phieu.MoTaCongViec || ''}</p>
-      <p><b>Số lượng sản phẩm:</b> ${phieu.SoLuongSanPham || 0} ${phieu.DonViTinh || ''}</p>
+      <p class="muted">${loaiGCLabel(phieu.Loai)} · Ngày: ${fmtDate(phieu.Ngay)} · Đối tác: ${thoat(phieu.TenDoiTac || '—')} · Trạng thái: ${trangThaiGCTag(phieu.TrangThai)} · Mã: ${idPhieu}</p>
+      <p><b>Mô tả công việc:</b> ${thoat(phieu.MoTaCongViec || '')}</p>
+      <p><b>Số lượng sản phẩm:</b> ${phieu.SoLuongSanPham || 0} ${thoat(phieu.DonViTinh || '')}</p>
       ${items.length ? `<div class="tableWrap"><table class="itemsTable ctPhieu"><thead><tr><th>Vật tư</th><th class="num">SL</th><th>ĐVT</th><th class="num">Đơn giá</th><th class="num">Thuế</th><th class="num">Thành tiền</th></tr></thead>
       <tbody>${items.map(it => `<tr><td>${thoat(it.TenHH)}</td><td class="num" data-label="SL">${fmtSoLuong(it.SoLuong)}</td><td data-label="ĐVT">${thoat(it.DVT)}</td><td class="num" data-label="Đơn giá">${fmtMoney(it.DonGia)}</td><td class="num" data-label="Thuế">${thueSuatLabel(it.ThueSuat || '0')}</td><td class="num" data-label="Thành tiền">${fmtMoney(it.ThanhTienSauThue != null ? it.ThanhTienSauThue : it.ThanhTien)}</td></tr>`).join('')}</tbody></table></div>` : ''}
       <div class="grandTotal" style="font-size:13px;font-weight:400;text-align:right;line-height:1.8;">
