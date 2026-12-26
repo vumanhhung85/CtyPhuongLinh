@@ -171,6 +171,7 @@ function switchTab(tab) {
     congno: renderCongNo, doitac: () => { renderKhachHangTable(); renderNhaCungCapTable(); },
     baogia: renderBaoGiaTable, trahang: renderTraHangTable, kiemke: renderKiemKeTable,
     nguoidung: renderNguoiDungTable, soquy: renderSoQuy,
+    baohanh: () => { const o = document.getElementById('timBH'); if (o && !LA_MAN_HEP()) o.focus(); },
     baocao: () => { renderSoSanhThang(); renderCongNoTheoDoiTac(); lamMoiBaoCaoChot(); renderKhoaSo(); }
   };
   if (renderers[tab]) renderers[tab]();

@@ -852,3 +852,21 @@ body[data-vai-tro="BanHang"] .dashGrid,body[data-vai-tro="KyThuat"] .dashGrid{gr
 /* Màn hẹp: cột dính chiếm quá nhiều chỗ thì cho cuộn theo bảng (giao-dien.js quyết định theo bề rộng thật) */
 table.coCotThaoTac.boDinhPhai thead th:last-child,table.coCotThaoTac.boDinhPhai tbody td.rowActions:last-child{position:static;box-shadow:none;}
 table.cotDauDinh.chiCot1 thead th:nth-child(2),table.cotDauDinh.chiCot1 tbody td:nth-child(2){position:static;box-shadow:none;}
+
+/* Số máy, bảo hành ở dòng bán; khối thu tiền ngay; thanh tra bảo hành */
+.itemRowBH{display:grid;grid-template-columns:1fr 140px;gap:8px;grid-column:1/-1;order:2;} /* luôn nằm dưới hàng SL, giá */
+.itemRowBH[hidden],.thuNgay [hidden]{display:none;}
+.thuNgay{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);}
+#view-baohanh h3{margin:16px 0 8px;font-size:15px;}
+#formBaoHanh .oTim{flex:1 1 220px;}
+@media (max-width:560px){.itemRowBH{grid-template-columns:1fr 110px;}}
+@media (max-width:640px){.itemRowGrid .itemRowDel{order:3;}}
+/* Kết quả bảo hành trên điện thoại xếp thẻ: cột Bảo hành không bị khuất bên phải */
+@media (max-width:600px){
+  #kqBaoHanh table,#kqBaoHanh tbody,#kqBaoHanh tr,#kqBaoHanh td{display:block;width:auto;min-width:0;}
+  #kqBaoHanh thead{display:none;}
+  #kqBaoHanh tbody tr{border-bottom:1px solid var(--line);padding:8px 0;}
+  #kqBaoHanh tbody td{display:flex;justify-content:space-between;gap:12px;border:none;padding:3px 10px;text-align:right;white-space:normal;word-break:break-word;}
+  #kqBaoHanh tbody td::before{content:attr(data-label);color:var(--ink-soft);text-align:left;flex:none;}
+  #kqBaoHanh .khungDongTra{max-height:65vh;overflow:auto;}
+}

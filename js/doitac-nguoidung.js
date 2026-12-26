@@ -68,7 +68,14 @@ function saveDoiTacUI(loai, id) {
   if (isKH) { const v = document.getElementById('fHanMucDT').value; data.HanMucNo = v.trim() ? parseSoTien(v) : ''; }
   if (id) data[isKH ? 'MaKH' : 'MaNCC'] = id;
   if (isKH) data.TenKH = ten; else data.TenNCC = ten;
-  apiCall(isKH ? 'saveKhachHang' : 'saveNhaCungCap', { data }).then(() => { closeModal(); showToast('Đã lưu.'); if (isKH) renderKhachHangTable(); else renderNhaCungCapTable(); }).catch(err => showToast('Lỗi: ' + err.message));
+  return guiDoiTac(isKH, data);
+}
+function guiDoiTac(isKH, data) {
+  return apiCall(isKH ? 'saveKhachHang' : 'saveNhaCungCap', { data }).then(() => { closeModal(); showToast('Đã lưu.'); if (isKH) renderKhachHangTable(); else renderNhaCungCapTable(); }).catch(async err => {
+    const h = /^TRUNG_MST: ([\s\S]+)$/.exec(String(err.message || ''));
+    if (!h) return showToast('Lỗi: ' + err.message);
+    if (await xacNhan({ tieuDe: 'Trùng mã số thuế', kieu: 'canhBao', nhanDongY: 'Vẫn lưu', nhanHuy: 'Quay lại sửa', noiDung: h[1] + '\n\nLưu thêm sẽ tách công nợ thành 2 nơi. Chỉ lưu khi đây thật sự là 2 đối tượng khác nhau.' })) return guiDoiTac(isKH, { ...data, choPhepTrungMST: true });
+  });
 }
 async function deleteDoiTac(loai, id) {
   const isKH = loai === 'kh';

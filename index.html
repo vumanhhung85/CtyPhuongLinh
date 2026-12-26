@@ -20,7 +20,7 @@
 <meta name="apple-mobile-web-app-title" content="QL Phương Linh">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* Áp giao diện sáng/tối trước khi vẽ trang để không bị nháy trắng */try{var _m=localStorage.getItem('pl_theme');document.documentElement.dataset.theme=(_m==='toi'||(_m!=='sang'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light';}catch(e){}</script>
-<link rel="stylesheet" href="css/app.css?v=20261226c">
+<link rel="stylesheet" href="css/app.css?v=20261226d">
 <!-- xlsx / pdf.js / tesseract.js tải khi cần (caiThuVien) — không nạp sẵn ở đây để app mở nhanh. -->
 </head>
 <body>
@@ -63,6 +63,7 @@
       <button data-quyen="bh" data-tab="trahang"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Trả hàng</span></button>
       <button data-quyen="tc" data-tab="kiemke"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3h6v3H9z"/><path d="M8.5 12l2 2 4.5-4.5M8.5 17.5h7"/></svg><span>Kiểm kê kho</span></button>
       <button data-tab="suachua"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.6-.6-.6-2.6z"/></svg><span>Sửa chữa</span></button>
+      <button data-tab="baohanh"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.500-3.400 7.800-8 9-4.600-1.200-8-4.500-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-4.500"/></svg><span>Bảo hành</span></button>
       <button data-tab="giacong"><svg viewBox="0 0 24 24"><path d="M12 2l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5M3 17l9 5 9-5"/></svg><span>Gia công</span></button>
       <div class="sbGroup" data-quyen="bh">Tài chính</div>
       <button data-quyen="tc" data-tab="soquy"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20M16 15h2M6 6V4h12v2"/></svg><span>Sổ quỹ</span></button>
@@ -258,6 +259,18 @@
             </select>
           </div>
           <div class="tableWrap" id="suaChuaTableWrap"></div>
+        </div>
+      </section>
+
+      <!-- ---------- BẢO HÀNH ---------- -->
+      <section class="view" id="view-baohanh">
+        <div class="subhead"><h2 class="viewTitle">Tra cứu bảo hành</h2></div>
+        <div class="khung">
+          <form class="toolbar" id="formBaoHanh">
+            <input type="text" id="timBH" class="oTim" placeholder="Tên khách, SĐT, số máy, số phiếu, số HĐ, tên hàng" aria-label="Từ khoá tra bảo hành">
+            <button class="btn" type="submit">Tra cứu</button>
+          </form>
+          <div id="kqBaoHanh"><p class="muted">Gõ ít nhất 2 ký tự rồi bấm Tra cứu.</p></div>
         </div>
       </section>
 
@@ -685,26 +698,26 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- Thứ tự nạp quan trọng: config -> core (hàm dùng chung) -> shell (đăng nhập, chuyển tab) -> các nghiệp vụ. -->
-<script src="js/config.js?v=20261226c"></script>
-<script src="js/core.js?v=20261226c"></script>
-<script src="js/giao-dien.js?v=20261226c"></script>
-<script src="js/shell.js?v=20261226c"></script>
-<script src="js/tong-quan.js?v=20261226c"></script>
-<script src="js/danhmuc.js?v=20261226c"></script>
-<script src="js/phieu-form.js?v=20261226c"></script>
-<script src="js/in-an.js?v=20261226c"></script>
-<script src="js/nhap-xuat.js?v=20261226c"></script>
-<script src="js/baogia.js?v=20261226c"></script>
-<script src="js/kiemke.js?v=20261226c"></script>
-<script src="js/tra-hang.js?v=20261226c"></script>
-<script src="js/suachua-giacong.js?v=20261226c"></script>
-<script src="js/congno-soquy.js?v=20261226c"></script>
-<script src="js/baocao.js?v=20261226c"></script>
-<script src="js/baocao-chot.js?v=20261226c"></script>
-<script src="js/thu-chi-no.js?v=20261226c"></script>
-<script src="js/khoa-so.js?v=20261226c"></script>
-<script src="js/doitac-nguoidung.js?v=20261226c"></script>
-<script src="js/dongbo-hd.js?v=20261226c"></script>
-<script src="js/caidat.js?v=20261226c"></script>
+<script src="js/config.js?v=20261226d"></script>
+<script src="js/core.js?v=20261226d"></script>
+<script src="js/giao-dien.js?v=20261226d"></script>
+<script src="js/shell.js?v=20261226d"></script>
+<script src="js/tong-quan.js?v=20261226d"></script>
+<script src="js/danhmuc.js?v=20261226d"></script>
+<script src="js/phieu-form.js?v=20261226d"></script>
+<script src="js/in-an.js?v=20261226d"></script>
+<script src="js/nhap-xuat.js?v=20261226d"></script>
+<script src="js/baogia.js?v=20261226d"></script>
+<script src="js/kiemke.js?v=20261226d"></script>
+<script src="js/tra-hang.js?v=20261226d"></script>
+<script src="js/suachua-giacong.js?v=20261226d"></script>
+<script src="js/congno-soquy.js?v=20261226d"></script>
+<script src="js/baocao.js?v=20261226d"></script>
+<script src="js/baocao-chot.js?v=20261226d"></script>
+<script src="js/thu-chi-no.js?v=20261226d"></script>
+<script src="js/khoa-so.js?v=20261226d"></script>
+<script src="js/doitac-nguoidung.js?v=20261226d"></script>
+<script src="js/dongbo-hd.js?v=20261226d"></script>
+<script src="js/caidat.js?v=20261226d"></script>
 </body>
 </html>

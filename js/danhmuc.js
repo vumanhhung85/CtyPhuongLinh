@@ -59,6 +59,7 @@ function openEditHH(maHH) {
       <div class="field"><label>Tồn kho tối thiểu (cảnh báo)</label><input id="fTonToiThieu" type="number" value="${item ? item.TonKhoToiThieu : 0}"></div>
       <div class="field"><label>Đơn vị nhập lớn (nếu có — VD: Cuộn)</label><input id="fDVTNhap" value="${item ? thoat(item.DVTNhap) : ''}" placeholder="Để trống nếu không có"></div>
       <div class="field span2"><label>1 [Đơn vị nhập lớn] = ? [Đơn vị tính bán lẻ] <span class="muted">(VD: 1 Cuộn = 300 Mét — để trống hoặc 0 nếu không dùng đơn vị nhập lớn)</span></label><input id="fHeSoQuyDoi" type="number" min="0" step="0.01" value="${item ? item.HeSoQuyDoi || '' : ''}"></div>
+      <div class="field"><label>Bảo hành khi bán (tháng)</label><input id="fBaoHanh" type="number" min="0" max="600" step="1" value="${item && item.BaoHanhThang !== '' && item.BaoHanhThang != null ? item.BaoHanhThang : ''}" placeholder="Để trống: chưa khai"></div>
       <div class="field span2"><label>Ghi chú</label><input id="fGhiChu" value="${item ? thoat(item.GhiChu) : ''}"></div>
     </div>
     ${item && item.Loai === 'HangHoa' ? `
@@ -89,7 +90,8 @@ function saveHH(maHH) {
     TonKhoToiThieu: Number(document.getElementById('fTonToiThieu').value) || 0,
     GhiChu: document.getElementById('fGhiChu').value.trim(),
     DVTNhap: document.getElementById('fDVTNhap').value.trim(),
-    HeSoQuyDoi: Number(document.getElementById('fHeSoQuyDoi').value) || 0
+    HeSoQuyDoi: Number(document.getElementById('fHeSoQuyDoi').value) || 0,
+    BaoHanhThang: document.getElementById('fBaoHanh').value.trim()
   };
   if (baoLoiForm(!data.TenHH ? [{ el: 'fTenHH', msg: 'Nhập tên hàng hoá / dịch vụ' }] : [])) return;
   apiCall('saveHangHoa', { data }).then(res => {

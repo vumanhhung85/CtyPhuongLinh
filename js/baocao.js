@@ -12,6 +12,7 @@ function renderBaoCao() {
     veKpi('baocaoCards', [
       { label: 'Tổng doanh thu (trước thuế)', val: fmtMoney(d.doanhThu), mau: 'blue' },
       { label: 'Lợi nhuận gộp', val: fmtMoney(d.loiNhuanGop), mau: d.loiNhuanGop >= 0 ? 'green' : 'red' },
+      { label: 'Lãi ròng (đã trừ chi phí)', val: fmtMoney(d.loiNhuanRong), mau: d.loiNhuanRong >= 0 ? 'green' : 'red', phu: 'Chi phí ' + vnd(d.tongChiPhi) },
       { label: 'Tổng nhập kho (trước thuế)', val: fmtMoney(d.tongNhap), mau: 'navy' },
       { label: 'Thuế GTGT đầu ra − đầu vào', val: fmtMoney((Number(d.thueDauRa) || 0) - (Number(d.thueDauVao) || 0)), mau: 'orange' }
     ]);
@@ -22,6 +23,7 @@ function renderBaoCao() {
       ...(d.hangBanTraLai ? [{ label: '— Hàng bán bị trả lại (đã trừ ở trên)', val: '−' + fmtMoney(d.hangBanTraLai), cls: 'warn' }] : []),
       ...(d.hangMuaTraLai ? [{ label: '— Hàng trả nhà cung cấp (đã trừ vào tổng nhập)', val: '−' + fmtMoney(d.hangMuaTraLai), cls: 'warn' }] : []),
       ...(d.giaVonVatTu ? [{ label: '— Giá vốn linh kiện, vật tư (đã trừ vào lợi nhuận)', val: '−' + fmtMoney(d.giaVonVatTu), cls: 'warn' }] : []),
+      ...Object.entries(d.chiPhiTheoNhom || {}).map(([n, v]) => ({ label: '— Chi phí ' + nhomMucLabel('Chi', n).toLowerCase() + ' (trừ vào lãi ròng)', val: '−' + fmtMoney(v), cls: 'warn' })),
       { label: 'Thuế GTGT đầu ra (thu hộ)', val: fmtMoney(d.thueDauRa), cls: 'warn' },
       { label: 'Thuế GTGT đầu vào (được khấu trừ)', val: fmtMoney(d.thueDauVao), cls: 'warn' },
       { label: 'Số phiếu xuất bán', val: d.soPhieuXuat, cls: '' },

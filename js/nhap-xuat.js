@@ -46,31 +46,60 @@ function drawNhapKhoTable() {
         <td>${fmtMoney(n.TongTien)}</td><td>${fmtMoney(n.DaTra)}</td>
         <td>${oConNo(conNoNhap(n), n, 'Đã trả đủ')}</td>
         <td class="muted">${thoat(n.NguoiTao || '')}</td>
-        <td class="rowActions"><button class="iconBtn" title="In phiếu nhập kho" onclick="inPhieuNhapKho('${n.IDPhieu}')">${ICON_IN}</button><button class="iconBtn" title="Xem" onclick="viewPhieuNhapXuat('nhap','${n.IDPhieu}')">${ICON_XEM}</button>${daKhoaSo(n.Ngay) ? oKhoaSo() : `<button class="iconBtn iconDanger" title="Xoá" onclick="xoaPhieuUI('nhap','${n.IDPhieu}')">${ICON_XOA}</button>`}</td>
+        <td class="rowActions"><button class="iconBtn" title="In phiếu nhập kho" onclick="inPhieuNhapKho('${n.IDPhieu}')">${ICON_IN}</button><button class="iconBtn" title="Xem" onclick="viewPhieuNhapXuat('nhap','${n.IDPhieu}')">${ICON_XEM}</button>${daKhoaSo(n.Ngay) ? '' : `<button class="iconBtn" title="Sửa phiếu" onclick="openSuaPhieuNhapForm('${n.IDPhieu}')">${ICON_SUA}</button>`}${daKhoaSo(n.Ngay) ? oKhoaSo() : `<button class="iconBtn iconDanger" title="Xoá" onclick="xoaPhieuUI('nhap','${n.IDPhieu}')">${ICON_XOA}</button>`}</td>
       </tr>`; }).join('')}
     </tbody></table>`;
 }
 document.getElementById('btnAddNhap').addEventListener('click', openPhieuNhapForm);
 
-function openPhieuNhapForm() {
-  const doiTacOptions = STATE.nhaCungCapList.map(d => `<option value="${d.MaNCC}" data-ten="${thoat(d.TenNCC)}">${thoat(d.TenNCC)}</option>`).join('');
+// Một biểu mẫu cho cả tạo mới và sửa phiếu nhập.
+function openPhieuNhapForm() { veFormPhieuNhap(); }
+function openSuaPhieuNhapForm(idPhieu) {
+  const phieu = STATE.nhapKhoList.find(p => p.IDPhieu === idPhieu);
+  if (!phieu) return;
+  apiCall('getNhapKhoDetail', { idPhieu }).then(res => veFormPhieuNhap(phieu, res.items || [])).catch(err => showToast('Lỗi: ' + err.message));
+}
+function veFormPhieuNhap(phieu, items) {
+  const p = phieu || {};
+  const doiTacOptions = STATE.nhaCungCapList.map(d => `<option value="${d.MaNCC}" data-ten="${thoat(d.TenNCC)}" ${d.MaNCC === p.MaNCC ? 'selected' : ''}>${thoat(d.TenNCC)}</option>`).join('');
   openModal(`
     <button class="modalClose" onclick="closeModal()">&times;</button>
-    <h3>Tạo phiếu nhập kho</h3>
+    <h3>${phieu ? 'Sửa phiếu nhập kho ' + thoat(maCT(phieu)) : 'Tạo phiếu nhập kho'}</h3>
+    ${phieu ? `<p class="muted">Sửa xong, tồn kho và giá vốn bình quân tính lại. Số tiền đã trả nhà cung cấp giữ nguyên.</p>` : ''}
     <div class="formGrid">
-      <div class="field"><label>Ngày</label><input type="date" id="fNgay" value="${todayISO()}"></div>
+      <div class="field"><label>Ngày</label><input type="date" id="fNgay" value="${p.Ngay || todayISO()}"></div>
       <div class="field"><label>Nhà cung cấp</label><select id="fDoiTac" onchange="document.getElementById('goiYHan').textContent=chuGoiYHan('NCC',this.value)"><option value="">-- Chọn hoặc để trống --</option>${doiTacOptions}</select></div>
-      <div class="field"><label>Số hoá đơn mua vào (đầu vào)</label><input id="fSoHD" placeholder="Số hoá đơn từ nhà cung cấp"></div>
-      ${oHanPhieu('NCC')}
-      <div class="field span2"><label>Ghi chú</label><input id="fGhiChuPhieu"></div>
+      <div class="field"><label>Số hoá đơn mua vào (đầu vào)</label><input id="fSoHD" value="${thoat(p.SoHDMuaVao || '')}" placeholder="Số hoá đơn từ nhà cung cấp"></div>
+      ${phieu ? oHanPhieu('NCC', phieu.HanThanhToan, phieu.MaNCC) : oHanPhieu('NCC')}
+      <div class="field span2"><label>Ghi chú</label><input id="fGhiChuPhieu" value="${thoat(p.GhiChu || '')}"></div>
     </div>
     <div id="nhapItemsContainer"></div>
-    <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" onclick="luuMotLan(submitPhieuNhap)">Lưu phiếu</button></div>
+    <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" id="btnLuuNhap" onclick="luuMotLan(${phieu ? `() => submitPhieuNhap('${phieu.IDPhieu}')` : 'submitPhieuNhap'})">${phieu ? 'Lưu thay đổi' : 'Lưu phiếu'}</button></div>
   `);
   renderItemsTableInto('nhapItemsContainer', 'gia_von');
-  addItemRowInto('nhapItemsContainer', 'gia_von');
+  if (items && items.length) items.forEach(it => addItemRowInto('nhapItemsContainer', 'gia_von', it));
+  else addItemRowInto('nhapItemsContainer', 'gia_von');
+  recalcGrandTotalGeneric('nhapItemsContainer');
 }
-async function submitPhieuNhap() {
+// Sửa phiếu nhập: máy chủ hỏi lại khi số hoá đơn trùng phiếu khác, hoặc khi giảm số lượng hàng đã xuất làm âm kho.
+function guiSuaPhieuNhap(idPhieu, data) {
+  return apiCall('suaPhieuNhap', { idPhieu, data }).then(res => {
+    closeModal(); showToast('Đã lưu thay đổi phiếu nhập.');
+    const i = STATE.nhapKhoList.findIndex(p => p.IDPhieu === idPhieu);
+    if (i >= 0) STATE.nhapKhoList[i] = res.phieu;
+    mergeTonKhoVaoState(res.tonKhoCapNhat);
+    drawNhapKhoTable(); drawHangHoaTable(); nhayDong(idPhieu);
+  }).catch(async err => {
+    const msg = String(err.message || ''), h = /^(HOA_DON_DA_NHAP|TON_KHO_SE_AM): ([\s\S]+)$/.exec(msg);
+    if (!h) { showToast('Lỗi: ' + msg.replace(/^(PHIEU_CO_TRA_HANG|PHIEU_DA_THU_CHI|DA_KHOA_SO):\s*/, '')); return; }
+    const am = h[1] === 'TON_KHO_SE_AM';
+    if (await xacNhan({ tieuDe: am ? 'Sửa như vậy sẽ làm âm kho' : 'Số hoá đơn này đã có phiếu nhập', noiDung: h[2] + (am ? '\n\nChỉ lưu khi chắc phiếu nhập cũ ghi sai số lượng.' : '\n\nChỉ lưu tiếp khi chắc chắn đây là hoá đơn KHÁC.'), kieu: 'canhBao', nhanDongY: 'Vẫn lưu', nhanHuy: 'Không lưu' })) {
+      return guiSuaPhieuNhap(idPhieu, { ...data, [am ? 'choPhepTonKhoAm' : 'choPhepTrungSoHD']: true });
+    }
+  });
+}
+async function submitPhieuNhap(idSua) {
+  if (typeof idSua !== 'string') idSua = '';
   const loi = loiDongHang('nhapItemsContainer');
   if (!document.getElementById('fNgay').value) loi.unshift({ el: 'fNgay', msg: 'Chọn ngày lập phiếu' });
   loi.unshift(...loiHanPhieu());
@@ -83,7 +112,11 @@ async function submitPhieuNhap() {
     MaNCC: doiTacSel.value, TenNCC: doiTacOpt ? doiTacOpt.dataset.ten : '',
     SoHDMuaVao: document.getElementById('fSoHD').value, HanThanhToan: document.getElementById('fHanTT').value, items
   };
-  return guiPhieuNhap(data);
+  if (!idSua) return guiPhieuNhap(data);
+  const cu = STATE.nhapKhoList.find(p => p.IDPhieu === idSua) || {}, tongMoi = tongDongHang(items), daTra = Number(cu.DaTra) || 0;
+  if (daTra > tongMoi + 1 && !(await xacNhan({ tieuDe: 'Số đã trả lớn hơn tổng tiền mới', kieu: 'canhBao', nhanDongY: 'Vẫn lưu', nhanHuy: 'Quay lại sửa',
+    noiDung: `Phiếu này đã trả ${vnd(daTra)}, sửa xong tổng tiền chỉ còn ${vnd(tongMoi)}. Phần dư ${vnd(daTra - tongMoi)} sẽ hiện ở mục cần hoàn.` }))) return;
+  return guiSuaPhieuNhap(idSua, data);
 }
 function guiPhieuNhap(data) {
   return apiCall('saveNhapKho', { data }).then(res => {
@@ -175,10 +208,20 @@ function openPhieuXuatForm() {
       <div class="field span2"><label>Ghi chú</label><input id="fGhiChuPhieu"></div>
     </div>
     <div id="xuatItemsContainer"></div>
+    <div class="formGrid thuNgay">
+      <div class="field"><label for="fThuPT">Khách trả ngay</label><select id="fThuPT" onchange="doiThuNgay()"><option value="">Chưa thu (ghi nợ)</option>${LUA_CHON_PT}</select></div>
+      <div class="field" id="oThuSo" hidden><label for="fThuSo">Số tiền thu</label><input type="text" inputmode="numeric" class="moneyInput" id="fThuSo" placeholder="Để trống: thu đủ"></div>
+      <div class="muted span2" id="nhacThuCK" hidden>Nếu ngân hàng đã báo khoản này về Sổ quỹ thì để "Chưa thu", rồi dùng nút "Gán vào phiếu" ở Sổ quỹ để khỏi ghi tiền 2 lần.</div>
+    </div>
     <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" onclick="luuMotLan(submitPhieuXuat)">Lưu phiếu</button></div>
   `);
   renderItemsTableInto('xuatItemsContainer', 'gia_ban');
   addItemRowInto('xuatItemsContainer', 'gia_ban');
+}
+function doiThuNgay() {
+  const pt = document.getElementById('fThuPT').value;
+  document.getElementById('oThuSo').hidden = !pt;
+  document.getElementById('nhacThuCK').hidden = pt !== 'ChuyenKhoan';
 }
 // Chọn khách -> điền sẵn MST trong danh mục (phiếu thiếu MST thì lúc nhập bảng kê không biết là hoá đơn đã có). Số gõ tay thì giữ.
 function dienMSTKhach(ma) {
@@ -201,9 +244,15 @@ async function submitPhieuXuat() {
     MSTKhachHang: document.getElementById('fMSTKhach').value, HanThanhToan: document.getElementById('fHanTT').value, items
   };
   if (_baoGiaDangChuyen) data.IDBaoGia = _baoGiaDangChuyen;
-  if (!(await hoiHanMuc(data.MaKH, tongDongHang(items)))) return;
+  const ptThu = document.getElementById('fThuPT').value, soThu = parseSoTien(document.getElementById('fThuSo').value), tongPhieu = tongDongHang(items);
+  if (ptThu) {
+    if (soThu > tongPhieu + 1) { baoLoiForm([{ el: 'fThuSo', msg: 'Số thu lớn hơn tổng tiền phiếu ' + vnd(tongPhieu) }]); return; }
+    data.thuNgay = { PhuongThuc: ptThu }; if (soThu) data.thuNgay.SoTien = soThu;
+  }
+  if (!(await hoiHanMuc(data.MaKH, ptThu ? tongPhieu - (soThu || tongPhieu) : tongPhieu))) return;
   return apiCall('saveXuatBan', { data }).then(res => {
-    closeModal(); showToast(`Đã lưu phiếu xuất bán ${res && res.phieu ? maCT(res.phieu) : ''}${res && res.idBaoGia ? ' — báo giá chuyển sang "Đã chốt"' : ''}.`, thamSoHoanTac('xuat', res && (res.idPhieu || (res.phieu && res.phieu.IDPhieu))));
+    const q = res && res.banGhiQuy;
+    closeModal(); showToast(`Đã lưu phiếu xuất bán ${res && res.phieu ? maCT(res.phieu) : ''}${q ? `, đã thu ${vnd(q.SoTien)} (${maCT(q)})` : ''}${res && res.idBaoGia ? ' — báo giá chuyển sang "Đã chốt"' : ''}.`, thamSoHoanTac('xuat', res && (res.idPhieu || (res.phieu && res.phieu.IDPhieu)), q && q.IDPhieu));
     if (res && res.idBaoGia) daChotBaoGiaTrongState(res.idBaoGia, res.idPhieu);
     _baoGiaDangChuyen = null;
     if (res && res.phieu) {
@@ -220,12 +269,13 @@ async function submitPhieuXuat() {
 
 // Nút "Hoàn tác" trên thông báo sau khi TẠO phiếu: xoá lại đúng phiếu vừa tạo (server tự hoàn tồn kho, mở lại báo giá nếu có).
 // Chỉ có cho thao tác tạo mới; xoá phiếu thì không hoàn tác được (xem xoaPhieuUI).
-function thamSoHoanTac(loai, idPhieu) {
+function thamSoHoanTac(loai, idPhieu, idThu) {
   if (!idPhieu) return undefined;
-  return { nhan: 'Hoàn tác', ms: 9000, fn: () => hoanTacTaoPhieu(loai, idPhieu) };
+  return { nhan: 'Hoàn tác', ms: 9000, fn: () => hoanTacTaoPhieu(loai, idPhieu, idThu) };
 }
-function hoanTacTaoPhieu(loai, idPhieu) {
-  apiCall(loai === 'nhap' ? 'xoaPhieuNhap' : 'xoaPhieuXuat', { idPhieu }).then(() => {
+function hoanTacTaoPhieu(loai, idPhieu, idThu) {
+  // Phiếu có thu tiền ngay: huỷ khoản thu trước rồi mới xoá được phiếu.
+  (idThu ? apiCall('huyThanhToan', { idPhieu: idThu }) : Promise.resolve()).then(() => apiCall(loai === 'nhap' ? 'xoaPhieuNhap' : 'xoaPhieuXuat', { idPhieu })).then(() => {
     showToast('Đã hoàn tác: phiếu vừa tạo đã bị xoá, tồn kho trả về như cũ.');
     if (loai === 'nhap') renderNhapKhoTable(); else renderXuatBanTable();
     renderHangHoaTable();

@@ -491,3 +491,25 @@ function luuTrangThaiGC(idPhieu) {
   const ngayHoanThanh = document.getElementById('fNgayHoanThanhGC').value;
   apiCall('capNhatTrangThaiGiaCong', { idPhieu, trangThai, ngayHoanThanh }).then(() => { closeModal(); showToast('Đã cập nhật trạng thái.'); renderGiaCongTable(); }).catch(err => showToast('Lỗi: ' + err.message));
 }
+
+/* ================= TRA CỨU BẢO HÀNH ================= */
+const nhanBaoHanh = x => (x.hetHan ? (x.conHan ? `<span class="tag good">Còn đến ${fmtDate(x.hetHan)}</span>` : `<span class="tag bad">Hết ${fmtDate(x.hetHan)}</span>`) : '<span class="muted">Không có / chưa khai</span>');
+let _lanTraBH = 0;
+function traBaoHanhUI(e) {
+  if (e) e.preventDefault();
+  const q = document.getElementById('timBH').value.trim(), w = document.getElementById('kqBaoHanh'), lan = ++_lanTraBH;
+  if (q.length < 2) { w.innerHTML = '<p class="muted">Gõ ít nhất 2 ký tự rồi bấm Tra cứu.</p>'; return; }
+  w.innerHTML = '<p class="muted">Đang tra…</p>';
+  apiCall('traBaoHanh', { tuKhoa: q }).then(r => {
+    if (lan !== _lanTraBH) return; // kết quả của lần tra cũ về muộn thì bỏ
+    if (!r.ban.length && !r.sua.length) { w.innerHTML = `<p class="muted">Không thấy hàng đã bán hay phiếu sửa chữa nào khớp "${thoat(q)}".</p>`; return; }
+    const khach = x => `${thoat(x.tenKH || 'Khách lẻ')}${x.sdt ? `<div class="muted">${thoat(x.sdt)}</div>` : ''}`;
+    w.innerHTML = `${r.conNua ? '<p class="muted">Nhiều kết quả, chỉ hiện 100 dòng mới nhất. Gõ cụ thể hơn để thu hẹp.</p>' : ''}
+      ${r.ban.length ? `<h3>Hàng đã bán (${r.ban.length})</h3><div class="tableWrap khungDongTra"><table><thead><tr><th>Hàng hoá</th><th>Số máy</th><th>Khách hàng</th><th>Ngày bán</th><th>Phiếu</th><th>Bảo hành</th></tr></thead><tbody>
+        ${r.ban.map(x => `<tr><td data-label="Hàng hoá"><span>${thoat(x.ten)}<div class="muted">SL ${fmtSoLuong(x.sl)} ${thoat(x.dvt)}${Number(x.daTra) ? `, đã trả lại ${fmtSoLuong(x.daTra)}` : ''}</div></span></td><td data-label="Số máy">${thoat(x.serial || '—')}</td><td data-label="Khách hàng"><span>${khach(x)}</span></td><td data-label="Ngày bán">${fmtDate(x.ngay)}</td><td data-label="Phiếu"><span>${thoat(x.soCT || x.id)}${x.soHD ? `<div class="muted">HĐ ${thoat(x.soHD)}</div>` : ''}</span></td>
+          <td data-label="Bảo hành"><span>${nhanBaoHanh(x)}${x.thang !== '' && x.hetHan ? `<div class="muted">${x.thang} tháng${x.tuDanhMuc ? ', theo danh mục hiện nay' : ''}</div>` : ''}</span></td></tr>`).join('')}</tbody></table></div>` : ''}
+      ${r.sua.length ? `<h3>Đã sửa chữa (${r.sua.length})</h3><div class="tableWrap khungDongTra"><table><thead><tr><th>Thiết bị</th><th>Khách hàng</th><th>Ngày xong</th><th>Phiếu</th><th>Bảo hành</th></tr></thead><tbody>
+        ${r.sua.map(x => `<tr><td data-label="Thiết bị">${thoat(x.ten || '—')}</td><td data-label="Khách hàng"><span>${khach(x)}</span></td><td data-label="Ngày xong">${fmtDate(x.ngay)}</td><td data-label="Phiếu">${thoat(x.soCT || x.id)}</td><td data-label="Bảo hành">${nhanBaoHanh(x)}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+  }).catch(err => { if (lan === _lanTraBH) { w.innerHTML = ''; showToast('Lỗi: ' + err.message); } });
+}
+document.getElementById('formBaoHanh').addEventListener('submit', traBaoHanhUI);

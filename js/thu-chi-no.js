@@ -122,12 +122,19 @@ const hoiNgaySom = ngayPhieu => xacNhan({ tieuDe: 'Ngày tiền sớm hơn ngày
 
 /* ================= BIỂU MẪU THU NỢ / TRẢ NỢ ================= */
 const TN = { mo: null, tuoi: null }; // mo: { loaiDT, dt, no, khoaGui, tuGo, dsDT }
-function moThuNo(loaiDT, khoa, chonPhieu, ptDau) {
+// Gán khoản chuyển khoản chưa khớp: dùng lại biểu mẫu thu nợ, số tiền, ngày, phương thức lấy theo khoản đó.
+function moGanKhoan(idKhoan) {
+  const r = (STATE.soQuyList || []).find(x => x.IDPhieu === idKhoan);
+  if (!r) return;
+  moThuNo('KH', '', '', '', r);
+}
+function moThuNo(loaiDT, khoa, chonPhieu, ptDau, gan) {
   const u = DT_UI[loaiDT];
-  TN.mo = { loaiDT, dt: null, no: null, khoaGui: taoKhoaGui(), tuGo: false, dsDT: null };
+  TN.mo = { loaiDT, dt: null, no: null, khoaGui: taoKhoaGui(), tuGo: !!gan, dsDT: null, gan: gan || null };
   openModal(`
     <button class="modalClose" onclick="closeModal()">&times;</button>
-    <h3>${u.nut}</h3>
+    <h3>${gan ? 'Gán khoản chuyển khoản vào phiếu' : u.nut}</h3>
+    ${gan ? `<div class="hopGhiChu">${thoat(maCT(gan))}, ${fmtDate(gan.Ngay)}: <b>${vnd(gan.SoTien)}</b><br>${thoat(String(gan.MoTa || '').replace('[Chưa khớp tự động]', '').trim())}</div>` : ''}
     <div class="formGrid">
       <div class="field span2 oCombo"><label for="tnoDT">${u.Ten}</label><input type="text" id="tnoDT" placeholder="Gõ tên hoặc MST"><div class="hhComboList" id="tnoDTList"></div></div>
       <div class="span2" id="tnoTom"></div>
@@ -137,7 +144,7 @@ function moThuNo(loaiDT, khoa, chonPhieu, ptDau) {
       <div class="field"><label for="tnoMoTa">Ghi chú</label><input id="tnoMoTa" placeholder="Không bắt buộc"></div>
     </div>
     <div id="tnoDs"></div>
-    <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" id="tnoLuu" onclick="luuThuNo()" disabled>Lưu ${u.chungTu}</button></div>
+    <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" id="tnoLuu" onclick="luuThuNo()" disabled>${gan ? 'Gán vào phiếu' : 'Lưu ' + u.chungTu}</button></div>
   `);
   const t = TN.mo, input = document.getElementById('tnoDT');
   const nap = () => t.dsDT || (t.dsDT = apiCall('getDoiTuongCongNo', { loaiDT }).then(ds => {
@@ -151,16 +158,18 @@ function moThuNo(loaiDT, khoa, chonPhieu, ptDau) {
   });
   document.getElementById('tnoSoTien').addEventListener('input', () => { t.tuGo = true; chiaThuNo(parseSoTien(document.getElementById('tnoSoTien').value)); });
   veThuNo();
+  if (gan) { const so = document.getElementById('tnoSoTien'), ngay = document.getElementById('tnoNgay'); so.value = soVN(gan.SoTien); so.readOnly = true; ngay.value = gan.Ngay; }
   if (khoa) { const d = timDoiTac(loaiDT, khoa); t.dt = { khoa, ma: d ? khoa : '', ten: d ? d[u.tenCot] : '' }; input.value = t.dt.ten; return napNoDoiTac(chonPhieu, ptDau); }
   input.focus();
 }
 function napNoDoiTac(chonPhieu, ptDau) {
   const t = TN.mo, khoa = t.dt.khoa;
-  t.no = null; t.tuGo = false; document.getElementById('tnoSoTien').value = ''; veThuNo();
+  t.no = null; t.tuGo = !!t.gan; document.getElementById('tnoSoTien').value = t.gan ? soVN(t.gan.SoTien) : ''; veThuNo();
   return apiCall('getThongTinNo', { loaiDT: t.loaiDT, khoa }).then(no => {
     if (TN.mo !== t || !t.dt || t.dt.khoa !== khoa || !document.getElementById('tnoDs')) return;
     t.no = no; t.dt.ma = no.ma; t.dt.ten = no.ten; document.getElementById('tnoDT').value = no.ten;
     veThuNo();
+    if (t.gan) chiaThuNo(Number(t.gan.SoTien));
     if (ptDau === 'UngTruoc' && no.ungTruoc > 0 && no.phieu.length) { document.getElementById('tnoPT').value = 'UngTruoc'; doiPTThuNo(); }
     else if (chonPhieu) { const i = no.phieu.findIndex(p => p.idPhieu === chonPhieu), o = document.querySelector(`.oThu[data-i="${i}"]`); if (o) { o.value = soVN(no.phieu[i].conNo); suaOThu(); } }
   }).catch(err => showToast('Lỗi: ' + err.message));
@@ -173,11 +182,12 @@ function veThuNo() {
       <div><span>Tiền ứng trước</span><b>${vnd(no.ungTruoc)}</b></div></div>`;
   const pt = document.getElementById('tnoPT'), cu = pt.value;
   pt.innerHTML = LUA_CHON_PT + (no && no.ungTruoc > 0 && no.phieu.length ? `<option value="UngTruoc">Trừ vào tiền ứng trước (còn ${vnd(no.ungTruoc)})</option>` : '');
-  pt.value = [...pt.options].some(o => o.value === cu) ? cu : 'TienMat';
-  document.getElementById('tnoNgay').disabled = pt.value === 'UngTruoc';
+  pt.value = t.gan ? t.gan.PhuongThuc : [...pt.options].some(o => o.value === cu) ? cu : 'TienMat';
+  pt.disabled = !!t.gan;
+  document.getElementById('tnoNgay').disabled = !!t.gan || pt.value === 'UngTruoc';
   document.getElementById('tnoLuu').disabled = !no;
   document.getElementById('tnoDs').innerHTML = !no ? '' : !no.phieu.length
-    ? `<div class="hopGhiChu">${thoat(no.ten)} không còn phiếu nợ. Số tiền nhập vào sẽ được ghi là tiền ứng trước.</div><div class="hangTongTra"><div id="tnoTong"></div></div>`
+    ? `<div class="hopGhiChu">${thoat(no.ten)} không còn phiếu nợ. ${t.gan ? 'Chọn khách khác.' : 'Số tiền nhập vào sẽ được ghi là tiền ứng trước.'}</div><div class="hangTongTra"><div id="tnoTong"></div></div>`
     : `<div class="hangTongTra" style="margin-bottom:8px;align-items:center;">${no.phieu.length > 8 ? '<input type="text" class="oTimRong" style="max-width:320px;" placeholder="Tìm trong các phiếu còn nợ" data-bang="tnoBang" oninput="locDongBang(this)">' : `<b>${no.phieu.length} phiếu còn nợ</b>`}
         <button type="button" class="btn secondary small" onclick="chiaHetNo()">${u.dong} hết nợ</button></div>
       <div class="tableWrap khungDongTra" id="tnoBang"><table class="itemsTable bangThuNo"><thead><tr><th>Phiếu</th><th>Hạn trả</th><th class="num">Còn nợ</th><th class="num">${u.dong} lần này</th></tr></thead><tbody>
@@ -199,6 +209,7 @@ function suaOThu() {
   tongThuNo();
 }
 function chiaHetNo() {
+  if (TN.mo.gan) return chiaThuNo(Number(TN.mo.gan.SoTien));
   const t = TN.mo, tong = t.no.phieu.reduce((s, p) => s + p.conNo, 0), so = document.getElementById('tnoPT').value === 'UngTruoc' ? Math.min(tong, t.no.ungTruoc) : tong;
   document.getElementById('tnoSoTien').value = soVN(so); t.tuGo = false; chiaThuNo(so);
 }
@@ -210,12 +221,12 @@ function doiPTThuNo() {
 function tongThuNo() {
   const o = document.getElementById('tnoTong'); if (!o) return;
   const so = parseSoTien(document.getElementById('tnoSoTien').value), chia = tongOThu(), n = dsOThu().filter(x => parseSoTien(x.value)).length, du = so - chia;
-  o.innerHTML = !so && !chia ? '' : `<div class="tongTraSo">Chia cho ${n} phiếu: <b>${fmtMoney(chia)}</b></div>${du > 0 ? `<div class="muted">Còn dư <b>${fmtMoney(du)}</b>${document.getElementById('tnoPT').value === 'UngTruoc' ? '' : ', sẽ hỏi ghi ứng trước'}</div>` : du < 0 ? `<div class="muted"><b class="xau">Chia nhiều hơn số tiền ${fmtMoney(-du)}</b></div>` : ''}`;
+  o.innerHTML = !so && !chia ? '' : `<div class="tongTraSo">Chia cho ${n} phiếu: <b>${fmtMoney(chia)}</b></div>${du > 0 ? `<div class="muted">Còn dư <b>${fmtMoney(du)}</b>${TN.mo.gan ? ', vẫn để là khoản chưa khớp' : document.getElementById('tnoPT').value === 'UngTruoc' ? '' : ', sẽ hỏi ghi ứng trước'}</div>` : du < 0 ? `<div class="muted"><b class="xau">Chia nhiều hơn số tiền ${fmtMoney(-du)}</b></div>` : ''}`;
 }
 async function luuThuNo() {
   const t = TN.mo, no = t.no; if (!no) return;
   const so = parseSoTien(document.getElementById('tnoSoTien').value), pt = document.getElementById('tnoPT').value, ngay = document.getElementById('tnoNgay').value, ung = pt === 'UngTruoc';
-  const loi = ung ? [] : loiNgayTien('tnoNgay');
+  const loi = ung || t.gan ? [] : loiNgayTien('tnoNgay');
   if (so <= 0) loi.push({ el: 'tnoSoTien', msg: 'Nhập số tiền lớn hơn 0' });
   const phanBo = [], phieu = [];
   dsOThu().forEach(o => {
@@ -227,15 +238,17 @@ async function luuThuNo() {
   if (so > 0 && du < 0) loi.push({ el: 'tnoSoTien', msg: 'Số chia cho các phiếu đang lớn hơn số tiền này' });
   if (ung && so > no.ungTruoc) loi.push({ el: 'tnoSoTien', msg: 'Tiền ứng trước chỉ còn ' + vnd(no.ungTruoc) });
   else if (ung && du > 0) loi.push({ el: 'tnoSoTien', msg: 'Còn dư ' + vnd(du) + ', chọn thêm phiếu hoặc giảm số tiền' });
-  if (!ung && du > 0 && !no.ma) loi.push({ el: 'tnoSoTien', msg: `Dư ${vnd(du)}. Đối tác này chưa có trong danh mục nên không ghi ứng trước được` });
+  if (t.gan && !phanBo.length) loi.push({ el: 'tnoSoTien', msg: 'Chưa chia cho phiếu nào. Chọn khách còn phiếu nợ.' });
+  if (!ung && !t.gan && du > 0 && !no.ma) loi.push({ el: 'tnoSoTien', msg: `Dư ${vnd(du)}. Đối tác này chưa có trong danh mục nên không ghi ứng trước được` });
   if (baoLoiForm(loi)) return;
   const muonNhat = phieu.map(p => p.ngay).sort().pop();
-  if (!ung && muonNhat && ngay < muonNhat && !(await hoiNgaySom(muonNhat))) return;
-  if (!ung && du > 0 && !(await hoiUngTruoc(t.loaiDT, du, no.ten))) return;
+  if (!ung && !t.gan && muonNhat && ngay < muonNhat && !(await hoiNgaySom(muonNhat))) return;
+  if (!ung && !t.gan && du > 0 && !(await hoiUngTruoc(t.loaiDT, du, no.ten))) return;
   const nut = document.getElementById('tnoLuu'), cacBang = phanBo.map(x => x.bang); if (!nut || nut.disabled) return; nut.disabled = true;
-  apiCall('saveThanhToan', { data: { loaiDT: t.loaiDT, khoa: no.khoa, Ngay: ngay, PhuongThuc: pt, SoTien: so, MoTa: document.getElementById('tnoMoTa').value.trim(), phanBo, choUngTruoc: du > 0, khoaGui: t.khoaGui } }).then(r => {
+  apiCall('saveThanhToan', { data: { loaiDT: t.loaiDT, khoa: no.khoa, Ngay: ngay, PhuongThuc: pt, SoTien: so, MoTa: document.getElementById('tnoMoTa').value.trim(), phanBo, choUngTruoc: !t.gan && du > 0, khoaGui: t.khoaGui, ...(t.gan ? { idKhoanGan: t.gan.IDPhieu } : {}) } }).then(r => {
     closeModal();
-    if (r.canTru) showToast(`Đã trừ ${vnd(so)} tiền ứng trước vào ${r.soPhieu} phiếu.`);
+    if (r.gan) showToast(`Đã gán ${vnd(so - (r.conLai || 0))} vào ${r.soPhieu} phiếu.${r.conLai ? ` Còn ${vnd(r.conLai)} chưa khớp.` : ''}`);
+    else if (r.canTru) showToast(`Đã trừ ${vnd(so)} tiền ứng trước vào ${r.soPhieu} phiếu.`);
     else showToast(`Đã ghi ${DT_UI[t.loaiDT].chungTu} ${r.soCT}: ${vnd(so)}.`, { nhan: 'In phiếu', ms: 10000, fn: () => inPhieuVuaGhi(r.idPhieu, ngay) });
     lamMoiSauTien(cacBang);
   }).catch(err => loiGhiTien(err, nut, cacBang));

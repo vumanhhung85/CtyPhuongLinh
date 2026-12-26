@@ -64,11 +64,16 @@ function goiApiTho(payload, laLanThuLai) {
       throw err;
     });
 }
+const _dangGui = new Set();
 function apiCall(action, extra) {
   extra = extra || {};
   const payload = Object.assign({ action, token: STATE.token }, extra);
   if (!CONFIG.DA_CAU_HINH) { showToast('Chưa cấu hình địa chỉ máy chủ (API_URL) trong file js/config.js.'); return Promise.reject(new Error('CHUA_CAU_HINH_API_URL')); }
-  return goiApiTho(payload).then(res => {
+  // Bấm đúp nút Lưu: cùng một lệnh ghi, cùng dữ liệu, đang chờ máy chủ thì lần bấm sau bị bỏ qua (không thì ra 2 khách, 2 mặt hàng).
+  const khoaLap = /^(save|sua|capNhat|hoan|apDung)/.test(action) ? action + JSON.stringify(extra) : '';
+  if (khoaLap && _dangGui.has(khoaLap)) return new Promise(() => {});
+  if (khoaLap) _dangGui.add(khoaLap);
+  return goiApiTho(payload).finally(() => _dangGui.delete(khoaLap)).then(res => {
     if (!res.success) {
       // Phiên hết hiệu lực (đăng nhập ở nơi khác / tài khoản bị khoá): xử lý TẬP TRUNG cho mọi lệnh,
       // đưa về màn đăng nhập kèm lời giải thích, thay vì hiện dòng lỗi thô "AUTH_FAILED".

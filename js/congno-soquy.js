@@ -59,6 +59,7 @@ const TEN_BANG_GOC = { XuatBan: 'Xuất bán', NhapKho: 'Nhập kho', SuaChua: '
 const laUng = r => /^UngTruoc:/.test(r.NguonGoc || '');
 const soPhieuGoc = r => (laUng(r) ? 'tiền ứng trước' : r.SoCTGoc || String(r.NguonGoc || '').split(':')[1] || '');
 function nguonGocLabel(r) {
+  if (laChuaKhop(r)) return '<span class="tag bad">Chưa khớp phiếu</span>';
   if (!r.NguonGoc || r.NguonGoc === 'TuDo') return '<span class="muted">Nhập tay</span>';
   const nhom = r.CacDong || [r], doiTac = r.DoiTacGoc ? `<br><span class="muted">${thoat(r.DoiTacGoc)}</span>` : '';
   if (nhom.length > 1) { const p = nhom.map(soPhieuGoc); return `<span title="${thoat(p.join(', '))}">${thoat(p.slice(0, 3).join(', '))}${p.length > 3 ? ` và ${p.length - 3} khoản khác` : ''}</span>${doiTac}`; }
@@ -75,6 +76,8 @@ function gopPhieuQuy(list) {
   // Sổ quỹ xếp mới trước cũ sau nên các dòng trong 1 phiếu bị ngược: trả về đúng thứ tự lúc lập.
   return kq.map(x => { if (x.CacDong.length > 1 && x.CacDong[0].IDPhieu !== x.CacDong[0].MaNhom) x.CacDong.reverse(); return { ...x.CacDong[0], ...x }; });
 }
+// Tiền ngân hàng báo về mà nội dung không khớp phiếu nào.
+const laChuaKhop = r => r.Loai === 'Thu' && r.NhomMuc === 'ThuKhac' && (!r.NguonGoc || r.NguonGoc === 'TuDo') && String(r.MoTa || '').startsWith('[Chưa khớp tự động]');
 // Khoản thu/chi gắn với phiếu: Admin huỷ được khi ghi nhầm (hoặc để xoá phiếu). Khoản nhập tay thì xoá như cũ.
 function nutXoaKhoanQuy(r) {
   if (daKhoaSo(r.Ngay)) return oKhoaSo();
@@ -89,13 +92,13 @@ async function huyThanhToanUI(idPhieu) {
   const laThu = r.Loai === 'Thu';
   const ok = await xacNhan({
     tieuDe: laThu ? 'Huỷ khoản thu này?' : 'Huỷ khoản chi này?', kieu: 'nguyHiem', nhanDongY: 'Huỷ khoản này', nhanHuy: 'Giữ lại',
-    noiDung: `${maCT(r)} — ${fmtDate(r.Ngay)} — ${vnd(nhom.SoTien)} — ${nhom.CacDong.map(soPhieuGoc).join(', ')}\n\n` + (laUng(r) && nhom.CacDong.length === 1 ? 'Dòng này bị xoá khỏi Sổ quỹ và tiền ứng trước của đối tác đổi theo.' : nhom.CacDong.length > 1 ? `Phiếu này gồm ${nhom.CacDong.length} khoản, huỷ là huỷ cả ${nhom.CacDong.length}. Công nợ của các phiếu tăng lại.` : r.MoCoi
+    noiDung: `${maCT(r)} — ${fmtDate(r.Ngay)} — ${vnd(nhom.SoTien)} — ${nhom.CacDong.map(soPhieuGoc).join(', ')}\n\n` + (String(r.MoTa || '').startsWith('[Chưa khớp tự động]') ? 'Khoản này do ngân hàng báo về: huỷ là gỡ khỏi phiếu, tiền vẫn nằm ở Sổ quỹ dưới dạng chưa khớp. Công nợ của phiếu tăng lại.' : laUng(r) && nhom.CacDong.length === 1 ? 'Dòng này bị xoá khỏi Sổ quỹ và tiền ứng trước của đối tác đổi theo.' : nhom.CacDong.length > 1 ? `Phiếu này gồm ${nhom.CacDong.length} khoản, huỷ là huỷ cả ${nhom.CacDong.length}. Công nợ của các phiếu tăng lại.` : r.MoCoi
       ? 'Phiếu này đã bị xoá, khoản tiền đang nằm lại trong Sổ quỹ. Huỷ để số dư quỹ đúng.'
       : ['HoanTienKhach', 'NccHoanTien'].includes(r.NhomMuc) ? 'Đây là tiền hoàn của hàng trả lại. Dòng này bị xoá khỏi Sổ quỹ và phiếu gốc trở lại trạng thái chưa hoàn tiền.'
       : `Dòng này bị xoá khỏi Sổ quỹ và số "${laThu ? 'đã thu' : 'đã trả'}" trên phiếu giảm tương ứng. Công nợ của phiếu tăng lại.`)
   });
   if (!ok) return;
-  apiCall('huyThanhToan', { idPhieu }).then(() => { showToast('Đã huỷ khoản thanh toán.'); renderSoQuy(); }).catch(err => showToast('Lỗi: ' + err.message));
+  apiCall('huyThanhToan', { idPhieu }).then(res => { showToast(res && res.traVe ? 'Đã gỡ khỏi phiếu, khoản tiền trở lại chưa khớp.' : 'Đã huỷ khoản thanh toán.'); renderSoQuy(); }).catch(err => showToast('Lỗi: ' + err.message));
 }
 
 (function initQuyDates() {
@@ -167,7 +170,7 @@ function drawSoQuyTable() {
         <td>${phuongThucLabel(r.PhuongThuc)}</td>
         <td>${nguonGocLabel(r)}</td>
         <td class="muted">${thoat(r.MoTa || '')}</td>
-        <td class="rowActions"><button class="iconBtn" title="In phiếu ${r.Loai === 'Thu' ? 'thu' : 'chi'}" onclick="inPhieuThuChi('${r.IDPhieu}')">${ICON_IN}</button>${nutXoaKhoanQuy(r)}</td>
+        <td class="rowActions"><button class="iconBtn" title="In phiếu ${r.Loai === 'Thu' ? 'thu' : 'chi'}" onclick="inPhieuThuChi('${r.IDPhieu}')">${ICON_IN}</button>${laChuaKhop(r) && !daKhoaSo(r.Ngay) ? `<button class="btn secondary small" onclick="moGanKhoan('${r.IDPhieu}')">Gán vào phiếu</button>` : ''}${nutXoaKhoanQuy(r)}</td>
       </tr>`).join('')}
     </tbody></table>`;
 }

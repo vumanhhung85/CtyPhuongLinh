@@ -34,7 +34,7 @@ const d = (SoLuong, DonGia) => [{ MaHH, SoLuong, DonGia, ThueSuat: '8' }];
 const nk = await api('saveNhapKho', { data: { Ngay: ngay(9), ...N, SoHDMuaVao: x('sohdmua'), GhiChu: x('gcnk'), items: d(50, 1000) } });
 const xb = await api('saveXuatBan', { data: { Ngay: ngay(8), ...K, GhiChu: x('gcxb'), items: d(5, 2000) } });
 await api('capNhatHoaDonXuatBan', { idPhieu: xb.idPhieu, soHDDT: x('sohd'), kyHieuHD: x('kyhieu') });
-const xb2 = await api('saveXuatBan', { data: { Ngay: ngay(7), ...K, items: d(2, 2000) } });
+const xb2 = await api('saveXuatBan', { data: { Ngay: ngay(7), ...K, items: [{ ...d(2, 2000)[0], SoSerial: x('serial'), BaoHanhThang: 12 }] } });
 const sc = await api('saveSuaChua', { data: { Ngay: ngay(6), ...K, SDT: x('sdtsc'), ThietBi: x('thietbi'), TinhTrangTiepNhan: x('tinhtrang'), PhuKienKemTheo: x('phukien'), NguoiPhuTrach: x('phutrach'), GhiChu: x('gcsc'), TienCong: 500, items: d(1, 2000), NgayHenTra: ngay(1) } });
 const gc = await api('saveGiaCong', { data: { Loai: 'NhanGiaCongChoKhach', Ngay: ngay(6), MaDoiTac: MaKH, TenDoiTac: x('tenkh'), MoTaCongViec: x('motagc'), DonViTinh: x('dvtgc'), SoLuongSanPham: 3, GhiChu: x('gcgc'), ChiPhiGiaCong: 700, items: d(1, 0), NgayHenTra: ngay(1) } });
 const bg = await api('saveBaoGia', { data: { Ngay: ngay(3), ...K, TieuDe: x('tieude'), DieuKhoan: x('dieukhoan'), NguoiLienHe: x('lienhe'), DiaChiKH: x('dcbg'), GhiChu: x('gcbg'), items: d(1, 2000) } });
@@ -68,9 +68,12 @@ console.log('A. Admin: mã HTML trong dữ liệu không được chạy');
 {
   const { ctx, page, loi } = await moTrang({ width: 1440, height: 900 }, 'admin', 'phuonglinh2026');
   const tabs = await tabThay(page);
-  ok(tabs.length === 16, 'admin thấy đủ 16 tab', tabs);
+  ok(tabs.length === 17, 'admin thấy đủ 17 tab', tabs);
   for (const t of tabs) await chuyen(page, t);
   ok(!(await dinh(page)).length, 'đi hết các tab: không mã nào chạy', await dinh(page));
+  await chuyen(page, 'baohanh');
+  await page.fill('#timBH', 'serial'); await page.press('#timBH', 'Enter'); await cho(900);
+  ok((await page.textContent('#kqBaoHanh')).includes('serial<img') && !(await dinh(page)).length, 'bảo hành: số máy có mã HTML hiện nguyên chữ, không chạy', await dinh(page));
   await chuyen(page, 'xuatban');
   ok((await page.textContent('body')).includes('tenkh<img'), 'dữ liệu vẫn hiện nguyên chữ');
   const mo = [['openEditHH', MaHH], ['moDongTheoDonVi', MaHH], ['openDoiTacForm', 'KH', MaKH], ['openDoiTacForm', 'NCC', MaNCC], ['openEditNguoiDung', 'NV2'],
@@ -142,7 +145,7 @@ console.log('A. Admin: mã HTML trong dữ liệu không được chạy');
 }
 
 console.log('B. Từng vai đi hết các tab được xem');
-const MONG = { admin: 16, ketoan: 15, banhang: 10, kythuat: 6 };
+const MONG = { admin: 17, ketoan: 16, banhang: 11, kythuat: 7 };
 for (const [man, vp] of [['mt', { width: 1440, height: 900 }], ['dt', { width: 390, height: 844 }]]) {
   for (const [user, mk] of [['admin', 'phuonglinh2026'], ['ketoan', 'matkhau1'], ['banhang', 'matkhau1'], ['kythuat', 'matkhau1']]) {
     const { ctx, page, loi, chan } = await moTrang(vp, user, mk);
@@ -153,6 +156,13 @@ for (const [man, vp] of [['mt', { width: 1440, height: 900 }], ['dt', { width: 3
       if (t !== 'baocao' && await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) tran.push(t);
       await page.screenshot({ path: `${SHOT}/${man}-${user}-${t}.png`, fullPage: true });
     }
+    // Mọi vai đều tra được bảo hành; kết quả không kèm giá bán.
+    await chuyen(page, 'baohanh');
+    await page.fill('#timBH', 'serial'); await page.press('#timBH', 'Enter'); await cho(900);
+    const bh = await page.textContent('#kqBaoHanh');
+    ok(bh.includes('serial<img') && !/2\.000|4\.320/.test(bh), `${man} ${user}: tra được bảo hành, không lộ giá`, bh.slice(0, 300));
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) tran.push('baohanh (có kết quả)');
+    await page.screenshot({ path: `${SHOT}/${man}-${user}-baohanh-kq.png`, fullPage: true });
     await chuyen(page, 'congno');
     if (user !== 'kythuat') ok((await page.textContent('#kpiCongNo')).includes('Tổng phải trả') === (user !== 'banhang'), `${man} ${user}: thẻ "phải trả" chỉ hiện cho admin, kế toán`);
     await page.evaluate(() => moTimNhanh()); await page.keyboard.type('ten'); await cho(500); await page.keyboard.press('Escape');

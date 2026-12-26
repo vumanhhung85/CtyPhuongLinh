@@ -79,7 +79,11 @@ function addItemRowInto(containerId, mode, dongCu) {
       <div class="field"><label>Đơn giá</label><input type="text" inputmode="numeric" class="itemGia moneyInput" value="0" oninput="updateLineTotalGeneric(this,'${containerId}')"></div>
       <div class="field"><label>Thuế</label><select class="itemThueSuat" onchange="updateLineTotalGeneric(this,'${containerId}')">${thueSuatOptionsHtml(thueSuatMacDinh(ngayPhieuDangMo()))}</select></div>
       <div class="field itemRowTotal"><label>Thành tiền</label><div class="lineTotal">0 đ</div></div>
-      <button class="itemRowDel" type="button" title="Xoá dòng" onclick="this.closest('.itemRow').remove(); recalcGrandTotalGeneric('${containerId}');">✕</button>
+      <button class="itemRowDel" type="button" title="Xoá dòng" onclick="this.closest('.itemRow').remove(); recalcGrandTotalGeneric('${containerId}');">✕</button>${containerId === 'xuatItemsContainer' ? `
+      <div class="itemRowBH" hidden>
+        <div class="field"><label>Số máy / serial</label><input type="text" class="itemSerial" placeholder="Không bắt buộc, nhiều số cách nhau dấu phẩy"></div>
+        <div class="field"><label>Bảo hành (tháng)</label><input type="number" class="itemBHThang" min="0" max="600" step="1"></div>
+      </div>` : ''}
     </div>
   `;
   list.appendChild(row);
@@ -124,6 +128,11 @@ function dienSanCoDongHang(row, containerId, mode, it) {
   row.querySelector('.itemThueSuat').value = it.ThueSuat || '0';
   row.querySelector('.itemThueSuat').dataset.giuThue = '1';
   capNhatThongTinDong(row, mode);
+  const oBH = row.querySelector('.itemRowBH');
+  if (oBH) {
+    oBH.querySelector('.itemSerial').value = it.SoSerial || '';
+    if (it.BaoHanhThang !== undefined && it.BaoHanhThang !== '' && it.BaoHanhThang !== null) oBH.querySelector('.itemBHThang').value = it.BaoHanhThang;
+  }
   updateLineTotalGeneric(row.querySelector('.itemGia'), containerId);
 }
 
@@ -267,6 +276,17 @@ function hhComboBlur(input) {
 }
 function capNhatThongTinDong(row, mode) {
   const infoEl = row.querySelector('.itemRowInfo');
+  const oBH = row.querySelector('.itemRowBH');
+  if (oBH) {
+    oBH.hidden = !row.dataset.mahh || row.dataset.loai !== 'HangHoa';
+    // Đổi mặt hàng thì lấy lại số tháng bảo hành của mặt hàng đó.
+    if (oBH.dataset.mahh !== row.dataset.mahh) {
+      const h = (STATE.hangHoaList || []).find(x => x.MaHH === row.dataset.mahh);
+      oBH.querySelector('.itemBHThang').value = h && h.BaoHanhThang !== '' && h.BaoHanhThang != null ? h.BaoHanhThang : '';
+      if (oBH.dataset.mahh) oBH.querySelector('.itemSerial').value = '';
+      oBH.dataset.mahh = row.dataset.mahh || '';
+    }
+  }
   if (!row.dataset.mahh) { infoEl.textContent = 'Chưa chọn hàng hoá / dịch vụ'; return; }
   const loai = row.dataset.loai;
   const ton = row.dataset.tonkho;
@@ -338,7 +358,8 @@ function readItemsFrom(containerId) {
       SoLuong: Number(row.querySelector('.itemSL').value) || 0,
       DonGia: parseSoTien(row.querySelector('.itemGia').value),
       ThueSuat: row.querySelector('.itemThueSuat').value,
-      DonViDaChon: donViDaChon, DVT: dvtHienThi
+      DonViDaChon: donViDaChon, DVT: dvtHienThi,
+      ...(row.querySelector('.itemRowBH:not([hidden])') ? { SoSerial: row.querySelector('.itemSerial').value.trim(), BaoHanhThang: row.querySelector('.itemBHThang').value.trim() } : {})
     };
   }).filter(it => it.MaHH && it.SoLuong > 0);
 }
