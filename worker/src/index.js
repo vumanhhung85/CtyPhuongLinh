@@ -34,7 +34,7 @@ const ADMIN_ONLY_ACTIONS = new Set([
   'getNguoiDungList', 'saveNguoiDung', 'deleteNguoiDung', 'khoaMoNguoiDung',
   'deleteHangHoa', 'deleteNhaCungCap', 'deleteKhachHang',
   'xoaPhieuNhap', 'xoaPhieuXuat', 'xoaPhieuSuaChua', 'xoaPhieuGiaCong',
-  'suaPhieuXuat', 'suaPhieuSuaChua', 'suaPhieuGiaCong',
+  'suaPhieuNhap', 'suaPhieuXuat', 'suaPhieuSuaChua', 'suaPhieuGiaCong',
   'xoaThuChi', 'huyThanhToan', 'capNhatSoDuDauKy', 'getCauHinhThanhToan', 'capNhatCauHinhThanhToan',
   'exportTable', 'apDungDonViDongCu',
   'capNhatThongTinCongTy', 'xoaBaoGia', 'saveKiemKe', 'xoaKiemKe',
@@ -47,7 +47,7 @@ const QUYEN = {};
 [
   [TAT_CA, ['logout', 'pingPhien', 'doiMatKhau', 'getDashboard', 'getInitData', 'getHangHoaList', 'getKhachHangList', 'getNhaCungCapList', 'saveKhachHang',
     'getSuaChuaList', 'getSuaChuaDetail', 'saveSuaChua', 'capNhatTrangThaiSuaChua', 'getGiaCongList', 'getGiaCongDetail', 'saveGiaCong', 'capNhatTrangThaiGiaCong',
-    'getBaoCaoTonKho', 'getTheKho', 'getThongTinNganHang', 'getThongTinCongTy', 'getCauHinhCongNo', 'getKhoaSo']],
+    'getBaoCaoTonKho', 'getTheKho', 'getThongTinNganHang', 'getThongTinCongTy', 'getCauHinhCongNo', 'getKhoaSo', 'traBaoHanh']],
   // Bán hàng: báo giá, bán, hoá đơn, thu tiền khách, khách trả hàng, danh mục hàng.
   [KT_BH, ['saveHangHoa', 'getXuatBanList', 'getXuatBanDetail', 'saveXuatBan', 'capNhatHoaDonXuatBan', 'capNhatDaThuKH', 'capNhatHoaDonSuaChua', 'capNhatDaThuSuaChua',
     'capNhatHoaDonGiaCong', 'capNhatThanhToanGiaCong', 'getBaoGiaList', 'getBaoGiaDetail', 'saveBaoGia', 'capNhatTrangThaiBaoGia',
@@ -122,7 +122,7 @@ const WRITE_ACTIONS = new Set([
   'saveHangHoa', 'deleteHangHoa', 'tinhLaiTonKho', 'apDungDonViDongCu',
   'saveNhaCungCap', 'deleteNhaCungCap',
   'saveKhachHang', 'deleteKhachHang',
-  'saveNhapKho', 'capNhatDaTraNCC', 'xoaPhieuNhap',
+  'saveNhapKho', 'suaPhieuNhap', 'capNhatDaTraNCC', 'xoaPhieuNhap',
   'saveXuatBan', 'suaPhieuXuat', 'capNhatHoaDonXuatBan', 'capNhatDaThuKH', 'xoaPhieuXuat',
   'saveSuaChua', 'suaPhieuSuaChua', 'capNhatTrangThaiSuaChua', 'capNhatHoaDonSuaChua', 'capNhatDaThuSuaChua', 'xoaPhieuSuaChua',
   'saveGiaCong', 'suaPhieuGiaCong', 'capNhatTrangThaiGiaCong', 'capNhatHoaDonGiaCong', 'capNhatThanhToanGiaCong', 'xoaPhieuGiaCong',
@@ -141,13 +141,13 @@ const SCHEMA = {
   Config: { pk: 'Key', cols: { Key: T, Value: T } },
   NguoiDung: { pk: 'MaNV', cols: { MaNV: T, HoTen: T, TenDangNhap: T, MatKhauHash: T, VaiTro: T, TrangThai: T, NgayTao: T, SoLanSai: R, KhoaDenLuc: T } },
   Phien: { pk: 'TokenHash', cols: { TokenHash: T, MaNV: T, CreatedAt: T } },
-  HangHoa: { pk: 'MaHH', cols: { MaHH: T, TenHH: T, Loai: T, DVT: T, GiaVonTB: R, GiaBan: R, TonKho: R, TonKhoToiThieu: R, GhiChu: T, NgayTao: T, DVTNhap: T, HeSoQuyDoi: R } },
+  HangHoa: { pk: 'MaHH', cols: { MaHH: T, TenHH: T, Loai: T, DVT: T, GiaVonTB: R, GiaBan: R, TonKho: R, TonKhoToiThieu: R, GhiChu: T, NgayTao: T, DVTNhap: T, HeSoQuyDoi: R, BaoHanhThang: R } },
   NhaCungCap: { pk: 'MaNCC', cols: { MaNCC: T, TenNCC: T, MST: T, DiaChi: T, SDT: T, Email: T, GhiChu: T, SoNgayNo: R } },
   KhachHang: { pk: 'MaKH', cols: { MaKH: T, TenKH: T, MST: T, DiaChi: T, SDT: T, Email: T, GhiChu: T, SoNgayNo: R, HanMucNo: R } },
   NhapKho: { pk: 'IDPhieu', cols: { IDPhieu: T, Ngay: T, MaNCC: T, TenNCC: T, SoHDMuaVao: T, GhiChu: T, TongTienTruocThue: R, TongTienThue: R, TongTien: R, DaTra: R, NguoiTao: T, Timestamp: T, TienTraLai: R, SoCT: T, HanThanhToan: T } },
   NhapKhoCT: { auto: 'ID', cols: CT_COLS },
   XuatBan: { pk: 'IDPhieu', cols: { IDPhieu: T, Ngay: T, MaKH: T, TenKH: T, MSTKhachHang: T, SoHDDT: T, KyHieuHD: T, GhiChu: T, TongTienTruocThue: R, TongTienThue: R, TongTien: R, DaThu: R, TrangThaiHD: T, NguoiTao: T, Timestamp: T, TienTraLai: R, SoCT: T, HanThanhToan: T } },
-  XuatBanCT: { auto: 'ID', cols: { ...CT_COLS, GiaVon: R } },
+  XuatBanCT: { auto: 'ID', cols: { ...CT_COLS, GiaVon: R, SoSerial: T, BaoHanhThang: R } },
   SuaChua: {
     pk: 'IDPhieu', cols: {
       IDPhieu: T, Ngay: T, MaKH: T, TenKH: T, SDT: T, ThietBi: T, TinhTrangTiepNhan: T, PhuKienKemTheo: T,
@@ -247,7 +247,7 @@ const INDEXES = [
 // thêm cột) nên mỗi lần khởi động chỉ tốn 1 câu, mọi ALTER gom 1 batch. Lỗi ở bước này KHÔNG chặn app: ghi log, 60 giây sau thử lại.
 // THÊM CỘT MỚI VÀO BẢNG CŨ VỀ SAU: khai vào SCHEMA + thêm [bảng, cột] vào COT_THEM_SAU.
 const COT_THEM_SAU = [['DieuChinhKho', 'IDPhieu'], ['XuatBan', 'TienTraLai'], ['NhapKho', 'TienTraLai'],
-  ['SuaChuaCT', 'GiaVon'], ['GiaCongCT', 'GiaVon'], ['KhachHang', 'SoNgayNo'], ['KhachHang', 'HanMucNo'], ['NhaCungCap', 'SoNgayNo'], ['XuatBan', 'HanThanhToan'], ['NhapKho', 'HanThanhToan'], ['SoQuy', 'MaNhom'],
+  ['SuaChuaCT', 'GiaVon'], ['GiaCongCT', 'GiaVon'], ['KhachHang', 'SoNgayNo'], ['KhachHang', 'HanMucNo'], ['NhaCungCap', 'SoNgayNo'], ['XuatBan', 'HanThanhToan'], ['NhapKho', 'HanThanhToan'], ['SoQuy', 'MaNhom'], ['HangHoa', 'BaoHanhThang'], ['XuatBanCT', 'SoSerial'], ['XuatBanCT', 'BaoHanhThang'],
   ...['XuatBan', 'NhapKho', 'SuaChua', 'GiaCong', 'TraHang', 'KiemKe', 'SoQuy'].map(b => [b, 'SoCT'])];
 let _cauTruc = { xong: false, henThuLai: 0, dangChay: null };
 async function damBaoCauTruc(env) {
@@ -821,6 +821,17 @@ const getHangHoaList = env => all(env, `SELECT * FROM "HangHoa" ORDER BY rowid`)
 const getNhaCungCapList = env => all(env, `SELECT * FROM "NhaCungCap" ORDER BY rowid`);
 const getKhachHangList = env => all(env, `SELECT * FROM "KhachHang" ORDER BY rowid`);
 
+// Số tháng bảo hành: trống = chưa khai; 0 = không bảo hành.
+function soThangBH(v) {
+  if (v === '' || v === null || v === undefined) return null;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0 || n > 600) throw loi('SO_KHONG_HOP_LE: số tháng bảo hành từ 0 đến 600');
+  return Math.round(n);
+}
+// Số máy + số tháng bảo hành chụp theo từng dòng bán (đổi danh mục sau này không đổi cam kết đã bán).
+const baoHanhDong = (it, hh) => ({ SoSerial: String(it.SoSerial || '').trim().slice(0, 200) || null,
+  BaoHanhThang: soThangBH(it.BaoHanhThang === undefined || it.BaoHanhThang === '' ? (hh ? hh.BaoHanhThang : null) : it.BaoHanhThang) });
+
 async function saveHangHoa(env, data) {
   data = data || {};
   if (data.MaHH) {
@@ -834,11 +845,12 @@ async function saveHangHoa(env, data) {
       const hangHoa = {
         ...existing, TenHH: data.TenHH, Loai: data.Loai, DVT: data.DVT, GiaBan: Number(data.GiaBan) || 0,
         TonKhoToiThieu: Number(data.TonKhoToiThieu) || 0, GhiChu: data.GhiChu || '', DVTNhap: data.DVTNhap || '',
-        HeSoQuyDoi: Number(data.HeSoQuyDoi) || 0
+        HeSoQuyDoi: Number(data.HeSoQuyDoi) || 0,
+        BaoHanhThang: data.BaoHanhThang === undefined ? existing.BaoHanhThang : soThangBH(data.BaoHanhThang)
       };
-      const lenh = [env.DB.prepare(`UPDATE "HangHoa" SET "TenHH"=?2,"Loai"=?3,"DVT"=?4,"GiaBan"=?5,"TonKhoToiThieu"=?6,"GhiChu"=?7,"DVTNhap"=?8,"HeSoQuyDoi"=?9 WHERE "MaHH"=?1`)
+      const lenh = [env.DB.prepare(`UPDATE "HangHoa" SET "TenHH"=?2,"Loai"=?3,"DVT"=?4,"GiaBan"=?5,"TonKhoToiThieu"=?6,"GhiChu"=?7,"DVTNhap"=?8,"HeSoQuyDoi"=?9,"BaoHanhThang"=?10 WHERE "MaHH"=?1`)
         .bind(data.MaHH, giaTriCot('HangHoa', 'TenHH', hangHoa.TenHH), giaTriCot('HangHoa', 'Loai', hangHoa.Loai), giaTriCot('HangHoa', 'DVT', hangHoa.DVT),
-          hangHoa.GiaBan, hangHoa.TonKhoToiThieu, hangHoa.GhiChu, hangHoa.DVTNhap, hangHoa.HeSoQuyDoi)];
+          hangHoa.GiaBan, hangHoa.TonKhoToiThieu, hangHoa.GhiChu, hangHoa.DVTNhap, hangHoa.HeSoQuyDoi, giaTriCot('HangHoa', 'BaoHanhThang', hangHoa.BaoHanhThang))];
       const doiLoai = existing.Loai !== data.Loai;
       if (doiLoai) lenh.push(lenhTinhLaiTon(env.DB, [data.MaHH])); // đổi Hàng hoá <-> Dịch vụ -> tồn tính lại ngay theo sổ
       await env.DB.batch(lenh);
@@ -851,7 +863,7 @@ async function saveHangHoa(env, data) {
   const hangHoa = {
     MaHH: maHH, TenHH: data.TenHH, Loai: data.Loai, DVT: data.DVT, GiaVonTB: 0, GiaBan: Number(data.GiaBan) || 0, TonKho: 0,
     TonKhoToiThieu: Number(data.TonKhoToiThieu) || 0, GhiChu: data.GhiChu || '', NgayTao: homNayVN(),
-    DVTNhap: data.DVTNhap || '', HeSoQuyDoi: Number(data.HeSoQuyDoi) || 0
+    DVTNhap: data.DVTNhap || '', HeSoQuyDoi: Number(data.HeSoQuyDoi) || 0, BaoHanhThang: soThangBH(data.BaoHanhThang)
   };
   await env.DB.batch(lenhThem(env.DB, 'HangHoa', [hangHoa]));
   return { created: true, maHH, hangHoa: chuanHoaDong(hangHoa) };
@@ -966,6 +978,15 @@ async function saveDoiTac(env, bang, idField, prefix, data) {
   const them = {};
   if ('SoNgayNo' in data) them.SoNgayNo = soHoacTrong(data.SoNgayNo, 'số ngày nợ từ 0 đến 999', 999);
   if (bang === 'KhachHang' && 'HanMucNo' in data) them.HanMucNo = soHoacTrong(data.HanMucNo, 'hạn mức nợ', 1e13);
+  // Hai khách / hai nhà cung cấp cùng MST thường là nhập trùng: báo để người dùng xác nhận (chi nhánh có đuôi -001 là MST khác).
+  const mst = chuanHoaMST(data.MST);
+  if (mst && !data.choPhepTrungMST) {
+    const cu = data[idField] ? await first(env, `SELECT "MST" FROM "${bang}" WHERE "${idField}" = ?1`, data[idField]) : null;
+    if (!cu || chuanHoaMST(cu.MST) !== mst) {
+      const trung = (await allRaw(env, `SELECT "${idField}" id, "${tenField}" ten, "MST" FROM "${bang}" WHERE COALESCE("MST",'') <> ''`)).find(x => x.id !== data[idField] && chuanHoaMST(x.MST) === mst);
+      if (trung) throw loi(`TRUNG_MST: MST ${data.MST} đã có ở ${bang === 'KhachHang' ? 'khách hàng' : 'nhà cung cấp'} "${trung.ten}".`);
+    }
+  }
   if (data[idField]) {
     if (!String(ten || '').trim()) throw loi('THIEU_TEN: nhập tên đối tác');
     const cot = Object.keys(them);
@@ -997,7 +1018,7 @@ async function getPhieuDetail(env, bangCT, idPhieu) {
 
 // Phiếu nhập tay ghi Số HĐ mua vào đã có phiếu khác của cùng nhà cung cấp, cùng năm (VD đã nhập từ bảng kê BKMV)
 // -> báo lỗi HOA_DON_DA_NHAP để người dùng xác nhận; gửi lại kèm choPhepTrungSoHD nếu chắc chắn là hoá đơn khác.
-async function kiemTraTrungHoaDonNhap(env, data) {
+async function kiemTraTrungHoaDonNhap(env, data, boQua) {
   const so = chuanHoaSoHD(data.SoHDMuaVao);
   if (!so || !data.MaNCC) return;
   const ncc = await first(env, `SELECT "MST" FROM "NhaCungCap" WHERE "MaNCC" = ?1`, data.MaNCC);
@@ -1005,7 +1026,7 @@ async function kiemTraTrungHoaDonNhap(env, data) {
   const nam = String(data.Ngay || homNayVN()).slice(0, 4);
   const ds = await all(env, `SELECT n."IDPhieu", n."Ngay", n."SoHDMuaVao", n."MaNCC", c."MST" FROM "NhapKho" n LEFT JOIN "NhaCungCap" c ON c."MaNCC" = n."MaNCC"
     WHERE ${SQL_SO_HD_CHUAN('n."SoHDMuaVao"')} = ?1 AND substr(n."Ngay",1,4) = ?2`, so.replace(/^0+/, ''), nam);
-  const trung = ds.find(r => chuanHoaSoHD(r.SoHDMuaVao) === so && (r.MaNCC === data.MaNCC || (mst && chuanHoaMST(r.MST) === mst)));
+  const trung = ds.find(r => r.IDPhieu !== boQua && chuanHoaSoHD(r.SoHDMuaVao) === so && (r.MaNCC === data.MaNCC || (mst && chuanHoaMST(r.MST) === mst)));
   if (trung) throw loi(`HOA_DON_DA_NHAP: Hoá đơn số ${data.SoHDMuaVao} của nhà cung cấp này đã có phiếu nhập ${trung.IDPhieu} (ngày ${trung.Ngay}, ghi số HĐ "${trung.SoHDMuaVao}"). Nhập thêm sẽ cộng tồn kho 2 lần.`);
 }
 
@@ -1053,7 +1074,7 @@ async function luuPhieuXuat(env, data, user) {
   kiemNgayChungTu(data.Ngay || homNayVN());
   await chanKhoaSo(env, data.Ngay || homNayVN());
   const hhMap = await layHangHoaMap(env, items.map(i => i.MaHH));
-  const dong = items.map(it => ({ ...lapDongCT(it, hhMap[it.MaHH]), GiaVon: hhMap[it.MaHH] ? Number(hhMap[it.MaHH].GiaVonTB) || 0 : 0 }));
+  const dong = items.map(it => ({ ...lapDongCT(it, hhMap[it.MaHH]), ...baoHanhDong(it, hhMap[it.MaHH]), GiaVon: hhMap[it.MaHH] ? Number(hhMap[it.MaHH].GiaVonTB) || 0 : 0 }));
   kiemTraTon(dong, hhMap, !!data.choPhepTonKhoAm);
   // Tạo phiếu xuất TỪ BÁO GIÁ: chặn chốt 2 lần (2 phiếu xuất cho cùng 1 báo giá -> trừ kho 2 lần).
   const idBaoGia = data.IDBaoGia ? String(data.IDBaoGia) : '';
@@ -1078,10 +1099,24 @@ async function luuPhieuXuat(env, data, user) {
     lenhTinhLaiTon(env.DB, maHHs)
   ];
   if (idBaoGia) lenh.push(env.DB.prepare(`UPDATE "BaoGia" SET "TrangThai" = 'DaChot', "IDPhieuXuat" = ?2 WHERE "IDPhieu" = ?1`).bind(idBaoGia, idPhieu));
+  // Khách trả ngay: phiếu thu ghi trong CÙNG giao dịch với phiếu bán, không có chuyện bán xong mà quên ghi tiền.
+  let banGhiQuy = null;
+  const thu = data.thuNgay;
+  if (thu && thu.PhuongThuc) {
+    if (!KHOA_SO_DU_DAU[thu.PhuongThuc]) throw loi('LOAI_KHONG_HOP_LE');
+    const so = thu.SoTien === undefined || thu.SoTien === null || thu.SoTien === '' ? Math.round(tongTien) : Math.round(Number(thu.SoTien));
+    if (!(so > 0) || so > tongTien + 1) throw loi('SO_TIEN_KHONG_HOP_LE: số tiền thu ngay phải lớn hơn 0 và không quá tổng tiền phiếu');
+    const homNay = homNayVN();
+    phieu.DaThu = so;
+    banGhiQuy = banGhiSoQuy('Thu', 'BanHang', so, thu.PhuongThuc, `XuatBan:${idPhieu}`, '', user.TenDangNhap, await kiemNgayTien(env, phieu.Ngay > homNay ? homNay : phieu.Ngay));
+    lenh[0] = lenhThem(env.DB, 'XuatBan', [phieu])[0];
+    lenh.push(...lenhThem(env.DB, 'SoQuy', [banGhiQuy]), ...lenhDanhSo(env, 'SoQuy', [banGhiQuy]));
+  }
   await ghiCoKiemTon(env, lenh, dong, !!data.choPhepTonKhoAm);
   const tonKhoCapNhat = await sauKhiGhiKho(env, maHHs);
   phieu.SoCT = await docSoCT(env, 'XuatBan', idPhieu);
-  return { idPhieu, tongTien, tongTienTruocThue, tongTienThue, phieu, tonKhoCapNhat, idBaoGia: idBaoGia || undefined };
+  if (banGhiQuy) banGhiQuy.SoCT = await docSoCT(env, 'SoQuy', banGhiQuy.IDPhieu);
+  return { idPhieu, tongTien, tongTienTruocThue, tongTienThue, phieu, tonKhoCapNhat, idBaoGia: idBaoGia || undefined, banGhiQuy };
 }
 
 const TRANG_THAI_SC = ['TiepNhan', 'DangSua', 'ChoLinhKien', 'HoanThanh', 'DaGiaoTra', 'Huy'];
@@ -1383,7 +1418,7 @@ async function suaPhieuXuat(env, idPhieu, data) {
   await chanNeuCoTraHang(env, idPhieu, 'sửa');
   await chanDoiDoiTac(env, idPhieu, phieuCu.MaKH, data.MaKH);
   const { dong: dongTho, hhMap, maHHCu, ctCu } = await chuanBiSuaPhieu(env, 'XuatBanCT', idPhieu, items, data.choPhepTonKhoAm);
-  const dong = await giuGiaVon(env, phieuCu, data.Ngay || phieuCu.Ngay, ctCu, dongTho, hhMap);
+  const dong = (await giuGiaVon(env, phieuCu, data.Ngay || phieuCu.Ngay, ctCu, dongTho, hhMap)).map((d, i) => ({ ...d, ...baoHanhDong(items[i], hhMap[d.MaHH]) }));
   const tongTienTruocThue = tong(dong, d => d.ThanhTien), tongTienThue = tong(dong, d => d.TienThue);
   const tongTien = tongTienTruocThue + tongTienThue;
   const maHHHopNhat = duyNhat([...maHHCu, ...dong.map(d => d.MaHH)]);
@@ -1855,7 +1890,9 @@ async function getBaoCaoDoanhThu(env, tuNgay, denNgay) {
                   UNION ALL SELECT COALESCE(NULLIF("TenKH",''),'Khách lẻ'), ${TRUOC_THUE}, 1 FROM "SuaChua" WHERE ${trongKy} AND ${SC_CON}
                   UNION ALL SELECT COALESCE(NULLIF("TenDoiTac",''),'Khách lẻ'), ${GC_TRUOC_THUE}, 1 FROM "GiaCong" WHERE "Loai"='NhanGiaCongChoKhach' AND ${trongKy}
                 ) GROUP BY ten ORDER BY doanhThu DESC LIMIT 10`).bind(tuNgay, denNgay),
-    db.prepare(`SELECT COALESCE(SUM(v),0) v FROM ${GIA_VON_VT} WHERE ngay >= ?1 AND ngay <= ?2`).bind(tuNgay, denNgay)
+    db.prepare(`SELECT COALESCE(SUM(v),0) v FROM ${GIA_VON_VT} WHERE ngay >= ?1 AND ngay <= ?2`).bind(tuNgay, denNgay),
+    // Chi phí hoạt động = khoản chi ghi tay ở Sổ quỹ (không gắn phiếu hàng), theo ngày chi.
+    db.prepare(`SELECT "NhomMuc" n, SUM("SoTien") v FROM "SoQuy" WHERE "Loai" = 'Chi' AND COALESCE("NguonGoc",'') IN ('','TuDo') AND ${trongKy} GROUP BY "NhomMuc"`).bind(tuNgay, denNgay)
   ]);
   const g = (i, k) => Number(r[i].results[0][k]) || 0;
   const doanhThuBanHang = g(0, 'dt'), giaVonBanHang = g(1, 'v'), doanhThuSuaChua = g(2, 'dt');
@@ -1863,7 +1900,11 @@ async function getBaoCaoDoanhThu(env, tuNgay, denNgay) {
   const doanhThu = doanhThuBanHang + doanhThuSuaChua + doanhThuGiaCongThu;
   const giaVonVatTu = g(7, 'v');
   const loiNhuanGop = doanhThu - (giaVonBanHang + giaVonVatTu + chiPhiGiaCongTra);
+  const chi = {}; r[8].results.forEach(x => { chi[x.n || 'ChiKhac'] = (chi[x.n || 'ChiKhac'] || 0) + (Number(x.v) || 0); });
+  const chiMuaHang = chi.MuaHang || 0; delete chi.MuaHang; // tiền mua hàng đã nằm trong giá vốn, không trừ lần nữa
+  const tongChiPhi = tong(Object.values(chi), v => v);
   return {
+    chiPhiTheoNhom: chi, tongChiPhi, chiMuaHang, loiNhuanRong: loiNhuanGop - tongChiPhi,
     doanhThu, doanhThuBanHang, doanhThuSuaChua, doanhThuGiaCongThu,
     giaVonBanHang, giaVonVatTu, chiPhiGiaCongTra, loiNhuanGop, tongNhap: g(4, 'v'),
     hangBanTraLai: g(0, 'tl'), hangMuaTraLai: g(4, 'tl'), // đã trừ sẵn trong doanh thu / tổng nhập ở trên
@@ -2721,8 +2762,19 @@ const theoBang = ds => { const m = {}; ds.forEach(x => { (m[x.bang] = m[x.bang] 
 
 // Thu tiền khách / trả tiền nhà cung cấp: 1 lần tiền chia cho nhiều phiếu, phần dư (nếu đồng ý) ghi ứng trước.
 // PhuongThuc 'UngTruoc' = không có tiền mới, trừ vào tiền đối tác đã ứng.
+const DAU_CHUA_KHOP = '[Chưa khớp tự động]';
 async function saveThanhToan(env, data, user) {
   data = data || {};
+  // Gán 1 khoản tiền ĐÃ nằm trong Sổ quỹ (chuyển khoản chưa khớp) vào phiếu: số tiền, ngày, phương thức lấy theo khoản đó,
+  // không sinh thêm tiền. Phần chưa gán vẫn là khoản chưa khớp.
+  let gan = null;
+  if (data.idKhoanGan) {
+    if (!laKeToan(user)) throw loi('KHONG_CO_QUYEN');
+    gan = await first(env, `SELECT * FROM "SoQuy" WHERE "IDPhieu" = ?1`, data.idKhoanGan);
+    if (!gan || gan.Loai !== 'Thu' || gan.NhomMuc !== 'ThuKhac' || !['', 'TuDo'].includes(gan.NguonGoc || '') || !String(gan.MoTa || '').startsWith(DAU_CHUA_KHOP)) throw loi('PHIEU_VUA_THAY_DOI: khoản này đã được gán hoặc không còn trong Sổ quỹ, tải lại Sổ quỹ');
+    if (data.loaiDT !== 'KH') throw loi('LOAI_KHONG_HOP_LE');
+    data = { ...data, SoTien: gan.SoTien, Ngay: gan.Ngay, PhuongThuc: gan.PhuongThuc };
+  }
   const loaiDT = loaiDTHopLe(data.loaiDT), so = Math.round(Number(data.SoTien) || 0), dungUng = data.PhuongThuc === 'UngTruoc';
   if (so <= 0) throw loi('SO_TIEN_KHONG_HOP_LE');
   if (!dungUng && !KHOA_SO_DU_DAU[data.PhuongThuc]) throw loi('LOAI_KHONG_HOP_LE');
@@ -2754,12 +2806,29 @@ async function saveThanhToan(env, data, user) {
     await ghiTienMotLan(env, data.khoaGui, [...lenhThem(env.DB, 'CanTru', ct), ...congDa], kiemSau);
     return { soTien: so, soPhieu: chia.length, ungTruoc: 0, canTru: true };
   }
-  if (du && !data.choUngTruoc) throw loi(`CON_DU_TIEN: còn ${tienVN(du)} đ chưa chia cho phiếu nào`);
-  if (du && !tt.ma) throw loi('KHONG_GHI_UNG_TRUOC: đối tác này chưa có trong danh mục nên không ghi ứng trước được. Thêm vào danh mục trước.');
+  if (gan && !chia.length && !data.choUngTruoc) throw loi('SO_TIEN_KHONG_HOP_LE: chọn ít nhất một phiếu để gán');
+  if (du && !data.choUngTruoc && !gan) throw loi(`CON_DU_TIEN: còn ${tienVN(du)} đ chưa chia cho phiếu nào`);
+  if (du && data.choUngTruoc && !tt.ma) throw loi('KHONG_GHI_UNG_TRUOC: đối tác này chưa có trong danh mục nên không ghi ứng trước được. Thêm vào danh mục trước.');
   const loaiQuy = loaiDT === 'KH' ? 'Thu' : 'Chi';
   const rows = chia.map(x => banGhiSoQuy(loaiQuy, NHOM_MUC_THEO_BANG[x.bang], x.so, data.PhuongThuc, `${x.bang}:${x.id}`, String(data.MoTa || '').slice(0, 300), tenNguoi, ngay));
-  if (du) rows.push(banGhiSoQuy(loaiQuy, loaiDT === 'KH' ? 'KhachUngTruoc' : 'UngTruocNCC', du, data.PhuongThuc, `UngTruoc:${loaiDT}:${tt.ma}`, String(data.MoTa || '').slice(0, 300), tenNguoi, ngay));
+  if (du && data.choUngTruoc) rows.push(banGhiSoQuy(loaiQuy, loaiDT === 'KH' ? 'KhachUngTruoc' : 'UngTruocNCC', du, data.PhuongThuc, `UngTruoc:${loaiDT}:${tt.ma}`, String(data.MoTa || '').slice(0, 300), tenNguoi, ngay));
   if (rows.length > 1) rows.forEach(x => { x.MaNhom = rows[0].IDPhieu; });
+  if (gan) {
+    // Dòng đầu dùng lại mã và số của khoản gốc: 2 người cùng gán 1 khoản thì người sau trùng khoá, cả giao dịch bị huỷ.
+    const moTa = String(gan.MoTa || '').slice(0, 300);
+    rows.forEach(x => { x.MoTa = moTa; x.SoCT = gan.SoCT || null; });
+    Object.assign(rows[0], { IDPhieu: gan.IDPhieu, Timestamp: gan.Timestamp });
+    if (rows.length > 1) rows.forEach(x => { x.MaNhom = gan.IDPhieu; });
+    const conLai = du && !data.choUngTruoc ? [banGhiSoQuy('Thu', 'ThuKhac', du, data.PhuongThuc, 'TuDo', moTa, gan.NguoiTao, ngay)] : [];
+    try {
+      await ghiTienMotLan(env, data.khoaGui, [env.DB.prepare(`DELETE FROM "SoQuy" WHERE "IDPhieu" = ?1 AND COALESCE("NguonGoc",'') IN ('','TuDo')`).bind(gan.IDPhieu),
+        ...lenhThem(env.DB, 'SoQuy', [...rows, ...conLai]), ...lenhDanhSo(env, 'SoQuy', conLai), ...congDa], kiemSau);
+    } catch (e) {
+      if (/UNIQUE/i.test(String(e.message))) throw loi('PHIEU_VUA_THAY_DOI: khoản này vừa được người khác gán, tải lại Sổ quỹ');
+      throw e;
+    }
+    return { idPhieu: gan.IDPhieu, soCT: gan.SoCT, soTien: so, soPhieu: chia.length, ungTruoc: data.choUngTruoc ? du : 0, conLai: conLai.length ? du : 0, gan: true };
+  }
   await ghiTienMotLan(env, data.khoaGui, [...lenhThem(env.DB, 'SoQuy', rows), ...lenhDanhSo(env, 'SoQuy', rows), ...congDa], kiemSau);
   return { idPhieu: rows[0].IDPhieu, soCT: await docSoCT(env, 'SoQuy', rows[0].IDPhieu), soTien: so, soPhieu: chia.length, ungTruoc: du };
 }
@@ -2844,15 +2913,19 @@ async function huyThanhToan(env, idKhoan, user) {
     for (const [k, so] of Object.entries(thieuUng)) { const [l, ...ma] = k.split(':'); if ((ung[l].get(ma.join(':')) || 0) < so - 0.5) throw loi('UNG_TRUOC_DA_DUNG: Tiền ứng trước của khoản này đã được dùng để trả cho phiếu khác. Mở phiếu đó, huỷ dòng trừ ứng trước rồi mới huỷ khoản này.'); }
   }
   const tongTien = tong(ds, q => q.SoTien);
+  const traVe = ds.every(q => q.Loai === 'Thu' && String(q.MoTa || '').startsWith(DAU_CHUA_KHOP));
+  const giuLai = q0.MaNhom || q0.IDPhieu;
   await env.DB.batch([
     // Trừ tiền TRƯỚC khi xoá dòng, kèm điều kiện dòng còn đó -> bấm 2 lần không trừ 2 lần.
-    ...Object.entries(tru).map(([k, x]) => { const [bang, cot] = k.split('|'); return lenhCongDa(env, bang, cot, x, ` AND EXISTS (SELECT 1 FROM "SoQuy" WHERE "IDPhieu" = ?2)`, [idKhoan]); }),
+    ...Object.entries(tru).map(([k, x]) => { const [bang, cot] = k.split('|'); return lenhCongDa(env, bang, cot, x, ` AND EXISTS (SELECT 1 FROM "SoQuy" WHERE "IDPhieu" = ?2 AND "NguonGoc" = ?3)`, [idKhoan, q0.NguonGoc]); }),
     ...Object.entries(tru).map(([k, x]) => { const [bang, cot] = k.split('|'); return env.DB.prepare(`UPDATE "${bang}" SET "${cot}" = 0 WHERE "IDPhieu" IN (SELECT json_extract(value,'$.id') FROM json_each(?1)) AND "${cot}" < 0`).bind(JSON.stringify(x)); }),
-    env.DB.prepare(`DELETE FROM "SoQuy" WHERE "IDPhieu" IN (SELECT value FROM json_each(?1))`).bind(JSON.stringify(ds.map(q => q.IDPhieu))),
+    // Khoản do ngân hàng báo về rồi mới gán tay: huỷ là gỡ khỏi phiếu, tiền vẫn ở Sổ quỹ dưới dạng chưa khớp.
+    ...(traVe ? [env.DB.prepare(`UPDATE "SoQuy" SET "NguonGoc" = 'TuDo', "NhomMuc" = 'ThuKhac', "MaNhom" = NULL, "SoTien" = ?2 WHERE "IDPhieu" = ?1`).bind(giuLai, tongTien)] : []),
+    env.DB.prepare(`DELETE FROM "SoQuy" WHERE "IDPhieu" IN (SELECT value FROM json_each(?1))`).bind(JSON.stringify(ds.map(q => q.IDPhieu).filter(id => !traVe || id !== giuLai))),
     lenhNhatKy(env, user.TenDangNhap, 'huyThanhToan', `${soCT(q0)}: ${q0.Loai} ${tienVN(tongTien)} đ ngày ${ngayVN(q0.Ngay)} của ${ds.map(q => q.NguonGoc).join(', ')}`)
   ]);
   const m0 = String(q0.NguonGoc).split(':');
-  return { huy: true, bang: m0[0], idPhieu: m0[1], soTien: tongTien, soDong: ds.length };
+  return { huy: true, bang: m0[0], idPhieu: m0[1], soTien: tongTien, soDong: ds.length, traVe };
 }
 async function saveThuChiTuDo(env, data, user) {
   data = data || {};
@@ -2926,6 +2999,90 @@ async function capNhatCauHinhThanhToan(env, data) {
 
 // Khách gõ tay số chứng từ (XB26-0042, ngân hàng thường bỏ dấu gạch thành XB260042) thay vì quét QR có mã phiếu dài.
 // Số gõ tay dễ nhầm nên chỉ tự ghi khi nội dung trỏ tới đúng 1 phiếu và tiền không quá số còn nợ; còn lại để đối chiếu tay.
+// Sửa phiếu nhập (trước đây phải xoá rồi lập lại). Cùng điều kiện với xoá: không thuộc kỳ khoá sổ, chưa có phiếu trả hàng;
+// tiền đã trả nhà cung cấp giữ nguyên. Giá vốn bình quân tính lại theo sổ; giá vốn đã ghi trên các dòng bán cũ không đổi.
+async function suaPhieuNhap(env, idPhieu, data) {
+  data = data || {};
+  const items = data.items || [];
+  if (!items.length) throw loi('KHONG_CO_HANG_HOA');
+  const cu = await first(env, `SELECT * FROM "NhapKho" WHERE "IDPhieu" = ?1`, idPhieu);
+  if (!cu) throw loi('KHONG_TIM_THAY_PHIEU');
+  const ngay = data.Ngay || cu.Ngay;
+  if (ngay !== cu.Ngay) kiemNgayChungTu(ngay);
+  await chanKhoaSo(env, cu.Ngay, ngay);
+  await chanNeuCoTraHang(env, idPhieu, 'sửa');
+  await chanDoiDoiTac(env, idPhieu, cu.MaNCC, data.MaNCC);
+  if (!data.choPhepTrungSoHD) await kiemTraTrungHoaDonNhap(env, { ...data, Ngay: ngay }, idPhieu);
+  const ctCu = await allRaw(env, `SELECT "MaHH","SoLuongQuyDoi" FROM "NhapKhoCT" WHERE "IDPhieu" = ?1`, idPhieu);
+  const hhMap = await layHangHoaMap(env, duyNhat([...ctCu.map(r => r.MaHH), ...items.map(i => i.MaHH)]));
+  const dong = items.map(it => lapDongCT(it, hhMap[it.MaHH]));
+  const doi = {};
+  ctCu.forEach(r => { doi[r.MaHH] = (doi[r.MaHH] || 0) - (Number(r.SoLuongQuyDoi) || 0); });
+  dong.forEach(d => { doi[d.MaHH] = (doi[d.MaHH] || 0) + d.SoLuongQuyDoi; });
+  // Giảm số lượng nhập của hàng đã bán thì kho âm: báo rõ, chỉ lưu khi người dùng xác nhận.
+  const giam = Object.keys(doi).filter(ma => hhMap[ma] && hhMap[ma].Loai === 'HangHoa' && doi[ma] < -1e-9);
+  if (!data.choPhepTonKhoAm) {
+    const am = giam.filter(ma => (Number(hhMap[ma].TonKho) || 0) + doi[ma] < -0.00001);
+    if (am.length) throw loi(`TON_KHO_SE_AM: Hàng của phiếu ${soCT(cu)} đã xuất bớt nên sửa như vậy sẽ âm kho: ${am.slice(0, 5).map(ma => `${hhMap[ma].TenHH} (còn ${lamTron4(hhMap[ma].TonKho)}, giảm ${lamTron4(-doi[ma])} ${hhMap[ma].DVT || ''})`).join('; ')}.`);
+  }
+  const tongTienTruocThue = tong(dong, d => d.ThanhTien), tongTienThue = tong(dong, d => d.TienThue);
+  const tongTien = tongTienTruocThue + tongTienThue;
+  const han = data.HanThanhToan === undefined ? cu.HanThanhToan : kiemHan(data.HanThanhToan, ngay);
+  const maHHs = Object.keys(doi);
+  await ghiCoKiemTon(env, [
+    env.DB.prepare(`DELETE FROM "NhapKhoCT" WHERE "IDPhieu" = ?1`).bind(idPhieu),
+    env.DB.prepare(`UPDATE "NhapKho" SET "Ngay"=?2,"MaNCC"=?3,"TenNCC"=?4,"SoHDMuaVao"=?5,"GhiChu"=?6,"TongTienTruocThue"=?7,"TongTienThue"=?8,"TongTien"=?9,"HanThanhToan"=?10 WHERE "IDPhieu"=?1`)
+      .bind(idPhieu, ngay, data.MaNCC || '', data.TenNCC || '', data.SoHDMuaVao || '', data.GhiChu || '', tongTienTruocThue, tongTienThue, tongTien, han || null),
+    ...lenhDoiNam(env, 'NhapKho', cu, ngay),
+    ...lenhThem(env.DB, 'NhapKhoCT', dong.map(d => ({ ...d, IDPhieu: idPhieu }))),
+    lenhTinhLaiTon(env.DB, maHHs)
+  ], giam.map(ma => ({ MaHH: ma, SoLuongQuyDoi: 1 })), !!data.choPhepTonKhoAm);
+  const tonKhoCapNhat = await sauKhiGhiKho(env, maHHs);
+  const phieu = await first(env, `SELECT * FROM "NhapKho" WHERE "IDPhieu" = ?1`, idPhieu);
+  return { idPhieu, phieu: chuanHoaDong(phieu), tonKhoCapNhat };
+}
+
+// ================== TRA CỨU BẢO HÀNH (theo khách, số điện thoại, số máy, số phiếu, số hoá đơn, tên hàng) ==================
+const boDauTim = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+function congThang(ngay, thang) {
+  const [y, m, d] = String(ngay).slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return '';
+  const t = y * 12 + (m - 1) + thang, y2 = Math.floor(t / 12), m2 = t % 12 + 1;
+  return `${y2}-${p2(m2)}-${p2(Math.min(d, new Date(Date.UTC(y2, m2, 0)).getUTCDate()))}`;
+}
+async function traBaoHanh(env, tuKhoa) {
+  const q = String(tuKhoa || '').trim().slice(0, 100);
+  if (q.length < 2) throw loi('TU_KHOA_NGAN: gõ ít nhất 2 ký tự');
+  const k = boDauTim(q), so = /^[\d\s.+-]+$/.test(q) ? q.replace(/\D/g, '') : '';
+  const kh = await allRaw(env, `SELECT "MaKH","TenKH","SDT" FROM "KhachHang"`);
+  const maKH = kh.filter(x => boDauTim(x.TenKH).includes(k) || (so.length >= 4 && String(x.SDT || '').replace(/\D/g, '').includes(so))).map(x => x.MaKH);
+  const maHH = (await allRaw(env, `SELECT "MaHH","TenHH" FROM "HangHoa" WHERE "Loai" = 'HangHoa'`)).filter(x => boDauTim(x.TenHH).includes(k)).map(x => x.MaHH);
+  const [ban, sua] = await env.DB.batch([
+    env.DB.prepare(`SELECT c."TenHH" ten, c."SoLuong" sl, c."DVT" dvt, c."SoSerial" serial, c."BaoHanhThang" thang, h."BaoHanhThang" thangDM, x."Ngay" ngay, x."SoCT" soCT, x."IDPhieu" id, x."SoHDDT" soHD, x."TenKH" tenKH, k."SDT" sdt,
+        (SELECT COALESCE(SUM(t."SoLuong"),0) FROM "TraHangCT" t JOIN "TraHang" p ON p."IDPhieu" = t."IDPhieu" WHERE t."IDCTGoc" = c."ID" AND p."Loai" = 'TraBan') daTra
+      FROM "XuatBanCT" c JOIN "XuatBan" x ON x."IDPhieu" = c."IDPhieu" JOIN "HangHoa" h ON h."MaHH" = c."MaHH" AND h."Loai" = 'HangHoa' LEFT JOIN "KhachHang" k ON k."MaKH" = x."MaKH"
+      WHERE instr(upper(COALESCE(c."SoSerial",'')), upper(?1)) > 0 OR instr(upper(COALESCE(x."SoCT",'')), upper(?1)) > 0 OR x."SoHDDT" = ?1 OR instr(upper(COALESCE(x."TenKH",'')), upper(?1)) > 0
+        OR x."MaKH" IN (SELECT value FROM json_each(?2)) OR c."MaHH" IN (SELECT value FROM json_each(?3))
+      ORDER BY x."Ngay" DESC, c."ID" DESC LIMIT 101`).bind(q, JSON.stringify(maKH), JSON.stringify(maHH)),
+    env.DB.prepare(`SELECT s."ThietBi" ten, s."BaoHanhNgay" soNgay, COALESCE(NULLIF(s."NgayHoanThanh",''), s."Ngay") ngay, s."SoCT" soCT, s."IDPhieu" id, s."TenKH" tenKH, s."SDT" sdt
+      FROM "SuaChua" s WHERE s."TrangThai" IN ('HoanThanh','DaGiaoTra') AND (instr(upper(COALESCE(s."ThietBi",'')), upper(?1)) > 0 OR instr(upper(COALESCE(s."SoCT",'')), upper(?1)) > 0
+        OR instr(upper(COALESCE(s."TenKH",'')), upper(?1)) > 0 OR s."MaKH" IN (SELECT value FROM json_each(?2)) OR (?3 <> '' AND instr(replace(COALESCE(s."SDT",''),' ',''), ?3) > 0))
+      ORDER BY ngay DESC LIMIT 101`).bind(q, JSON.stringify(maKH), so.length >= 4 ? so : '')
+  ]);
+  const nay = homNayVN();
+  const banRa = ban.results.slice(0, 100).map(r => {
+    const x = chuanHoaDong(r), tuDanhMuc = r.thang === null, thang = tuDanhMuc ? r.thangDM : r.thang;
+    const het = Number(thang) > 0 ? congThang(r.ngay, Number(thang)) : '';
+    delete x.thangDM;
+    return { ...x, thang: thang === null ? '' : Number(thang), tuDanhMuc, hetHan: het, conHan: !!het && het >= nay };
+  });
+  const suaRa = sua.results.slice(0, 100).map(r => {
+    const het = Number(r.soNgay) > 0 ? new Date(Date.parse(String(r.ngay).slice(0, 10) + 'T00:00:00Z') + Number(r.soNgay) * 86400e3).toISOString().slice(0, 10) : '';
+    return { ...chuanHoaDong(r), hetHan: het, conHan: !!het && het >= nay };
+  });
+  return { ban: banRa, sua: suaRa, conNua: ban.results.length > 100 || sua.results.length > 100 };
+}
+
 async function timPhieuTheoSoCT(env, noiDung, soTien) {
   const so = duyNhat([...noiDung.toUpperCase().matchAll(/(XB|SC|GC)[\s.\-_]*(\d{2})[\s.\-_]*(\d{4,6})(?!\d)/g)].map(m => `${m[1]}${m[2]}-${m[3]}`));
   if (so.length !== 1) return null;
@@ -2971,7 +3128,7 @@ async function xuLyWebhookSePay(env, request, url, body) {
         { lenhThemVao: [...lenhGD, lenhNhatKy(env, 'SePayWebhook', 'sepayKhopTuDong', `${khop.bang}:${khop.idPhieu} +${soTien}`)] });
       return { status: 200, body: { success: true, ketQua: { khop: true, idPhieu: khop.idPhieu, sheet: khop.bang } } };
     }
-    const quy = banGhiSoQuy('Thu', 'ThuKhac', soTien, 'ChuyenKhoan', 'TuDo', `[Chưa khớp tự động] ${noiDung}`, 'SePayWebhook');
+    const quy = banGhiSoQuy('Thu', 'ThuKhac', soTien, 'ChuyenKhoan', 'TuDo', `${DAU_CHUA_KHOP} ${noiDung}`, 'SePayWebhook');
     await env.DB.batch([...lenhGD, ...lenhThem(env.DB, 'SoQuy', [quy]), ...lenhDanhSo(env, 'SoQuy', [quy])]);
     return { status: 200, body: { success: true, ketQua: { khop: false, ghiChu: 'Không tìm thấy mã phiếu trong nội dung chuyển khoản — đã ghi tạm vào Sổ quỹ để đối chiếu thủ công.' } } };
   } catch (e) {
@@ -3141,6 +3298,8 @@ async function handleAction(env, params, origin) {
     case 'getXuatBanDetail': result = await getPhieuDetail(env, 'XuatBanCT', params.idPhieu); break;
     case 'saveXuatBan': result = await luuPhieuXuat(env, params.data, user); break;
     case 'suaPhieuXuat': result = await suaPhieuXuat(env, params.idPhieu, params.data); break;
+    case 'suaPhieuNhap': result = await suaPhieuNhap(env, params.idPhieu, params.data); break;
+    case 'traBaoHanh': result = await traBaoHanh(env, params.tuKhoa); break;
     case 'capNhatHoaDonXuatBan': result = await capNhatHoaDon(env, 'XuatBan', params.idPhieu, params.soHDDT, params.kyHieuHD, user); break;
     case 'capNhatDaThuKH': result = await capNhatThanhToan(env, 'XuatBan', 'DaThu', params.idPhieu, params.soTien, params.phuongThuc, user.TenDangNhap, params); break;
     case 'xoaPhieuXuat': result = await xoaPhieu(env, 'XuatBan', params.idPhieu); break;

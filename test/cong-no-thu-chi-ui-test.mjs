@@ -22,7 +22,7 @@ const dong = async () => { await p.keyboard.press('Escape'); await cho(150); if 
 const bam = async () => { await p.click('.xnCard [data-xn=ok]'); await cho(200); };
 // dữ liệu
 for (let i = 1; i <= 10; i++) await ap('saveKhachHang', { data: { TenKH: `Khách lẻ thường ${i}` } });
-const kh = (await ap('saveKhachHang', { data: { TenKH: "Trường Mầm non Hoa Sen O'Neil", MST: '0312345678', Email: 'a@b.vn' } })).id, kh2 = (await ap('saveKhachHang', { data: { TenKH: 'Công ty TNHH Cơ khí Bình Minh' } })).id;
+const kh = (await ap('saveKhachHang', { data: { TenKH: "Trường Mầm non Hoa Sen O'Neil", MST: '0312345678', choPhepTrungMST: true, Email: 'a@b.vn' } })).id, kh2 = (await ap('saveKhachHang', { data: { TenKH: 'Công ty TNHH Cơ khí Bình Minh' } })).id;
 const ncc = (await ap('saveNhaCungCap', { data: { TenNCC: 'Công ty CP Phân phối Tân Phú' } })).id, dv = (await ap('saveHangHoa', { data: { TenHH: 'Lắp đặt camera', Loai: 'DichVu', DVT: 'gói', GiaBan: 5000000 } })).maHH;
 const hh = (await ap('saveHangHoa', { data: { TenHH: 'Đầu ghi camera 8 kênh', Loai: 'HangHoa', DVT: 'Cái' } })).maHH;
 const ban = async (n, k, ten, gia) => (await ap('saveXuatBan', { data: { Ngay: ngay(n), MaKH: k, TenKH: ten, items: [{ MaHH: dv, SoLuong: 1, DonGia: gia, ThueSuat: '0', DVT: 'gói' }] } })).phieu;

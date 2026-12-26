@@ -54,6 +54,12 @@ if (truoc.bc.giaVonVatTu === undefined) {
   let bu = 0; sau.db.t.forEach((m, i) => { const d = truoc.db.t[i].loiNhuan - m.loiNhuan; if (d > 0) { bu += d; m.loiNhuan += d; } });
   ok(Math.abs(bu - vt) < 1, 'phần lợi nhuận giảm theo tháng đúng bằng giá vốn linh kiện, vật tư', { bu, vt });
 }
+// Bản này thêm cột/số mới: bỏ ra trước khi so với bản cũ. Cột bảo hành mới trên hàng cũ phải trống.
+const boMoi = x => {
+  if (truoc.bc.tongChiPhi === undefined) for (const k of ['chiPhiTheoNhom', 'tongChiPhi', 'chiMuaHang', 'loiNhuanRong']) delete x.bc[k];
+  if (!('BaoHanhThang' in truoc.hang[0])) for (const h of x.hang) { if (h.BaoHanhThang === '' || h.BaoHanhThang === null) delete h.BaoHanhThang; }
+};
+boMoi(sau);
 for (const k of Object.keys(truoc)) ok(JSON.stringify(truoc[k]) === JSON.stringify(sau[k]), `"${k}" giống hệt trước khi nâng cấp`, { truoc: truoc[k], sau: sau[k] });
 for (const [bang, act, tt] of [['XuatBan', 'getXuatBanList', 'XB'], ['NhapKho', 'getNhapKhoList', 'NK'], ['SoQuy', 'getSoQuyList', 'P[TC]']]) {
   const ds = await api(act), nam = {}; ds.forEach(x => { const k = x.Ngay.slice(2, 4) + (x.Loai || ''); (nam[k] = nam[k] || []).push(x); });
@@ -70,6 +76,7 @@ ok(Math.abs(t.phieuGoc.TienTraLai - goc.TongTien) < 1, 'lập được phiếu t
 await api('xoaTraHang', { idPhieu: t.idPhieu });
 const cuoi = await chup();
 if (truoc.bc.giaVonVatTu === undefined) { cuoi.bc.loiNhuanGop += cuoi.bc.giaVonVatTu || 0; delete cuoi.bc.giaVonVatTu; }
+boMoi(cuoi);
 ok(JSON.stringify(cuoi.hang) === JSON.stringify(truoc.hang) && JSON.stringify(cuoi.bc) === JSON.stringify(truoc.bc), 'xoá phiếu trả: mọi số về như cũ');
 await chay(TMP + '/moi.toml');
 token = (await goi({ action: 'login', tenDangNhap: 'admin', password: 'phuonglinh2026' })).token;
