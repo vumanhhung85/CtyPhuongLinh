@@ -630,7 +630,7 @@ function lapDongCT(it, hh) {
   const heSo = (it.DonViDaChon === 'nhap' && hh && Number(hh.HeSoQuyDoi) > 0) ? Number(hh.HeSoQuyDoi) : 1;
   const soLuong = Number(it.SoLuong) || 0;
   const donGia = Number(it.DonGia) || 0;
-  const thanhTien = soLuong * donGia;
+  const thanhTien = Math.round(soLuong * donGia * 1e4) / 1e4; // bỏ đuôi số lẻ của máy tính (3 x 94.444,33… phải ra đúng 283.333), khỏi sinh nợ lẻ
   const tienThue = tinhTienThue(thanhTien, it.ThueSuat);
   return {
     MaHH: it.MaHH || '', TenHH: it.TenHH || (hh ? hh.TenHH : '') || '', SoLuong: soLuong, DonGia: donGia,
@@ -1366,11 +1366,23 @@ async function importChiTietBKMVBR(env, invoices, user) {
   const sorted = invoices.slice().sort((a, b) => String(a.ngay || '').localeCompare(String(b.ngay || '')));
   // So trùng theo số HĐ đã chuẩn hoá (bỏ số 0 đầu) — tìm cả phiếu nhập tay trước đó ghi "1794" khi bảng kê ghi "00001794"
   const soHDs = duyNhat(sorted.map(i => chuanHoaSoHD(i.soHD).replace(/^0+/, '')));
+  // Phiếu bán / sửa chữa / nhận gia công đã gắn số hoá đơn đều là hoá đơn bán ra của công ty -> bảng kê có lại số đó thì không tạo phiếu bán nữa.
+  // MST lấy cả trên phiếu lẫn trong danh mục khách (phiếu nhập tay hay để trống ô MST).
   const [xbCo, nkCo] = await env.DB.batch([
-    env.DB.prepare(`SELECT "SoHDDT","MSTKhachHang","Ngay" FROM "XuatBan" WHERE ${SQL_SO_HD_CHUAN('"SoHDDT"')} IN (SELECT value FROM json_each(?1))`).bind(JSON.stringify(soHDs)),
+    env.DB.prepare(`SELECT x."SoHDDT", x."Ngay", x."SoCT", x."IDPhieu", x."TongTienTruocThue" truoc, x."MSTKhachHang" mst, k."MST" mstDM
+        FROM "XuatBan" x LEFT JOIN "KhachHang" k ON k."MaKH" = x."MaKH" WHERE ${SQL_SO_HD_CHUAN('x."SoHDDT"')} IN (SELECT value FROM json_each(?1))
+      UNION ALL SELECT s."SoHDDT", s."Ngay", s."SoCT", s."IDPhieu", NULL, NULL, k."MST"
+        FROM "SuaChua" s LEFT JOIN "KhachHang" k ON k."MaKH" = s."MaKH" WHERE ${SQL_SO_HD_CHUAN('s."SoHDDT"')} IN (SELECT value FROM json_each(?1))
+      UNION ALL SELECT g."SoHDDT", g."Ngay", g."SoCT", g."IDPhieu", NULL, NULL, k."MST"
+        FROM "GiaCong" g LEFT JOIN "KhachHang" k ON k."MaKH" = g."MaDoiTac" WHERE g."Loai" = 'NhanGiaCongChoKhach' AND ${SQL_SO_HD_CHUAN('g."SoHDDT"')} IN (SELECT value FROM json_each(?1))`).bind(JSON.stringify(soHDs)),
     env.DB.prepare(`SELECT n."SoHDMuaVao", n."Ngay", c."MST" FROM "NhapKho" n LEFT JOIN "NhaCungCap" c ON c."MaNCC" = n."MaNCC" WHERE ${SQL_SO_HD_CHUAN('n."SoHDMuaVao"')} IN (SELECT value FROM json_each(?1))`).bind(JSON.stringify(soHDs))
   ]);
-  const keyXuat = new Set(xbCo.results.map(r => khoaHoaDon(r.SoHDDT, r.MSTKhachHang, r.Ngay)));
+  const keyXuat = new Set(), xuatKhongMST = new Map();
+  for (const r of xbCo.results) {
+    const msts = duyNhat([chuanHoaMST(r.mst), chuanHoaMST(r.mstDM)]);
+    msts.forEach(m => keyXuat.add(khoaHoaDon(r.SoHDDT, m, r.Ngay)));
+    if (!msts.length) { const k = khoaHoaDon(r.SoHDDT, '', r.Ngay); if (!xuatKhongMST.has(k)) xuatKhongMST.set(k, []); xuatKhongMST.get(k).push(r); }
+  }
   const keyNhap = new Set(nkCo.results.map(r => khoaHoaDon(r.SoHDMuaVao, r.MST, r.Ngay)));
   // Hoá đơn của việc trả hàng (do bên bán điều chỉnh hoặc bên mua lập) đã ghi trên phiếu Trả hàng -> không tạo thêm phiếu bán/nhập,
   // nếu không hàng và tiền bị trừ 2 lần.
@@ -1391,6 +1403,14 @@ async function importChiTietBKMVBR(env, invoices, user) {
     if (thuocKyKhoa(inv.ngay, khoa) && !(inv.loai === 'xuat' ? keyXuat : keyNhap).has(key)) { loiDs.push({ soHD: inv.soHD, error: `DA_KHOA_SO: sổ đã khoá đến hết ngày ${ngayVN(khoa)}, hoá đơn ngày ${ngayVN(inv.ngay)} không nhập được` }); continue; }
     if ((inv.loai === 'xuat' ? keyXuat : keyNhap).has(key)) { daTonTai++; dsDaTonTai.push({ soHD: inv.soHD, ngay: inv.ngay, doiTac: inv.tenDoiTac || '' }); continue; }
     if (!inv.items || !inv.items.length) { loiDs.push({ soHD: inv.soHD, error: 'KHONG_CO_MAT_HANG' }); continue; }
+    // Phiếu cùng số, cùng năm nhưng không biết MST khách: tiền hàng khớp thì là một hoá đơn; không khớp thì để người dùng quyết, không tự ghi thêm.
+    const chuaMST = inv.loai === 'xuat' ? xuatKhongMST.get(khoaHoaDon(inv.soHD, '', inv.ngay)) : null;
+    if (chuaMST) {
+      const truoc = tong(inv.items, it => (Number(it.soLuong) || 0) * (Number(it.donGia) || 0));
+      if (chuaMST.some(r => r.truoc !== null && Math.abs(Number(r.truoc) - truoc) <= 10)) { daTonTai++; dsDaTonTai.push({ soHD: inv.soHD, ngay: inv.ngay, doiTac: inv.tenDoiTac || '' }); continue; }
+      loiDs.push({ soHD: inv.soHD, error: `NGHI_TRUNG: phiếu ${soCT(chuaMST[0])} đã ghi số hoá đơn này nhưng không có MST khách để so, nên chưa nhập. Nếu là một hoá đơn thì không cần nhập nữa; nếu khác thì sửa số hoá đơn trên phiếu đó rồi nhập lại` });
+      continue;
+    }
     const them = { diaChi: inv.diaChiDoiTac, sdt: inv.sdtDoiTac, email: inv.emailDoiTac };
     const dongVao = inv.items.map(it => {
       const hh = bo.hangHoa(it.tenHang, it.dvt, it.loaiHangHoa, inv.loai === 'xuat' ? it.donGia : undefined, 'Tạo tự động khi nhập chi tiết bảng kê BKMV/BKBR');
@@ -2623,6 +2643,17 @@ async function capNhatCauHinhThanhToan(env, data) {
   return { updated: true };
 }
 
+// Khách gõ tay số chứng từ (XB26-0042, ngân hàng thường bỏ dấu gạch thành XB260042) thay vì quét QR có mã phiếu dài.
+// Số gõ tay dễ nhầm nên chỉ tự ghi khi nội dung trỏ tới đúng 1 phiếu và tiền không quá số còn nợ; còn lại để đối chiếu tay.
+async function timPhieuTheoSoCT(env, noiDung, soTien) {
+  const so = duyNhat([...noiDung.toUpperCase().matchAll(/(XB|SC|GC)[\s.\-_]*(\d{2})[\s.\-_]*(\d{4,6})(?!\d)/g)].map(m => `${m[1]}${m[2]}-${m[3]}`));
+  if (so.length !== 1) return null;
+  const ds = await allRaw(env, `SELECT 'XuatBan' bang, "IDPhieu" id, COALESCE("TongTien",0) - COALESCE("TienTraLai",0) - COALESCE("DaThu",0) con FROM "XuatBan" WHERE "SoCT" IN (SELECT value FROM json_each(?1))
+    UNION ALL SELECT 'SuaChua', "IDPhieu", COALESCE("TongTien",0) - COALESCE("DaThu",0) FROM "SuaChua" WHERE "SoCT" IN (SELECT value FROM json_each(?1))
+    UNION ALL SELECT 'GiaCong', "IDPhieu", COALESCE("ChiPhiGiaCong",0) - COALESCE("DaThu",0) FROM "GiaCong" WHERE "Loai" = 'NhanGiaCongChoKhach' AND "SoCT" IN (SELECT value FROM json_each(?1))`, JSON.stringify(so));
+  return ds.length === 1 && soTien <= Number(ds[0].con) + 1 ? { bang: ds[0].bang, idPhieu: ds[0].id } : null;
+}
+
 // Webhook SePay gọi THẲNG vào Worker (không cần Worker trung gian như bản GAS). Xác thực bằng mã bí mật
 // gắn cuối URL (?secret=...) như cũ, hoặc header "Authorization: Apikey <mã>" theo chuẩn SePay.
 async function xuLyWebhookSePay(env, request, url, body) {
@@ -2648,6 +2679,7 @@ async function xuLyWebhookSePay(env, request, url, body) {
     const kq = await env.DB.batch(nguon.map(n => env.DB.prepare(n.sql).bind(noiDungChuan)));
     for (let i = 0; i < nguon.length; i++) if (kq[i].results.length) { khop = { bang: nguon[i].bang, idPhieu: kq[i].results[0].IDPhieu }; break; }
   }
+  if (!khop) khop = await timPhieuTheoSoCT(env, noiDung, soTien);
   const lenhGD = maGD ? lenhThem(env.DB, 'SePayGiaoDich', [{
     MaGiaoDich: maGD, ThoiGian: body.transactionDate || '', SoTien: soTien, NoiDung: noiDung,
     IDPhieu: khop ? khop.idPhieu : '', KetQua: khop ? 'KHOP' : 'CHUA_KHOP', Timestamp: bayGio()
