@@ -237,9 +237,9 @@ console.log('11b. Chống nhập trùng hoá đơn khi số HĐ lệch số 0 đ
     items: [{ MaHH: ssd.MaHH, SoLuong: 1, DonGia: 1, ThueSuat: '0', DonViDaChon: 'goc' }] } });
   ok(!!namKhac.idPhieu, 'cùng số HĐ nhưng khác năm (số HĐ đánh lại từ đầu mỗi năm) -> không chặn');
   await donVaXoa('xoaPhieuNhap', namKhac.idPhieu);
-  const bkNamSau = await api('importChiTietBKMVBR', { invoices: [{ loai: 'nhap', ngay: '2027-01-05', soHD: '0000555', mst: '0301234567', tenDoiTac: 'Công ty Ngôi Sao Lớn',
+  const bkNamKhac = await api('importChiTietBKMVBR', { invoices: [{ loai: 'nhap', ngay: '2024-07-05', soHD: '0000555', mst: '0301234567', tenDoiTac: 'Công ty Ngôi Sao Lớn',
     items: [{ tenHang: 'Phí dịch vụ năm sau', dvt: '', soLuong: 1, donGia: 1000, thueSuat: '0', loaiHangHoa: 'DichVu' }] }] });
-  ok(bkNamSau.thanhCong === 1 && bkNamSau.daTonTai === 0, 'bảng kê năm sau trùng số 555 -> vẫn nhập (khác năm)', bkNamSau);
+  ok(bkNamKhac.thanhCong === 1 && bkNamKhac.daTonTai === 0, 'bảng kê năm khác trùng số 555 -> vẫn nhập (khác năm)', bkNamKhac);
   await donVaXoa('xoaPhieuNhap', tay.idPhieu);
   ok(await tonSSD() === ton0, 'dọn dữ liệu thử, tồn SSD trở lại như cũ');
 }

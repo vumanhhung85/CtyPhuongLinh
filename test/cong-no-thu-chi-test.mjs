@@ -38,7 +38,7 @@ await api('suaPhieuXuat', { idPhieu: lai.idPhieu, data: { Ngay: '2025-12-31', Ma
 ok((await xb(lai.idPhieu)).SoCT === 'XB25-0002', 'sửa phiếu sang năm khác thì cấp số theo năm đó', (await xb(lai.idPhieu)).SoCT);
 const imp = await api('importChiTietBKMVBR', { invoices: [1, 2, 3].map(i => ({ loai: 'nhap', soHD: 'H' + i, ngay: i === 3 ? '2025-01-0' + i : '2026-01-0' + i, mst: '031' + i, tenDoiTac: 'NCC BK' + i, daThanhToanDu: true, items: [{ tenHang: 'Hàng A', dvt: 'Cái', soLuong: 100, donGia: 10, thueSuat: '0', loaiHangHoa: 'HangHoa' }] })) });
 const nkBK = (await api('getNhapKhoList')).map(x => x.SoCT).sort(), quyBK = (await api('getSoQuyList')).map(q => q.SoCT).sort();
-ok(imp.thanhCong === 3 && nkBK.join() === 'NK25-0001,NK26-0001,NK26-0002' && quyBK.join() === 'PC26-0001,PC26-0002,PC26-0003', 'nhập bảng kê: phiếu nhập và phiếu chi đều có số', [nkBK, quyBK]);
+ok(imp.thanhCong === 3 && nkBK.join() === 'NK25-0001,NK26-0001,NK26-0002' && quyBK.join() === 'PC25-0001,PC26-0001,PC26-0002', 'nhập bảng kê: phiếu nhập và phiếu chi đều có số, tiền ghi theo ngày hoá đơn', [nkBK, quyBK]);
 const kk = await api('saveKiemKe', { data: { Loai: 'KiemKe', Ngay: '2026-10-08', items: [{ MaHH: 'A', SoLuong: 300 }] } });
 const sc = await api('saveSuaChua', { data: { Ngay: '2026-10-09', MaKH: 'K1', TenKH: 'Khách Một', TienCong: 500, items: [] } });
 const gc = await api('saveGiaCong', { data: { Loai: 'NhanGiaCongChoKhach', Ngay: '2026-10-10', MaDoiTac: 'K1', TenDoiTac: 'Khách Một', ChiPhiGiaCong: 300, items: [] } });
