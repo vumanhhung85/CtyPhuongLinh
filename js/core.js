@@ -155,9 +155,16 @@ function closeModal() { document.getElementById('modalBg').classList.remove('act
 let _modalMouseDownOnBg = false;
 document.getElementById('modalBg').addEventListener('mousedown', e => { _modalMouseDownOnBg = (e.target.id === 'modalBg'); });
 document.getElementById('modalBg').addEventListener('click', e => {
-  if (e.target.id === 'modalBg' && _modalMouseDownOnBg) closeModal();
+  if (e.target.id === 'modalBg' && _modalMouseDownOnBg) dongModalCoHoi();
   _modalMouseDownOnBg = false;
 });
+// Người dùng đóng (nền mờ, phím Esc): đã gõ vào biểu mẫu mà chưa lưu thì hỏi lại.
+async function dongModalCoHoi() {
+  if (typeof _modalDaSua !== 'undefined' && _modalDaSua && document.querySelector('#modalCard .modalActions')) {
+    if (!(await xacNhan({ tieuDe: 'Đóng và bỏ nội dung đang nhập?', noiDung: 'Phiếu/biểu mẫu này chưa được lưu.', nhanDongY: 'Đóng, bỏ nội dung', nhanHuy: 'Quay lại nhập tiếp', kieu: 'canhBao' }))) return;
+  }
+  closeModal();
+}
 // Bấm Lưu 2 lần liền không được tạo 2 phiếu: lần trước chưa xong thì bỏ qua lần sau. fn trả về Promise của lệnh lưu.
 let _dangLuuPhieu = false;
 function luuMotLan(fn) {

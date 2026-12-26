@@ -139,7 +139,6 @@ function renderSoQuy() {
     phuongThuc: document.getElementById('quyLocPT').value
   })]).then(([soDu, list]) => {
     STATE.soQuyList = list; // dùng khi in phiếu thu/chi
-    const gop = gopPhieuQuy(list);
     veKpi('soQuyCards', [
       { label: 'Số dư tiền mặt', val: fmtMoney(soDu.tienMat.soDu), mau: soDu.tienMat.soDu < 0 ? 'red' : 'blue' },
       { label: 'Số dư chuyển khoản', val: fmtMoney(soDu.chuyenKhoan.soDu), mau: soDu.chuyenKhoan.soDu < 0 ? 'red' : 'navy' },
@@ -148,8 +147,17 @@ function renderSoQuy() {
       { label: 'Tổng chi (theo bộ lọc)', val: fmtMoney(list.filter(r => r.Loai === 'Chi').reduce((s, r) => s + Number(r.SoTien), 0)), mau: 'orange' }
     ]);
 
+    drawSoQuyTable();
+  }).catch(err => showToast('Lỗi: ' + err.message));
+}
+function drawSoQuyTable() {
+    const list = STATE.soQuyList || [];
     const wrap = document.getElementById('soQuyTableWrap');
     if (!list.length) { wrap.innerHTML = trangThaiRong({ bieuTuong: 'vi', tieuDe: 'Chưa có khoản thu chi trong khoảng đã chọn', moTa: 'Đổi khoảng ngày ở trên, hoặc ghi nhận một khoản mới.', nhan: '+ Thu nợ khách', hanhDong: "document.getElementById('btnThuNo').click()" }); return; }
+    // Tìm trên các phiếu đã tải theo bộ lọc ngày/loại ở trên; thẻ tổng phía trên không đổi theo ô tìm.
+    const q = boDau(document.getElementById('timQuy').value.trim());
+    const gop = gopPhieuQuy(list).filter(r => !q || boDau([r.SoCT, r.MoTa, r.DoiTacGoc, r.SoTien, fmtMoney(r.SoTien), ...r.CacDong.flatMap(x => [nhomMucLabel(x.Loai, x.NhomMuc), soPhieuGoc(x)])].join(' ')).includes(q));
+    if (!gop.length) { wrap.innerHTML = trangThaiKhongKhop('timQuy', ''); return; }
     wrap.innerHTML = `<table><thead><tr><th>Ngày</th><th>Loại</th><th>Nhóm mục</th><th>Số tiền</th><th>Phương thức</th><th>Nguồn gốc</th><th>Ghi chú</th><th></th></tr></thead><tbody>
       ${gop.map(r => `<tr>
         <td>${oNgayCT(r)}</td>
@@ -162,8 +170,8 @@ function renderSoQuy() {
         <td class="rowActions"><button class="iconBtn" title="In phiếu ${r.Loai === 'Thu' ? 'thu' : 'chi'}" onclick="inPhieuThuChi('${r.IDPhieu}')">${ICON_IN}</button>${nutXoaKhoanQuy(r)}</td>
       </tr>`).join('')}
     </tbody></table>`;
-  }).catch(err => showToast('Lỗi: ' + err.message));
 }
+document.getElementById('timQuy').addEventListener('input', drawSoQuyTable);
 
 function moFormThuChi(loai) {
   const danhSachNhom = loai === 'Thu' ? NHOM_MUC_THU_LABEL : NHOM_MUC_CHI_LABEL;

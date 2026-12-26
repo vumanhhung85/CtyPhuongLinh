@@ -15,8 +15,11 @@ function drawKiemKeTable() {
   const wrap = document.getElementById('kiemKeTableWrap');
   const list = STATE.kiemKeList || [];
   if (!list.length) { wrap.innerHTML = trangThaiRong({ bieuTuong: 'hop', tieuDe: 'Chưa có phiếu kiểm kê hay tồn đầu kỳ', moTa: 'Dùng khi đếm lại kho, hoặc khi nhập số tồn có sẵn của hàng mua ngoài không có hoá đơn.', nhan: 'Lập phiếu kiểm kê', hanhDong: "document.getElementById('btnKiemKe') && document.getElementById('btnKiemKe').click()" }); return; }
+  const q = boDau(document.getElementById('timKK').value.trim());
+  const hien = list.filter(p => !q || boDau([p.SoCT, p.IDPhieu, (LOAI_KK[p.Loai] || [p.Loai])[0], p.GhiChu, p.NguoiTao, fmtDate(p.Ngay)].join(' ')).includes(q));
+  if (!hien.length) { wrap.innerHTML = trangThaiKhongKhop('timKK', ''); return; }
   wrap.innerHTML = `<table><thead><tr><th>Ngày</th><th>Loại</th><th>Số mặt hàng</th><th>Giá trị chênh lệch</th><th>Ghi chú</th><th>Người lập</th><th></th></tr></thead><tbody>
-    ${list.map(p => `<tr>
+    ${hien.map(p => `<tr>
       <td>${oNgayCT(p)}</td><td><span class="tag ${(LOAI_KK[p.Loai] || ['', 'info'])[1]}">${(LOAI_KK[p.Loai] || [p.Loai])[0]}</span></td>
       <td>${fmtSoLuong(p.SoMatHang)}</td><td>${fmtMoney(p.GiaTriChenhLech)}</td><td class="muted">${escIn(p.GhiChu || '')}</td><td class="muted">${escIn(p.NguoiTao || '')}</td>
       <td class="rowActions">
@@ -26,6 +29,7 @@ function drawKiemKeTable() {
       </td></tr>`).join('')}
   </tbody></table>`;
 }
+document.getElementById('timKK').addEventListener('input', drawKiemKeTable);
 document.getElementById('btnKiemKe').addEventListener('click', () => openKiemKeForm('KiemKe'));
 document.getElementById('btnTonDauKy').addEventListener('click', () => openKiemKeForm('TonDauKy'));
 

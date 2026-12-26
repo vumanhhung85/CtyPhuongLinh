@@ -152,6 +152,7 @@ h2.viewTitle{font-size:24px;font-weight:700;margin:0;letter-spacing:-.2px;}
 .miniStat.good .ms-val{color:var(--good);}.miniStat.bad .ms-val{color:var(--bad);}.miniStat.warn .ms-val{color:var(--warn);}
 .dashGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;margin-bottom:0;}
 .dashGrid>.panel{margin-bottom:16px;}
+.dashGrid>*{min-width:0;} /* tên đối tác dài không được đẩy cả trang rộng ra trên điện thoại */
 @media (max-width:600px){.dashGrid{grid-template-columns:1fr;}}
 
 /* ================= KHỐI NỘI DUNG ================= */
@@ -847,3 +848,7 @@ body[data-vai-tro="KyThuat"] [data-quyen="bh"],
 body:not([data-vai-tro="Admin"]) [data-quyen="admin"]{display:none!important}
 body[data-vai-tro="BanHang"] .dashMain,body[data-vai-tro="KyThuat"] .dashMain,
 body[data-vai-tro="BanHang"] .dashGrid,body[data-vai-tro="KyThuat"] .dashGrid{grid-template-columns:1fr}
+
+/* Màn hẹp: cột dính chiếm quá nhiều chỗ thì cho cuộn theo bảng (giao-dien.js quyết định theo bề rộng thật) */
+table.coCotThaoTac.boDinhPhai thead th:last-child,table.coCotThaoTac.boDinhPhai tbody td.rowActions:last-child{position:static;box-shadow:none;}
+table.cotDauDinh.chiCot1 thead th:nth-child(2),table.cotDauDinh.chiCot1 tbody td:nth-child(2){position:static;box-shadow:none;}

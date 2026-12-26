@@ -22,11 +22,11 @@ function veKpiSuaChua() {
 function drawSuaChuaTable() {
     veKpiSuaChua();
     const filterTT = document.getElementById('filterTrangThaiSC').value;
-    const filtered = filterTT ? STATE.suaChuaList.filter(x => x.TrangThai === filterTT) : STATE.suaChuaList;
+    const filtered = locDanhSach(STATE.suaChuaList, 'timSC', 'filterTrangThaiSC', s => [s.TenKH, s.SDT, s.ThietBi, s.NguoiPhuTrach, s.SoCT, s.IDPhieu, s.GhiChu].join(' '), (s, loc) => s.TrangThai === loc);
     const wrap = document.getElementById('suaChuaTableWrap');
     veChipLoc('filterTrangThaiSC', STATE.suaChuaList, demTheoTruong('filterTrangThaiSC', 'TrangThai'));
-    if (filtered.length === 0) { wrap.innerHTML = STATE.suaChuaList.length ? trangThaiKhongKhop('', 'filterTrangThaiSC') : trangThaiRong({ bieuTuong: 'cle', tieuDe: 'Chưa có phiếu sửa chữa nào', moTa: 'Tiếp nhận máy của khách để theo dõi tình trạng, linh kiện và công nợ.', nhan: '+ Tiếp nhận sửa chữa', hanhDong: "document.getElementById('btnAddSuaChua').click()" }); return; }
     const goiYXemThem = !STATE_DA_TAI_HET.suachua ? `<p class="muted" style="margin:8px 0;">Đang hiện ${STATE.suaChuaList.length} phiếu gần đây (+ các phiếu chưa xong dù cũ). <a href="#" onclick="xemToanBoLichSu('suachua');return false;">Xem toàn bộ lịch sử</a></p>` : '';
+    if (filtered.length === 0) { wrap.innerHTML = STATE.suaChuaList.length ? goiYXemThem + trangThaiKhongKhop('timSC', 'filterTrangThaiSC') : trangThaiRong({ bieuTuong: 'cle', tieuDe: 'Chưa có phiếu sửa chữa nào', moTa: 'Tiếp nhận máy của khách để theo dõi tình trạng, linh kiện và công nợ.', nhan: '+ Tiếp nhận sửa chữa', hanhDong: "document.getElementById('btnAddSuaChua').click()" }); return; }
     wrap.innerHTML = `${goiYXemThem}<table><thead><tr><th>Ngày</th><th>Khách hàng</th><th>Thiết bị</th><th>Trạng thái</th><th>Tổng thanh toán</th><th>Còn nợ</th><th>Kỹ thuật viên</th><th></th></tr></thead><tbody>
       ${filtered.map(s => { const conNo = noSC(s), huy = s.TrangThai === 'Huy'; return `<tr>
         <td>${oNgayCT(s)}</td><td>${thoat(s.TenKH || '—')}<div class="muted">${thoat(s.SDT || '')}</div></td>
@@ -46,6 +46,7 @@ function drawSuaChuaTable() {
     </tbody></table>`;
 }
 document.getElementById('filterTrangThaiSC').addEventListener('change', drawSuaChuaTable);
+document.getElementById('timSC').addEventListener('input', drawSuaChuaTable);
 document.getElementById('btnAddSuaChua').addEventListener('click', openPhieuSuaChuaForm);
 
 function openPhieuSuaChuaForm() {
@@ -267,11 +268,11 @@ function veKpiGiaCong() {
 function drawGiaCongTable() {
     veKpiGiaCong();
     const filterLoai = document.getElementById('filterLoaiGC').value;
-    const filtered = filterLoai ? STATE.giaCongList.filter(g => g.Loai === filterLoai) : STATE.giaCongList;
+    const filtered = locDanhSach(STATE.giaCongList, 'timGC', 'filterLoaiGC', g => [g.TenDoiTac, g.MoTaCongViec, g.SoCT, g.IDPhieu, g.GhiChu].join(' '), (g, loc) => g.Loai === loc);
     const wrap = document.getElementById('giaCongTableWrap');
     veChipLoc('filterLoaiGC', STATE.giaCongList, demTheoTruong('filterLoaiGC', 'Loai'));
-    if (filtered.length === 0) { wrap.innerHTML = STATE.giaCongList.length ? trangThaiKhongKhop('', 'filterLoaiGC') : trangThaiRong({ bieuTuong: 'hop', tieuDe: 'Chưa có phiếu gia công nào', moTa: 'Ghi nhận việc nhận gia công cho khách hoặc thuê gia công bên ngoài.', nhan: '+ Tạo phiếu gia công', hanhDong: "document.getElementById('btnAddGiaCong').click()" }); return; }
     const goiYXemThem = !STATE_DA_TAI_HET.giacong ? `<p class="muted" style="margin:8px 0;">Đang hiện ${STATE.giaCongList.length} phiếu gần đây (+ các phiếu chưa xong dù cũ). <a href="#" onclick="xemToanBoLichSu('giacong');return false;">Xem toàn bộ lịch sử</a></p>` : '';
+    if (filtered.length === 0) { wrap.innerHTML = STATE.giaCongList.length ? goiYXemThem + trangThaiKhongKhop('timGC', 'filterLoaiGC') : trangThaiRong({ bieuTuong: 'hop', tieuDe: 'Chưa có phiếu gia công nào', moTa: 'Ghi nhận việc nhận gia công cho khách hoặc thuê gia công bên ngoài.', nhan: '+ Tạo phiếu gia công', hanhDong: "document.getElementById('btnAddGiaCong').click()" }); return; }
     wrap.innerHTML = `${goiYXemThem}<table><thead><tr><th>Ngày</th><th>Loại</th><th>Đối tác</th><th>Công việc</th><th>Trạng thái</th><th>Chi phí (sau thuế)</th><th>Còn nợ</th><th></th></tr></thead><tbody>
       ${filtered.map(g => {
         const isThu = g.Loai === 'NhanGiaCongChoKhach';
@@ -296,6 +297,7 @@ function drawGiaCongTable() {
     </tbody></table>`;
 }
 document.getElementById('filterLoaiGC').addEventListener('change', drawGiaCongTable);
+document.getElementById('timGC').addEventListener('input', drawGiaCongTable);
 document.getElementById('btnAddGiaCong').addEventListener('click', () => openPhieuGiaCongForm());
 
 function openPhieuGiaCongForm() {

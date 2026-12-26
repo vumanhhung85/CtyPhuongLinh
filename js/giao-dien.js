@@ -262,15 +262,26 @@ function nhayDong(id) {
 }
 
 /* ---------- 8. Cố định 2 cột đầu khi bảng rộng hơn khung ---------- */
+// Cột dính chỉ có ích khi phần còn lại đủ rộng để đọc. Trên điện thoại, cột "Chức năng" 6 nút dính mép phải
+// từng che gần hết bảng (chỉ còn thấy cột Ngày) -> cột nào chiếm quá nhiều bề ngang thì để cuộn theo bảng.
 function canCotDauDinh(table) {
   const wrap = table.parentElement;
   if (!wrap || !wrap.classList.contains('tableWrap')) return;
-  if (table.querySelectorAll(':scope > thead > tr > th').length < 6) return;
+  const nhieuCot = table.querySelectorAll(':scope > thead > tr > th').length >= 6;
+  if (!nhieuCot && !table.classList.contains('coCotThaoTac')) return;
   const cap = () => {
     const t = wrap.querySelector(':scope > table'); if (!t) return;
-    const tran = wrap.scrollWidth > wrap.clientWidth + 2;
-    t.classList.toggle('cotDauDinh', tran);
-    if (tran) { const th = t.querySelector('thead th'); if (th) t.style.setProperty('--w-cot1', th.offsetWidth + 'px'); }
+    const ths = t.querySelectorAll(':scope > thead > tr > th'); if (!ths.length) return;
+    const rong = wrap.clientWidth; if (!rong) return; // đang ẩn: ResizeObserver gọi lại khi hiện ra
+    const phai = t.classList.contains('coCotThaoTac') ? ths[ths.length - 1].offsetWidth : 0;
+    const boPhai = phai > rong * 0.45;
+    t.classList.toggle('boDinhPhai', boPhai);
+    if (ths.length < 6) return;
+    const tran = wrap.scrollWidth > rong + 2, dinhPhai = boPhai ? 0 : phai;
+    const cot1 = ths[0].offsetWidth, haiCot = cot1 + ths[1].offsetWidth;
+    t.classList.toggle('cotDauDinh', tran && cot1 + dinhPhai <= rong * 0.6);
+    t.classList.toggle('chiCot1', haiCot + dinhPhai > rong * 0.65);
+    if (tran) t.style.setProperty('--w-cot1', cot1 + 'px');
   };
   cap();
   if (!wrap._roCot && window.ResizeObserver) { wrap._roCot = new ResizeObserver(() => requestAnimationFrame(cap)); wrap._roCot.observe(wrap); }
@@ -409,10 +420,7 @@ document.addEventListener('keydown', async e => {
     const bg = document.getElementById('modalBg');
     if (bg.classList.contains('active')) {
       e.preventDefault();
-      if (_modalDaSua && document.querySelector('#modalCard .modalActions')) {
-        if (!(await xacNhan({ tieuDe: 'Đóng và bỏ nội dung đang nhập?', noiDung: 'Phiếu/biểu mẫu này chưa được lưu.', nhanDongY: 'Đóng, bỏ nội dung', nhanHuy: 'Quay lại nhập tiếp', kieu: 'canhBao' }))) return;
-      }
-      closeModal();
+      await dongModalCoHoi();
     }
   }
 });
