@@ -102,8 +102,8 @@ function openEditNguoiDung(maNV) {
       <button class="modalClose" onclick="closeModal()">&times;</button>
       <h3>${item ? 'Sửa người dùng' : 'Thêm người dùng'}</h3>
       <div class="formGrid">
-        <div class="field span2"><label>Họ tên</label><input id="fHoTen" value="${item ? item.HoTen : ''}"></div>
-        <div class="field"><label>Tên đăng nhập</label><input id="fTenDangNhap" value="${item ? item.TenDangNhap : ''}" ${item ? 'disabled' : ''}></div>
+        <div class="field span2"><label>Họ tên</label><input id="fHoTen" value="${item ? thoat(item.HoTen) : ''}"></div>
+        <div class="field"><label>Tên đăng nhập</label><input id="fTenDangNhap" value="${item ? thoat(item.TenDangNhap) : ''}" ${item ? 'disabled' : ''}></div>
         <div class="field"><label>Vai trò</label><select id="fVaiTro">
           <option value="Admin" ${item && item.VaiTro === 'Admin' ? 'selected' : ''}>Quản trị viên (toàn quyền)</option>
           <option value="BanHang" ${item && item.VaiTro === 'BanHang' ? 'selected' : ''}>Bán hàng</option>

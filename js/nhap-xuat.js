@@ -53,7 +53,7 @@ function drawNhapKhoTable() {
 document.getElementById('btnAddNhap').addEventListener('click', openPhieuNhapForm);
 
 function openPhieuNhapForm() {
-  const doiTacOptions = STATE.nhaCungCapList.map(d => `<option value="${d.MaNCC}" data-ten="${d.TenNCC}">${d.TenNCC}</option>`).join('');
+  const doiTacOptions = STATE.nhaCungCapList.map(d => `<option value="${d.MaNCC}" data-ten="${thoat(d.TenNCC)}">${thoat(d.TenNCC)}</option>`).join('');
   openModal(`
     <button class="modalClose" onclick="closeModal()">&times;</button>
     <h3>Tạo phiếu nhập kho</h3>
@@ -163,13 +163,13 @@ document.getElementById('locNhap').addEventListener('change', drawNhapKhoTable);
 let _baoGiaDangChuyen = null; // IDPhieu báo giá đang được chuyển thành phiếu xuất (xem js/baogia.js)
 function openPhieuXuatForm() {
   _baoGiaDangChuyen = null;
-  const doiTacOptions = STATE.khachHangList.map(d => `<option value="${d.MaKH}" data-ten="${d.TenKH}">${d.TenKH}</option>`).join('');
+  const doiTacOptions = STATE.khachHangList.map(d => `<option value="${d.MaKH}" data-ten="${thoat(d.TenKH)}">${thoat(d.TenKH)}</option>`).join('');
   openModal(`
     <button class="modalClose" onclick="closeModal()">&times;</button>
     <h3>Tạo phiếu xuất bán</h3>
     <div class="formGrid">
       <div class="field"><label>Ngày</label><input type="date" id="fNgay" value="${todayISO()}"></div>
-      <div class="field"><label>Khách hàng</label><select id="fDoiTac" onchange="hienNoKhach(this.value)"><option value="">-- Chọn hoặc để trống (khách lẻ) --</option>${doiTacOptions}</select><div class="muted noKhach" id="noKhach"></div></div>
+      <div class="field"><label>Khách hàng</label><select id="fDoiTac" onchange="hienNoKhach(this.value);dienMSTKhach(this.value)"><option value="">-- Chọn hoặc để trống (khách lẻ) --</option>${doiTacOptions}</select><div class="muted noKhach" id="noKhach"></div></div>
       <div class="field"><label>MST khách hàng (nếu xuất hoá đơn)</label><input id="fMSTKhach" placeholder="Có thể để trống nếu bán lẻ"></div>
       ${oHanPhieu('KH')}
       <div class="field span2"><label>Ghi chú</label><input id="fGhiChuPhieu"></div>
@@ -179,6 +179,13 @@ function openPhieuXuatForm() {
   `);
   renderItemsTableInto('xuatItemsContainer', 'gia_ban');
   addItemRowInto('xuatItemsContainer', 'gia_ban');
+}
+// Chọn khách -> điền sẵn MST trong danh mục (phiếu thiếu MST thì lúc nhập bảng kê không biết là hoá đơn đã có). Số gõ tay thì giữ.
+function dienMSTKhach(ma) {
+  const o = document.getElementById('fMSTKhach'); if (!o) return;
+  const kh = timKhachHang(ma), moi = (kh && kh.MST) || '';
+  if (!o.value.trim() || o.value === o.dataset.tuDien) o.value = moi;
+  o.dataset.tuDien = moi;
 }
 async function submitPhieuXuat() {
   const loi = loiDongHang('xuatItemsContainer');
@@ -232,17 +239,17 @@ function openSuaPhieuXuatForm(idPhieu) {
   if (!phieu) return;
   apiCall('getXuatBanDetail', { idPhieu }).then(res => {
     const items = res.items || [];
-    const doiTacOptions = STATE.khachHangList.map(d => `<option value="${d.MaKH}" data-ten="${d.TenKH}" ${d.MaKH === phieu.MaKH ? 'selected' : ''}>${d.TenKH}</option>`).join('');
+    const doiTacOptions = STATE.khachHangList.map(d => `<option value="${d.MaKH}" data-ten="${thoat(d.TenKH)}" ${d.MaKH === phieu.MaKH ? 'selected' : ''}>${thoat(d.TenKH)}</option>`).join('');
     openModal(`
       <button class="modalClose" onclick="closeModal()">&times;</button>
       <h3>Sửa phiếu xuất bán ${thoat(maCT(phieu))}</h3>
       <p class="muted">Chỉ sửa được khi chưa xuất hoá đơn điện tử. Số lượng/giá sửa xong sẽ tính lại tồn kho và giá vốn bình quân theo đúng thứ tự thời gian.</p>
       <div class="formGrid">
         <div class="field"><label>Ngày</label><input type="date" id="fNgay" value="${phieu.Ngay}"></div>
-        <div class="field"><label>Khách hàng</label><select id="fDoiTac" onchange="hienNoKhach(this.value)"><option value="">-- Chọn hoặc để trống (khách lẻ) --</option>${doiTacOptions}</select><div class="muted noKhach" id="noKhach"></div></div>
-        <div class="field"><label>MST khách hàng (nếu xuất hoá đơn)</label><input id="fMSTKhach" value="${phieu.MSTKhachHang || ''}" placeholder="Có thể để trống nếu bán lẻ"></div>
+        <div class="field"><label>Khách hàng</label><select id="fDoiTac" onchange="hienNoKhach(this.value);dienMSTKhach(this.value)"><option value="">-- Chọn hoặc để trống (khách lẻ) --</option>${doiTacOptions}</select><div class="muted noKhach" id="noKhach"></div></div>
+        <div class="field"><label>MST khách hàng (nếu xuất hoá đơn)</label><input id="fMSTKhach" data-tu-dien="${thoat((timKhachHang(phieu.MaKH) || {}).MST)}" value="${thoat(phieu.MSTKhachHang)}" placeholder="Có thể để trống nếu bán lẻ"></div>
         ${oHanPhieu('KH', phieu.HanThanhToan, phieu.MaKH)}
-        <div class="field span2"><label>Ghi chú</label><input id="fGhiChuPhieu" value="${(phieu.GhiChu || '').replace(/"/g, '&quot;')}"></div>
+        <div class="field span2"><label>Ghi chú</label><input id="fGhiChuPhieu" value="${thoat(phieu.GhiChu)}"></div>
       </div>
       <div id="xuatItemsContainer"></div>
       <div class="modalActions"><button class="btn secondary" onclick="closeModal()">Huỷ</button><button class="btn" onclick="luuMotLan(() => submitSuaPhieuXuat('${idPhieu}',${phieu.DaThu || 0}))">Lưu thay đổi</button></div>
@@ -333,7 +340,7 @@ function viewPhieuNhapXuat(loai, idPhieu) {
       <h3>Phiếu ${loai === 'nhap' ? 'nhập kho' : 'bán hàng'} ${thoat(maCT(phieu))}</h3>
       <p class="muted">Ngày: ${fmtDate(phieu.Ngay)} &nbsp;|&nbsp; ${loai === 'nhap' ? 'NCC: ' + (phieu.TenNCC || '—') : 'Khách: ' + (phieu.TenKH || 'Khách lẻ')} &nbsp;|&nbsp; Mã: ${idPhieu}</p>
       <div class="tableWrap"><table class="itemsTable ctPhieu"><thead><tr><th>Hàng hoá/dịch vụ</th><th class="num">SL</th><th>ĐVT</th><th class="num">Đơn giá</th><th class="num">Thuế</th><th class="num">Thành tiền</th></tr></thead>
-      <tbody>${items.map(it => `<tr><td>${it.TenHH}</td><td class="num" data-label="SL">${fmtSoLuong(it.SoLuong)}</td><td data-label="ĐVT">${it.DVT || ''}</td><td class="num" data-label="Đơn giá">${fmtMoney(it.DonGia)}</td><td class="num" data-label="Thuế">${thueSuatLabel(it.ThueSuat || '0')}</td><td class="num" data-label="Thành tiền">${fmtMoney(it.ThanhTienSauThue != null ? it.ThanhTienSauThue : it.ThanhTien)}</td></tr>`).join('')}</tbody></table></div>
+      <tbody>${items.map(it => `<tr><td>${thoat(it.TenHH)}</td><td class="num" data-label="SL">${fmtSoLuong(it.SoLuong)}</td><td data-label="ĐVT">${thoat(it.DVT)}</td><td class="num" data-label="Đơn giá">${fmtMoney(it.DonGia)}</td><td class="num" data-label="Thuế">${thueSuatLabel(it.ThueSuat || '0')}</td><td class="num" data-label="Thành tiền">${fmtMoney(it.ThanhTienSauThue != null ? it.ThanhTienSauThue : it.ThanhTien)}</td></tr>`).join('')}</tbody></table></div>
       <div class="grandTotal" style="font-size:13px;font-weight:400;text-align:right;line-height:1.8;">
         Tạm tính (trước thuế): <b>${fmtMoney(phieu.TongTienTruocThue != null ? phieu.TongTienTruocThue : phieu.TongTien)}</b><br>
         Tiền thuế GTGT: <b>${fmtMoney(phieu.TongTienThue || 0)}</b><br>

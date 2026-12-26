@@ -24,12 +24,12 @@ function drawHangHoaTable() {
   wrap.innerHTML = `<table><thead><tr>${anCotMa ? '' : '<th style="width:1%;">Mã</th>'}<th>Tên</th><th>Loại</th><th>ĐVT</th><th>Giá vốn TB</th><th>Giá bán</th><th>Tồn kho</th><th></th></tr></thead><tbody>
     ${list.map(h => {
       const ton = Number(h.TonKho);
-      const tonHtml = h.Loai === 'HangHoa' ? (ton <= 0 ? `<span class="tag bad">${fmtSoLuong(ton)}</span>` : tonKhoKep(h)) : '—';
+      const tonHtml = h.Loai === 'HangHoa' ? (ton <= 0 ? `<span class="tag bad">${fmtSoLuong(ton)}</span>` : thoat(tonKhoKep(h))) : '—';
       return `<tr>
       ${anCotMa ? '' : `<td class="muted" style="font-size:11px;white-space:nowrap;">${h.MaHH}</td>`}
-      <td>${h.TenHH}${h.DVTNhap && Number(h.HeSoQuyDoi) > 1 ? `<div class="muted" style="font-size:11.5px;">1 ${h.DVTNhap} = ${h.HeSoQuyDoi} ${h.DVT}</div>` : ''}</td>
+      <td>${thoat(h.TenHH)}${h.DVTNhap && Number(h.HeSoQuyDoi) > 1 ? `<div class="muted" style="font-size:11.5px;">1 ${thoat(h.DVTNhap)} = ${h.HeSoQuyDoi} ${thoat(h.DVT)}</div>` : ''}</td>
       <td>${h.Loai === 'HangHoa' ? '<span class="tag hh">Hàng hoá</span>' : '<span class="tag dv">Dịch vụ</span>'}</td>
-      <td>${h.DVT || ''}</td><td>${fmtMoney(h.GiaVonTB)}</td><td>${fmtMoney(h.GiaBan)}</td>
+      <td>${thoat(h.DVT)}</td><td>${fmtMoney(h.GiaVonTB)}</td><td>${fmtMoney(h.GiaBan)}</td>
       <td>${tonHtml}</td>
       <td class="rowActions"><button class="iconBtn" title="Sửa" onclick="openEditHH('${h.MaHH}')">${ICON_SUA}</button><button class="iconBtn iconDanger" title="Xoá" onclick="deleteHH('${h.MaHH}')">${ICON_XOA}</button></td>
     </tr>`;
@@ -49,17 +49,17 @@ function openEditHH(maHH) {
     <button class="modalClose" onclick="closeModal()">&times;</button>
     <h3>${item ? 'Sửa hàng hoá / dịch vụ' : 'Thêm hàng hoá / dịch vụ'}</h3>
     <div class="formGrid">
-      <div class="field span2"><label>Tên</label><input id="fTenHH" value="${item ? item.TenHH : ''}"></div>
+      <div class="field span2"><label>Tên</label><input id="fTenHH" value="${item ? thoat(item.TenHH) : ''}"></div>
       <div class="field"><label>Loại</label><select id="fLoai">
         <option value="HangHoa" ${item && item.Loai === 'HangHoa' ? 'selected' : ''}>Hàng hoá (có tồn kho)</option>
         <option value="DichVu" ${item && item.Loai === 'DichVu' ? 'selected' : ''}>Dịch vụ (không tồn kho)</option>
       </select></div>
-      <div class="field"><label>Đơn vị tính (bán lẻ — dùng để theo dõi tồn kho)</label><input id="fDVT" value="${item ? item.DVT : ''}" placeholder="VD: Mét, Cái, Kg..."></div>
+      <div class="field"><label>Đơn vị tính (bán lẻ — dùng để theo dõi tồn kho)</label><input id="fDVT" value="${item ? thoat(item.DVT) : ''}" placeholder="VD: Mét, Cái, Kg..."></div>
       <div class="field"><label>Giá bán</label><input id="fGiaBan" type="text" inputmode="numeric" class="moneyInput" value="${item ? Number(item.GiaBan).toLocaleString('vi-VN') : ''}"></div>
       <div class="field"><label>Tồn kho tối thiểu (cảnh báo)</label><input id="fTonToiThieu" type="number" value="${item ? item.TonKhoToiThieu : 0}"></div>
-      <div class="field"><label>Đơn vị nhập lớn (nếu có — VD: Cuộn)</label><input id="fDVTNhap" value="${item ? item.DVTNhap || '' : ''}" placeholder="Để trống nếu không có"></div>
+      <div class="field"><label>Đơn vị nhập lớn (nếu có — VD: Cuộn)</label><input id="fDVTNhap" value="${item ? thoat(item.DVTNhap) : ''}" placeholder="Để trống nếu không có"></div>
       <div class="field span2"><label>1 [Đơn vị nhập lớn] = ? [Đơn vị tính bán lẻ] <span class="muted">(VD: 1 Cuộn = 300 Mét — để trống hoặc 0 nếu không dùng đơn vị nhập lớn)</span></label><input id="fHeSoQuyDoi" type="number" min="0" step="0.01" value="${item ? item.HeSoQuyDoi || '' : ''}"></div>
-      <div class="field span2"><label>Ghi chú</label><input id="fGhiChu" value="${item ? item.GhiChu || '' : ''}"></div>
+      <div class="field span2"><label>Ghi chú</label><input id="fGhiChu" value="${item ? thoat(item.GhiChu) : ''}"></div>
     </div>
     ${item && item.Loai === 'HangHoa' ? `
     <div class="panel" style="margin:14px 0 0;background:var(--good-soft);border-color:var(--line);">
@@ -146,10 +146,10 @@ function veDongTheoDonVi() {
         <td>${d.TenBang} · ${fmtDate(d.Ngay)}${d.SoHD ? ' · HĐ ' + d.SoHD : ''}</td>
         <td data-label="Số lượng ghi">${fmtSoLuong(d.SoLuong)}${d.DVT ? ' ' + d.DVT : ''}</td>
         <td data-label="Đơn vị"><select data-i="${i}" onchange="capNhatXemTruocDonVi(this)" ${coDonViLon ? '' : 'disabled'} style="width:100%;padding:6px;">
-          <option value="goc" ${dvHienTai(d) === 'goc' ? 'selected' : ''}>${h.DVT || 'ĐV chính'}</option>
-          ${coDonViLon ? `<option value="nhap" ${dvHienTai(d) === 'nhap' ? 'selected' : ''}>${h.DVTNhap}</option>` : ''}
+          <option value="goc" ${dvHienTai(d) === 'goc' ? 'selected' : ''}>${thoat(h.DVT || 'ĐV chính')}</option>
+          ${coDonViLon ? `<option value="nhap" ${dvHienTai(d) === 'nhap' ? 'selected' : ''}>${thoat(h.DVTNhap)}</option>` : ''}
         </select></td>
-        <td class="num" data-label="Quy ra ${h.DVT || ''}" id="xtDV${i}">${fmtSoLuong(d.SoLuongQuyDoi)}</td>
+        <td class="num" data-label="Quy ra ${thoat(h.DVT)}" id="xtDV${i}">${fmtSoLuong(d.SoLuongQuyDoi)}</td>
         <td class="num" data-label="Thành tiền">${fmtMoney(d.ThanhTien)}</td>
       </tr>`;
     }).join('')}

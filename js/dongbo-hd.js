@@ -214,6 +214,47 @@ function findByTagNames(root, names) {
 }
 function textOfTag(root, names) { const el = findByTagNames(root, names); return el ? el.textContent.trim() : ''; }
 
+// Đọc các dòng hàng của hoá đơn XML theo TÍNH CHẤT (thẻ TChat): 1 hàng hoá/dịch vụ, 2 khuyến mại, 3 chiết khấu thương mại, 4 ghi chú.
+// Tiền từng dòng lấy theo "Thành tiền" ghi trên hoá đơn (đã trừ chiết khấu của dòng), không lấy số lượng x đơn giá.
+// Chiết khấu thương mại được chia vào các dòng hàng cùng thuế suất theo tỷ lệ tiền -> đơn giá, giá vốn, doanh thu đều là số sau chiết khấu.
+function docDongHangXML(xmlDoc) {
+  const so = (goc, the) => parseVNNumber(textOfTag(goc, the));
+  const hang = [], giam = [];
+  [...xmlDoc.getElementsByTagName('*')].filter(e => (e.localName || e.tagName.split(':').pop()).toLowerCase() === 'hhdvu').forEach(hh => {
+    const tenHang = textOfTag(hh, ['thhdvu']), tc = textOfTag(hh, ['tchat']);
+    if (!tenHang || tc === '4') return;
+    const thueSuatRaw = textOfTag(hh, ['tsuat']), tsNorm = normalizeVN(thueSuatRaw);
+    let thueSuat = '0';
+    if (tsNorm.includes('kct') || tsNorm.includes('khong chiu')) thueSuat = 'KCT';
+    else { const num = parseFloat(String(thueSuatRaw).replace('%', '')); if (!isNaN(num)) thueSuat = String(Math.round(num)); }
+    const soLuong = so(hh, ['sluong']) || 1, donGia = so(hh, ['dgia']) || 0, thTien = so(hh, ['thtien']);
+    const tien = isNaN(thTien) ? soLuong * donGia - (so(hh, ['stckhau']) || 0) : thTien;
+    if (tc === '3') { giam.push({ thueSuat, tien: Math.abs(tien) }); return; }
+    hang.push({ tenHang, dvt: textOfTag(hh, ['dvtinh']), soLuong, donGia, thueSuat, tien: tc === '2' ? 0 : tien, laKM: tc === '2', tienKM: tc === '2' && !isNaN(thTien) ? thTien : 0 });
+  });
+  const tongHang = () => hang.reduce((s, h) => s + h.tien, 0), lech = 5 + hang.length;
+  const toan = findByTagNames(xmlDoc, ['ttoan']) || xmlDoc, truocThue = so(toan, ['tgtcthue']), ckTong = so(toan, ['ttcktmai']) || 0;
+  // Có nơi chỉ ghi chiết khấu ở phần tổng, không có dòng chiết khấu riêng.
+  if (!giam.length && ckTong > 0 && Math.abs(tongHang() - ckTong - truocThue) <= lech) giam.push({ thueSuat: '', tien: ckTong });
+  // Có nơi ghi dòng khuyến mại có tiền và tính cả vào tổng: theo đúng tổng của hoá đơn.
+  const km = hang.reduce((s, h) => s + h.tienKM, 0), tongGiam = giam.reduce((s, g) => s + g.tien, 0);
+  if (km && Math.abs(tongHang() + km - tongGiam - truocThue) <= lech) hang.forEach(h => { if (h.laKM) h.tien = h.tienKM; });
+  let loi = '';
+  giam.forEach(g => {
+    const cung = hang.filter(h => h.tien > 0 && h.thueSuat === g.thueSuat), nhom = cung.length ? cung : hang.filter(h => h.tien > 0);
+    const tong = nhom.reduce((s, h) => s + h.tien, 0);
+    if (g.tien > tong) { loi = 'hoá đơn chỉ có chiết khấu, hoặc chiết khấu lớn hơn tiền hàng — app không tự nhập được, anh ghi tay'; return; }
+    let con = g.tien;
+    nhom.forEach((h, i) => { const phan = i === nhom.length - 1 ? con : Math.round(g.tien * h.tien / tong); con -= phan; h.tien -= phan; });
+  });
+  const items = hang.map(h => ({ tenHang: h.tenHang, dvt: h.dvt, thueSuat: h.thueSuat, soLuong: h.soLuong,
+    donGia: Math.abs(h.soLuong * h.donGia - h.tien) < 0.5 ? h.donGia : h.tien / h.soLuong, loaiHangHoa: timHangHoaLoai(h.tenHang, h.dvt) }));
+  const tongApp = Math.round(items.reduce((s, it) => s + it.soLuong * it.donGia, 0));
+  const canhBao = !loi && !isNaN(truocThue) && Math.abs(tongApp - truocThue) > lech
+    ? `tiền hàng trước thuế app tính ra ${vnd(tongApp)}, hoá đơn ghi ${vnd(truocThue)} — anh đối chiếu trước khi nhập` : '';
+  return { items, loi, canhBao, chietKhau: Math.round(tongGiam) };
+}
+
 // Trích xuất TOÀN BỘ hoá đơn từ XML gốc — bao gồm cả chi tiết từng mặt hàng (DSHHDVu/HHDVu),
 // đủ để tự tạo phiếu hoàn chỉnh (không chỉ gắn số HĐ vào phiếu có sẵn như trước).
 function trichXuatHoaDonXML(xmlDoc, fileName) {
@@ -249,27 +290,14 @@ function trichXuatHoaDonXML(xmlDoc, fileName) {
   const ngay = parseVNDate(ngayRaw);
   if (!soHD || !mst || !ngay) return { loi: `${fileName}: thiếu thông tin bắt buộc (số hoá đơn / MST / ngày lập)` };
 
-  const hhdvuList = xmlDoc.getElementsByTagName('HHDVu');
-  const items = [];
-  for (let i = 0; i < hhdvuList.length; i++) {
-    const hh = hhdvuList[i];
-    const tenHang = textOfTag(hh, ['thhdvu']);
-    if (!tenHang) continue;
-    const dvt = textOfTag(hh, ['dvtinh']);
-    const soLuong = parseVNNumber(textOfTag(hh, ['sluong'])) || 1;
-    const donGia = parseVNNumber(textOfTag(hh, ['dgia'])) || 0;
-    const thueSuatRaw = textOfTag(hh, ['tsuat']);
-    let thueSuat = '0';
-    const tsNorm = normalizeVN(thueSuatRaw);
-    if (tsNorm.includes('kct') || tsNorm.includes('khong chiu')) thueSuat = 'KCT';
-    else { const num = parseFloat(String(thueSuatRaw).replace('%', '')); if (!isNaN(num)) thueSuat = String(Math.round(num)); }
-    items.push({ tenHang, dvt, soLuong, donGia, thueSuat, loaiHangHoa: timHangHoaLoai(tenHang, dvt) });
-  }
+  const { items, loi: loiDong, canhBao, chietKhau } = docDongHangXML(xmlDoc);
+  if (loiDong) return { loi: `${fileName}: ${loiDong} (hoá đơn số ${soHD}, ${tenDoiTac}).` };
   if (!items.length) return { loi: `${fileName}: không tìm thấy danh sách mặt hàng (DSHHDVu/HHDVu) trong file — có thể định dạng XML khác chuẩn thông thường` };
 
   return {
     loai, soHD, kyHieu, ngay: ngayISO(ngay),
-    mst, tenDoiTac, diaChiDoiTac, sdtDoiTac, emailDoiTac, tenFile: fileName, items
+    mst, tenDoiTac, diaChiDoiTac, sdtDoiTac, emailDoiTac, tenFile: fileName, items, chietKhau,
+    canhBao: canhBao && `Hoá đơn số ${soHD} (${tenDoiTac}): ${canhBao}.`
   };
 }
 
@@ -294,8 +322,12 @@ document.getElementById('btnDocXml').addEventListener('click', () => {
     const soBiTuChoiDoMST = loi.filter(l => l.includes('KHÔNG PHẢI hoá đơn của công ty')).length;
     BK_PARSE_ERRORS = BK_PARSE_ERRORS.concat(loi);
     const { them, trung } = gopVaoDanhSachCho(hopLe);
+    const lechTong = them.map(r => r.canhBao).filter(Boolean), coCK = them.filter(r => r.chietKhau > 0).length;
+    BK_PARSE_ERRORS = BK_PARSE_ERRORS.concat(lechTong);
     document.getElementById('bkParseStatus').textContent =
       `[Từ XML] Đọc ${files.length} file — thêm ${them.length} hoá đơn hợp lệ vào danh sách chờ nhập (tổng hiện có: ${BK_INVOICES.length}).` + thongBaoTrung(trung) +
+      (coCK ? ` ${coCK} hoá đơn có chiết khấu thương mại — đã trừ vào đơn giá các dòng hàng.` : '') +
+      (lechTong.length ? ` ⚠️ ${lechTong.join(' ')}` : '') +
       (soBiTuChoiDoMST > 0 ? ` ⚠️ ${soBiTuChoiDoMST} file bị TỪ CHỐI vì không liên quan đến MST công ty 0317838601 (không phải người mua hoặc người bán).` : '') +
       (loi.length > soBiTuChoiDoMST ? ` ${loi.length - soBiTuChoiDoMST} file lỗi khác (xem chi tiết ở bước Tổng kết).` : '');
     if (hopLe.length) {
@@ -492,9 +524,9 @@ function renderPdfAnhPreview() {
   document.getElementById('pdfAnhPreviewPanel').style.display = 'block';
   const wrap = document.getElementById('pdfAnhPreviewList');
   wrap.innerHTML = PDFANH_ROWS.map((r, idx) => {
-    if (r.loi) return `<div class="itemRow"><b>${r.tenFile}</b><div class="itemRowInfo" style="color:var(--bad);">${r.loi}</div></div>`;
+    if (r.loi) return `<div class="itemRow"><b>${thoat(r.tenFile)}</b><div class="itemRowInfo" style="color:var(--bad);">${thoat(r.loi)}</div></div>`;
     return `<div class="itemRow" data-idx="${idx}">
-      <div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">${r.tenFile} <span class="muted">(nguồn: ${r.nguon === 'pdf-text' ? 'chữ trong PDF' : 'OCR — kiểm tra kỹ hơn'})</span></div>
+      <div style="font-weight:700;font-size:13.5px;margin-bottom:8px;">${thoat(r.tenFile)} <span class="muted">(nguồn: ${r.nguon === 'pdf-text' ? 'chữ trong PDF' : 'OCR — kiểm tra kỹ hơn'})</span></div>
       <div class="itemRowGrid" style="grid-template-columns:repeat(2,1fr);">
         <div class="field"><label>Loại</label><select class="pdfEdit" data-field="loai">
           <option value="xuat" ${r.loai === 'xuat' ? 'selected' : ''}>Bán ra</option>
@@ -502,10 +534,10 @@ function renderPdfAnhPreview() {
           <option value="" ${!r.loai ? 'selected' : ''}>Không rõ — chọn tay</option>
         </select></div>
         <div class="field"><label>Ngày lập</label><input class="pdfEdit" data-field="ngay" type="date" value="${r.ngay}"></div>
-        <div class="field"><label>Số hoá đơn</label><input class="pdfEdit" data-field="soHD" value="${r.soHD || ''}"></div>
-        <div class="field"><label>Ký hiệu</label><input class="pdfEdit" data-field="kyHieu" value="${r.kyHieu || ''}"></div>
-        <div class="field"><label>MST đối tác</label><input class="pdfEdit" data-field="mst" value="${r.mst || ''}"></div>
-        <div class="field"><label>Tên đối tác</label><input class="pdfEdit" data-field="tenDoiTac" value="${r.tenDoiTac || ''}"></div>
+        <div class="field"><label>Số hoá đơn</label><input class="pdfEdit" data-field="soHD" value="${thoat(r.soHD)}"></div>
+        <div class="field"><label>Ký hiệu</label><input class="pdfEdit" data-field="kyHieu" value="${thoat(r.kyHieu)}"></div>
+        <div class="field"><label>MST đối tác</label><input class="pdfEdit" data-field="mst" value="${thoat(r.mst)}"></div>
+        <div class="field"><label>Tên đối tác</label><input class="pdfEdit" data-field="tenDoiTac" value="${thoat(r.tenDoiTac)}"></div>
         <div class="field" style="grid-column:1/-1;"><label>Tổng tiền thanh toán</label><input class="pdfEdit moneyInput" data-field="tongTien" type="text" inputmode="numeric" value="${(r.tongTien || 0).toLocaleString('vi-VN')}"></div>
       </div>
     </div>`;
@@ -1044,7 +1076,7 @@ function renderBkSummary() {
 
   const errWrap = document.getElementById('bkErrorList');
   if (BK_PARSE_ERRORS.length) {
-    errWrap.innerHTML = `<p class="muted" style="color:var(--bad);">${BK_PARSE_ERRORS.length} cảnh báo khi đọc file:</p><ul class="muted">${BK_PARSE_ERRORS.map(e => `<li>${e}</li>`).join('')}</ul>`;
+    errWrap.innerHTML = `<p class="muted" style="color:var(--bad);">${BK_PARSE_ERRORS.length} cảnh báo khi đọc file:</p><ul class="muted">${BK_PARSE_ERRORS.map(e => `<li>${thoat(e)}</li>`).join('')}</ul>`;
   } else {
     errWrap.innerHTML = '';
   }
@@ -1094,7 +1126,7 @@ document.getElementById('btnBatDauNhapBK').addEventListener('click', async () =>
       }
       if (tongLoi.length) {
         resultWrap.innerHTML += `<div class="tableWrap"><table><thead><tr><th>Số HĐ</th><th>Ngày</th><th>Đối tác</th><th>Lỗi</th></tr></thead><tbody>
-          ${tongLoi.map(l => `<tr><td>${l.soHD}</td><td>${fmtDate(l.ngay)}</td><td>${l.doiTac || ''}</td><td>${l.error}</td></tr>`).join('')}
+          ${tongLoi.map(l => `<tr><td>${thoat(l.soHD)}</td><td>${fmtDate(l.ngay)}</td><td>${thoat(l.doiTac)}</td><td>${thoat(l.error)}</td></tr>`).join('')}
         </tbody></table></div>`;
       }
       if (tongDsDaTonTai.length) {

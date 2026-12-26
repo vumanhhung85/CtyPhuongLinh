@@ -200,6 +200,7 @@ function chuyenBaoGiaThanhPhieuXuat(idPhieu) {
     const sel = document.getElementById('fDoiTac');
     if (p.MaKH && [...sel.options].some(o => o.value === p.MaKH)) { sel.value = p.MaKH; hienNoKhach(p.MaKH); }
     document.getElementById('fMSTKhach').value = p.MSTKhachHang || '';
+    dienMSTKhach(sel.value);
     document.getElementById('fGhiChuPhieu').value = `Theo báo giá ${p.SoBaoGia}`;
     document.getElementById('xuatItemsContainer_list').innerHTML = '';
     items.forEach(it => addItemRowInto('xuatItemsContainer', 'gia_ban', it));

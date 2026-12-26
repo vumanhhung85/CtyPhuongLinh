@@ -47,7 +47,7 @@ document.getElementById('filterTrangThaiSC').addEventListener('change', drawSuaC
 document.getElementById('btnAddSuaChua').addEventListener('click', openPhieuSuaChuaForm);
 
 function openPhieuSuaChuaForm() {
-  const doiTacOptions = STATE.khachHangList.map(d => `<option value="${d.MaKH}" data-ten="${d.TenKH}" data-sdt="${d.SDT || ''}">${d.TenKH}</option>`).join('');
+  const doiTacOptions = STATE.khachHangList.map(d => `<option value="${d.MaKH}" data-ten="${thoat(d.TenKH)}" data-sdt="${thoat(d.SDT)}">${thoat(d.TenKH)}</option>`).join('');
   openModal(`
     <button class="modalClose" onclick="closeModal()">&times;</button>
     <h3>Tiếp nhận sửa chữa</h3>
@@ -63,7 +63,7 @@ function openPhieuSuaChuaForm() {
       <div class="field"><label>Ngày hẹn trả</label><input type="date" id="fNgayHenTra"></div>
       <div class="field"><label>Bảo hành (số ngày)</label><input type="number" id="fBaoHanh" value="0"></div>
       <div class="field"><label>Tiền công sửa chữa (trước thuế)</label><input type="text" inputmode="numeric" class="moneyInput" id="fTienCong" value="0"></div>
-      <div class="field"><label>Thuế suất tiền công</label><select id="fTienCongThueSuat">${thueSuatOptionsHtml('8')}</select></div>
+      <div class="field"><label>Thuế suất tiền công</label><select id="fTienCongThueSuat">${thueSuatOptionsHtml(thueSuatMacDinh())}</select></div>
       <div class="field span2"><label>Ghi chú</label><input id="fGhiChuPhieu"></div>
     </div>
     <p class="muted" style="margin:12px 0 4px;">Linh kiện thay thế (nếu có — sẽ tự động trừ tồn kho):</p>
@@ -116,7 +116,7 @@ function openSuaPhieuSuaChuaForm(idPhieu) {
   if (!phieu) return;
   apiCall('getSuaChuaDetail', { idPhieu }).then(res => {
     const items = res.items || [];
-    const doiTacOptions = STATE.khachHangList.map(d => `<option value="${d.MaKH}" data-ten="${d.TenKH}" data-sdt="${d.SDT || ''}" ${d.MaKH === phieu.MaKH ? 'selected' : ''}>${d.TenKH}</option>`).join('');
+    const doiTacOptions = STATE.khachHangList.map(d => `<option value="${d.MaKH}" data-ten="${thoat(d.TenKH)}" data-sdt="${thoat(d.SDT)}" ${d.MaKH === phieu.MaKH ? 'selected' : ''}>${thoat(d.TenKH)}</option>`).join('');
     openModal(`
       <button class="modalClose" onclick="closeModal()">&times;</button>
       <h3>Sửa phiếu sửa chữa ${thoat(maCT(phieu))}</h3>
@@ -124,17 +124,17 @@ function openSuaPhieuSuaChuaForm(idPhieu) {
       <div class="formGrid">
         <div class="field"><label>Ngày tiếp nhận</label><input type="date" id="fNgay" value="${phieu.Ngay}"></div>
         <div class="field"><label>Khách hàng</label><select id="fDoiTac" onchange="autoFillSDT()"><option value="">-- Chọn hoặc nhập tay --</option>${doiTacOptions}</select></div>
-        <div class="field"><label>Tên khách (nếu không có trong danh sách)</label><input id="fTenKhachTay" value="${phieu.MaKH ? '' : (phieu.TenKH || '')}" placeholder="Có thể để trống nếu đã chọn ở trên"></div>
-        <div class="field"><label>Số điện thoại</label><input id="fSDT" value="${phieu.SDT || ''}"></div>
-        <div class="field span2"><label>Thiết bị</label><input id="fThietBi" value="${(phieu.ThietBi || '').replace(/"/g, '&quot;')}"></div>
-        <div class="field span2"><label>Tình trạng khi tiếp nhận / mô tả lỗi</label><textarea id="fTinhTrang">${phieu.TinhTrangTiepNhan || ''}</textarea></div>
-        <div class="field span2"><label>Phụ kiện kèm theo</label><input id="fPhuKien" value="${(phieu.PhuKienKemTheo || '').replace(/"/g, '&quot;')}"></div>
-        <div class="field"><label>Kỹ thuật viên phụ trách</label><input id="fNguoiPhuTrach" value="${(phieu.NguoiPhuTrach || '').replace(/"/g, '&quot;')}"></div>
+        <div class="field"><label>Tên khách (nếu không có trong danh sách)</label><input id="fTenKhachTay" value="${phieu.MaKH ? '' : thoat(phieu.TenKH)}" placeholder="Có thể để trống nếu đã chọn ở trên"></div>
+        <div class="field"><label>Số điện thoại</label><input id="fSDT" value="${thoat(phieu.SDT)}"></div>
+        <div class="field span2"><label>Thiết bị</label><input id="fThietBi" value="${thoat(phieu.ThietBi)}"></div>
+        <div class="field span2"><label>Tình trạng khi tiếp nhận / mô tả lỗi</label><textarea id="fTinhTrang">${thoat(phieu.TinhTrangTiepNhan)}</textarea></div>
+        <div class="field span2"><label>Phụ kiện kèm theo</label><input id="fPhuKien" value="${thoat(phieu.PhuKienKemTheo)}"></div>
+        <div class="field"><label>Kỹ thuật viên phụ trách</label><input id="fNguoiPhuTrach" value="${thoat(phieu.NguoiPhuTrach)}"></div>
         <div class="field"><label>Ngày hẹn trả</label><input type="date" id="fNgayHenTra" value="${phieu.NgayHenTra || ''}"></div>
         <div class="field"><label>Bảo hành (số ngày)</label><input type="number" id="fBaoHanh" value="${phieu.BaoHanhNgay || 0}"></div>
         <div class="field"><label>Tiền công sửa chữa (trước thuế)</label><input type="text" inputmode="numeric" class="moneyInput" id="fTienCong" value="${Math.round(phieu.TienCong || 0).toLocaleString('vi-VN')}"></div>
-        <div class="field"><label>Thuế suất tiền công</label><select id="fTienCongThueSuat">${thueSuatOptionsHtml(phieu.TienCongThueSuat || '8')}</select></div>
-        <div class="field span2"><label>Ghi chú</label><input id="fGhiChuPhieu" value="${(phieu.GhiChu || '').replace(/"/g, '&quot;')}"></div>
+        <div class="field"><label>Thuế suất tiền công</label><select id="fTienCongThueSuat" data-giu-thue="1">${thueSuatOptionsHtml(phieu.TienCongThueSuat || thueSuatMacDinh(phieu.Ngay))}</select></div>
+        <div class="field span2"><label>Ghi chú</label><input id="fGhiChuPhieu" value="${thoat(phieu.GhiChu)}"></div>
       </div>
       <p class="muted" style="margin:12px 0 4px;">Linh kiện thay thế (nếu có — sẽ tự động trừ tồn kho):</p>
       <div id="scItemsContainer"></div>
@@ -205,7 +205,7 @@ function viewPhieuSuaChua(idPhieu) {
       <p><b>Phụ kiện kèm theo:</b> ${phieu.PhuKienKemTheo || '—'}</p>
       <p><b>Kỹ thuật viên:</b> ${phieu.NguoiPhuTrach || '—'} &nbsp;|&nbsp; <b>Bảo hành:</b> ${phieu.BaoHanhNgay || 0} ngày</p>
       ${items.length ? `<div class="tableWrap"><table class="itemsTable ctPhieu"><thead><tr><th>Linh kiện</th><th class="num">SL</th><th>ĐVT</th><th class="num">Đơn giá</th><th class="num">Thuế</th><th class="num">Thành tiền</th></tr></thead>
-      <tbody>${items.map(it => `<tr><td>${it.TenHH}</td><td class="num" data-label="SL">${fmtSoLuong(it.SoLuong)}</td><td data-label="ĐVT">${it.DVT || ''}</td><td class="num" data-label="Đơn giá">${fmtMoney(it.DonGia)}</td><td class="num" data-label="Thuế">${thueSuatLabel(it.ThueSuat || '0')}</td><td class="num" data-label="Thành tiền">${fmtMoney(it.ThanhTienSauThue != null ? it.ThanhTienSauThue : it.ThanhTien)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Không có linh kiện thay thế.</p>'}
+      <tbody>${items.map(it => `<tr><td>${thoat(it.TenHH)}</td><td class="num" data-label="SL">${fmtSoLuong(it.SoLuong)}</td><td data-label="ĐVT">${thoat(it.DVT)}</td><td class="num" data-label="Đơn giá">${fmtMoney(it.DonGia)}</td><td class="num" data-label="Thuế">${thueSuatLabel(it.ThueSuat || '0')}</td><td class="num" data-label="Thành tiền">${fmtMoney(it.ThanhTienSauThue != null ? it.ThanhTienSauThue : it.ThanhTien)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Không có linh kiện thay thế.</p>'}
       <p>Tiền công (trước thuế): ${fmtMoney(phieu.TienCong)} — thuế ${thueSuatLabel(phieu.TienCongThueSuat || '0')} &nbsp;|&nbsp; Tiền linh kiện (trước thuế): ${fmtMoney(phieu.TongTienLinhKien)}</p>
       <div class="grandTotal" style="font-size:13px;font-weight:400;text-align:right;line-height:1.8;">
         Tạm tính (trước thuế): <b>${fmtMoney(phieu.TongTienTruocThue != null ? phieu.TongTienTruocThue : phieu.TongTien)}</b><br>
@@ -312,7 +312,7 @@ function openPhieuGiaCongForm() {
       <div class="field"><label>Số lượng sản phẩm</label><input type="number" id="fSoLuongSP" value="1"></div>
       <div class="field"><label>Đơn vị tính</label><input id="fDonViTinh" placeholder="cái, bộ, tờ..."></div>
       <div class="field"><label id="fChiPhiLabel">Chi phí gia công (trước thuế)</label><input type="text" inputmode="numeric" class="moneyInput" id="fChiPhiGC" value="0"></div>
-      <div class="field"><label>Thuế suất</label><select id="fChiPhiGCThueSuat">${thueSuatOptionsHtml('8')}</select></div>
+      <div class="field"><label>Thuế suất</label><select id="fChiPhiGCThueSuat">${thueSuatOptionsHtml(thueSuatMacDinh())}</select></div>
       <div class="field"><label>Ngày hẹn trả</label><input type="date" id="fNgayHenTra"></div>
       <div class="field span2"><label>Ghi chú</label><input id="fGhiChuPhieu"></div>
     </div>
@@ -332,7 +332,7 @@ function chonLoaiGC(loai) {
   const list = loai === 'NhanGiaCongChoKhach' ? STATE.khachHangList : STATE.nhaCungCapList;
   const idField = loai === 'NhanGiaCongChoKhach' ? 'MaKH' : 'MaNCC';
   const tenField = loai === 'NhanGiaCongChoKhach' ? 'TenKH' : 'TenNCC';
-  document.getElementById('fDoiTac').innerHTML = '<option value="">-- Chọn hoặc để trống --</option>' + list.map(d => `<option value="${d[idField]}" data-ten="${d[tenField]}">${d[tenField]}</option>`).join('');
+  document.getElementById('fDoiTac').innerHTML = '<option value="">-- Chọn hoặc để trống --</option>' + list.map(d => `<option value="${d[idField]}" data-ten="${thoat(d[tenField])}">${thoat(d[tenField])}</option>`).join('');
 }
 async function submitPhieuGiaCong() {
   const items = readItemsFrom('gcItemsContainer');
@@ -377,7 +377,7 @@ function openSuaPhieuGiaCongForm(idPhieu) {
     const list = isThu ? STATE.khachHangList : STATE.nhaCungCapList;
     const idField = isThu ? 'MaKH' : 'MaNCC';
     const tenField = isThu ? 'TenKH' : 'TenNCC';
-    const doiTacOptions = list.map(d => `<option value="${d[idField]}" data-ten="${d[tenField]}" ${d[idField] === phieu.MaDoiTac ? 'selected' : ''}>${d[tenField]}</option>`).join('');
+    const doiTacOptions = list.map(d => `<option value="${d[idField]}" data-ten="${thoat(d[tenField])}" ${d[idField] === phieu.MaDoiTac ? 'selected' : ''}>${thoat(d[tenField])}</option>`).join('');
     const daXongCu = isThu ? (Number(phieu.DaThu) || 0) : (Number(phieu.DaTra) || 0);
     openModal(`
       <button class="modalClose" onclick="closeModal()">&times;</button>
@@ -386,13 +386,13 @@ function openSuaPhieuGiaCongForm(idPhieu) {
       <div class="formGrid">
         <div class="field"><label>Ngày</label><input type="date" id="fNgay" value="${phieu.Ngay}"></div>
         <div class="field"><label>${isThu ? 'Khách hàng' : 'Nhà cung cấp gia công'}</label><select id="fDoiTac"><option value="">-- Chọn hoặc để trống --</option>${doiTacOptions}</select></div>
-        <div class="field span2"><label>Mô tả công việc gia công</label><textarea id="fMoTaCongViec">${phieu.MoTaCongViec || ''}</textarea></div>
+        <div class="field span2"><label>Mô tả công việc gia công</label><textarea id="fMoTaCongViec">${thoat(phieu.MoTaCongViec)}</textarea></div>
         <div class="field"><label>Số lượng sản phẩm</label><input type="number" id="fSoLuongSP" value="${phieu.SoLuongSanPham || 0}"></div>
-        <div class="field"><label>Đơn vị tính</label><input id="fDonViTinh" value="${(phieu.DonViTinh || '').replace(/"/g, '&quot;')}" placeholder="cái, bộ, tờ..."></div>
+        <div class="field"><label>Đơn vị tính</label><input id="fDonViTinh" value="${thoat(phieu.DonViTinh)}" placeholder="cái, bộ, tờ..."></div>
         <div class="field"><label>${isThu ? 'Chi phí gia công (thu từ khách, trước thuế)' : 'Chi phí gia công (trả cho bên nhận gia công, trước thuế)'}</label><input type="text" inputmode="numeric" class="moneyInput" id="fChiPhiGC" value="${Math.round(phieu.ChiPhiGiaCongTruocThue || 0).toLocaleString('vi-VN')}"></div>
-        <div class="field"><label>Thuế suất</label><select id="fChiPhiGCThueSuat">${thueSuatOptionsHtml(phieu.ThueSuatGiaCong || '8')}</select></div>
+        <div class="field"><label>Thuế suất</label><select id="fChiPhiGCThueSuat" data-giu-thue="1">${thueSuatOptionsHtml(phieu.ThueSuatGiaCong || thueSuatMacDinh(phieu.Ngay))}</select></div>
         <div class="field"><label>Ngày hẹn trả</label><input type="date" id="fNgayHenTra" value="${phieu.NgayHenTra || ''}"></div>
-        <div class="field span2"><label>Ghi chú</label><input id="fGhiChuPhieu" value="${(phieu.GhiChu || '').replace(/"/g, '&quot;')}"></div>
+        <div class="field span2"><label>Ghi chú</label><input id="fGhiChuPhieu" value="${thoat(phieu.GhiChu)}"></div>
       </div>
       <p class="muted" style="margin:12px 0 4px;">Vật tư / nguyên liệu xuất từ kho (nếu có — sẽ tự động trừ tồn kho):</p>
       <div id="gcItemsContainer"></div>
@@ -458,7 +458,7 @@ function viewPhieuGiaCong(idPhieu) {
       <p><b>Mô tả công việc:</b> ${phieu.MoTaCongViec || ''}</p>
       <p><b>Số lượng sản phẩm:</b> ${phieu.SoLuongSanPham || 0} ${phieu.DonViTinh || ''}</p>
       ${items.length ? `<div class="tableWrap"><table class="itemsTable ctPhieu"><thead><tr><th>Vật tư</th><th class="num">SL</th><th>ĐVT</th><th class="num">Đơn giá</th><th class="num">Thuế</th><th class="num">Thành tiền</th></tr></thead>
-      <tbody>${items.map(it => `<tr><td>${it.TenHH}</td><td class="num" data-label="SL">${fmtSoLuong(it.SoLuong)}</td><td data-label="ĐVT">${it.DVT || ''}</td><td class="num" data-label="Đơn giá">${fmtMoney(it.DonGia)}</td><td class="num" data-label="Thuế">${thueSuatLabel(it.ThueSuat || '0')}</td><td class="num" data-label="Thành tiền">${fmtMoney(it.ThanhTienSauThue != null ? it.ThanhTienSauThue : it.ThanhTien)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      <tbody>${items.map(it => `<tr><td>${thoat(it.TenHH)}</td><td class="num" data-label="SL">${fmtSoLuong(it.SoLuong)}</td><td data-label="ĐVT">${thoat(it.DVT)}</td><td class="num" data-label="Đơn giá">${fmtMoney(it.DonGia)}</td><td class="num" data-label="Thuế">${thueSuatLabel(it.ThueSuat || '0')}</td><td class="num" data-label="Thành tiền">${fmtMoney(it.ThanhTienSauThue != null ? it.ThanhTienSauThue : it.ThanhTien)}</td></tr>`).join('')}</tbody></table></div>` : ''}
       <div class="grandTotal" style="font-size:13px;font-weight:400;text-align:right;line-height:1.8;">
         Chi phí gia công (trước thuế): <b>${fmtMoney(phieu.ChiPhiGiaCongTruocThue != null ? phieu.ChiPhiGiaCongTruocThue : phieu.ChiPhiGiaCong)}</b> — thuế ${thueSuatLabel(phieu.ThueSuatGiaCong || '0')}<br>
         Tiền thuế GTGT: <b>${fmtMoney(phieu.TienThueGiaCong || 0)}</b><br>

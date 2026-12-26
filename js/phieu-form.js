@@ -4,6 +4,35 @@ function thueSuatLabel(v) { return v === 'KCT' ? 'KCT' : v + '%'; }
 function thueSuatOptionsHtml(selected) {
   return THUE_SUAT_OPTIONS.map(v => `<option value="${v}" ${String(selected) === v ? 'selected' : ''}>${thueSuatLabel(v)}</option>`).join('');
 }
+// Thuế suất gợi ý theo NGÀY PHIẾU: mức giảm còn 8% áp dụng đến hết ngày dưới đây, sau đó về 10%.
+// Nếu Nhà nước gia hạn giảm thuế thì chỉ sửa đúng 1 ngày này.
+const GIAM_THUE_DEN_NGAY = '2026-12-31';
+const hetGiamThue = ngay => String(ngay || todayISO()).slice(0, 10) > GIAM_THUE_DEN_NGAY;
+const thueSuatMacDinh = ngay => (hetGiamThue(ngay) ? '10' : '8');
+const O_THUE_SUAT = '.itemThueSuat, #fTienCongThueSuat, #fChiPhiGCThueSuat';
+const ngayPhieuDangMo = () => { const o = document.getElementById('fNgay'); return o ? o.value : ''; };
+const oThueDangMo = () => [...document.querySelectorAll('#modalCard :is(' + O_THUE_SUAT + ')')];
+function tinhLaiTongPhieuDangMo() {
+  document.querySelectorAll('#modalCard .itemRow .itemGia').forEach(o => updateLineTotalGeneric(o, o.closest('.itemsWrap').id.replace(/_list$/, '')));
+}
+// Đổi ngày phiếu -> ô thuế chưa ai chọn tay đi theo mức của ngày mới; ô đã chọn tay hoặc lấy từ phiếu/báo giá cũ thì giữ nguyên.
+function theoNgayPhieu() {
+  oThueDangMo().forEach(o => { if (!o.dataset.giuThue) o.value = thueSuatMacDinh(ngayPhieuDangMo()); });
+  tinhLaiTongPhieuDangMo(); nhacThue8();
+}
+// Phiếu sau ngày hết giảm thuế mà còn dòng 8% (thường do chốt báo giá cũ) -> nhắc, kèm nút đổi một lần.
+function nhacThue8() {
+  const nut = document.querySelector('#modalCard .modalActions'); let o = document.getElementById('nhacThue8');
+  const con = nut && document.getElementById('fNgay') && hetGiamThue(ngayPhieuDangMo()) ? oThueDangMo().filter(t => t.value === '8') : [];
+  if (!con.length) { if (o) o.remove(); return; }
+  if (!o) { o = document.createElement('div'); o.id = 'nhacThue8'; o.className = 'hopGhiChu'; o.setAttribute('role', 'status'); o.style.marginTop = '12px'; nut.before(o); }
+  o.innerHTML = `Có ${con.length} ô thuế đang để 8%, trong khi mức giảm 8% chỉ áp dụng đến hết ${fmtDate(GIAM_THUE_DEN_NGAY)}. <button type="button" class="btn secondary small" style="margin-top:6px;" onclick="doiThue8Sang10()">Đổi sang 10%</button>`;
+}
+function doiThue8Sang10() { oThueDangMo().forEach(o => { if (o.value === '8') o.value = '10'; }); tinhLaiTongPhieuDangMo(); nhacThue8(); }
+document.addEventListener('change', e => {
+  if (e.target.id === 'fNgay' && e.target.closest('#modalCard')) theoNgayPhieu();
+  else if (e.target.matches && e.target.matches(O_THUE_SUAT)) { e.target.dataset.giuThue = '1'; nhacThue8(); }
+});
 function tinhTienThueJS(soTien, thueSuat) {
   if (!thueSuat || thueSuat === 'KCT') return 0;
   const rate = parseFloat(String(thueSuat).replace('%', '')) || 0;
@@ -48,7 +77,7 @@ function addItemRowInto(containerId, mode, dongCu) {
         </div>
       </div>
       <div class="field"><label>Đơn giá</label><input type="text" inputmode="numeric" class="itemGia moneyInput" value="0" oninput="updateLineTotalGeneric(this,'${containerId}')"></div>
-      <div class="field"><label>Thuế</label><select class="itemThueSuat" onchange="updateLineTotalGeneric(this,'${containerId}')">${thueSuatOptionsHtml('8')}</select></div>
+      <div class="field"><label>Thuế</label><select class="itemThueSuat" onchange="updateLineTotalGeneric(this,'${containerId}')">${thueSuatOptionsHtml(thueSuatMacDinh(ngayPhieuDangMo()))}</select></div>
       <div class="field itemRowTotal"><label>Thành tiền</label><div class="lineTotal">0 đ</div></div>
       <button class="itemRowDel" type="button" title="Xoá dòng" onclick="this.closest('.itemRow').remove(); recalcGrandTotalGeneric('${containerId}');">✕</button>
     </div>
@@ -83,16 +112,17 @@ function dienSanCoDongHang(row, containerId, mode, it) {
   const sel = donViDonViChon.querySelector('.itemDonViChon');
   if (coDonViLon) {
     donViDonViChon.style.display = 'block';
-    sel.innerHTML = `<option value="nhap">${h.DVTNhap} (1 ${h.DVTNhap} = ${heSo} ${h.DVT})</option><option value="goc">${h.DVT}</option>`;
+    sel.innerHTML = `<option value="nhap">${thoat(h.DVTNhap)} (1 ${thoat(h.DVTNhap)} = ${heSo} ${thoat(h.DVT)})</option><option value="goc">${thoat(h.DVT)}</option>`;
     row.dataset.donvidachon = donGoiLon ? 'nhap' : 'goc';
     sel.value = row.dataset.donvidachon;
   } else {
     donViDonViChon.style.display = 'none';
     row.dataset.donvidachon = 'goc';
   }
-  row.querySelector('.itemSL').value = fmtSoLuong(it.SoLuong);
+  row.querySelector('.itemSL').value = Number(it.SoLuong) || 0; // ô type=number: phải là số trần, "1.000" bị hiểu thành 1 và "2,5" thành trống
   row.querySelector('.itemGia').value = Math.round(Number(it.DonGia) || 0).toLocaleString('vi-VN');
   row.querySelector('.itemThueSuat').value = it.ThueSuat || '0';
+  row.querySelector('.itemThueSuat').dataset.giuThue = '1';
   capNhatThongTinDong(row, mode);
   updateLineTotalGeneric(row.querySelector('.itemGia'), containerId);
 }
@@ -130,7 +160,7 @@ function hhComboFilter(input) {
       const tonThap = h.Loai === 'HangHoa' && !tonHet && tonThucTe <= Number(h.TonKhoToiThieu || 0);
       const tonCls = tonHet ? 'hhComboTonHet' : (tonThap ? 'hhComboTonThap' : '');
       const tonText = h.Loai === 'HangHoa'
-        ? (daDungDongKhac > 0 ? `Còn lại: ${tonKhoKep(h, tonThucTe)} (đã dùng ${fmtSoLuong(daDungDongKhac)} ở dòng khác)` : `Tồn: ${tonKhoKep(h)}`)
+        ? (daDungDongKhac > 0 ? `Còn lại: ${thoat(tonKhoKep(h, tonThucTe))} (đã dùng ${fmtSoLuong(daDungDongKhac)} ở dòng khác)` : `Tồn: ${thoat(tonKhoKep(h))}`)
         : 'Dịch vụ';
       const dongKhacTag = daDungDongKhac > 0 ? `<span class="hhComboBadge hhComboTonThap">Đã có trong phiếu (SL: ${daDungDongKhac})</span>` : '';
       // Chỉ chặn chọn khi ĐANG XUẤT/DÙNG hàng (gia_ban) và hết tồn thực tế — Nhập kho (gia_von) vẫn chọn được vì đang mua thêm,
@@ -138,11 +168,11 @@ function hhComboFilter(input) {
       const khongChoChon = mode === 'gia_ban' && tonHet;
       const disabledAttr = khongChoChon ? 'data-khongchochon="1"' : '';
       const disabledCls = khongChoChon ? 'hhComboDisabled' : '';
-      return `<div class="hhComboItem ${disabledCls}" ${disabledAttr} data-mahh="${h.MaHH}" data-ten="${(h.TenHH || '').replace(/"/g, '&quot;')}"
-          data-giavon="${h.GiaVonTB || 0}" data-giaban="${h.GiaBan || 0}" data-tonkho="${h.TonKho || 0}" data-dvt="${h.DVT || ''}" data-loai="${h.Loai}" data-daudungdongkhac="${daDungDongKhac}"
-          data-dvtnhap="${h.DVTNhap || ''}" data-hesoquydoi="${h.HeSoQuyDoi || ''}"
+      return `<div class="hhComboItem ${disabledCls}" ${disabledAttr} data-mahh="${h.MaHH}" data-ten="${thoat(h.TenHH)}"
+          data-giavon="${h.GiaVonTB || 0}" data-giaban="${h.GiaBan || 0}" data-tonkho="${h.TonKho || 0}" data-dvt="${thoat(h.DVT)}" data-loai="${h.Loai}" data-daudungdongkhac="${daDungDongKhac}"
+          data-dvtnhap="${thoat(h.DVTNhap)}" data-hesoquydoi="${h.HeSoQuyDoi || ''}"
           onmousedown="hhComboSelect(this)">
-        <div class="hhComboItemTen">${h.TenHH}${khongChoChon ? ' <span class="hhComboBadge hhComboTonHet">Hết tồn — không thể chọn</span>' : ''}</div>
+        <div class="hhComboItemTen">${thoat(h.TenHH)}${khongChoChon ? ' <span class="hhComboBadge hhComboTonHet">Hết tồn — không thể chọn</span>' : ''}</div>
         <div class="hhComboItemSub">
           <span>${h.MaHH}</span>
           <span class="hhComboBadge ${tonCls}">${tonText}</span>
@@ -195,7 +225,7 @@ async function hhComboSelect(el) {
   // theo Mét là phổ biến nhất), nhân viên tự đổi sang Cuộn khi cần bán nguyên cuộn.
   if (heSo > 1 && el.dataset.dvtnhap) {
     donViDiv.style.display = 'block';
-    donViSelect.innerHTML = `<option value="nhap">${el.dataset.dvtnhap} (1 ${el.dataset.dvtnhap} = ${heSo} ${el.dataset.dvt})</option><option value="goc">${el.dataset.dvt}</option>`;
+    donViSelect.innerHTML = `<option value="nhap">${thoat(el.dataset.dvtnhap)} (1 ${thoat(el.dataset.dvtnhap)} = ${heSo} ${thoat(el.dataset.dvt)})</option><option value="goc">${thoat(el.dataset.dvt)}</option>`;
     const macDinh = mode === 'gia_von' ? 'nhap' : 'goc';
     donViSelect.value = macDinh;
     row.dataset.donvidachon = macDinh;
@@ -242,16 +272,16 @@ function capNhatThongTinDong(row, mode) {
   const ton = row.dataset.tonkho;
   const dvt = row.dataset.dvt || '';
   const dangChonDonViLon = row.dataset.donvidachon === 'nhap' && Number(row.dataset.hesoquydoi) > 1;
-  const donViHienThi = dangChonDonViLon ? row.dataset.dvtnhap : dvt;
+  const donViHienThi = thoat(dangChonDonViLon ? row.dataset.dvtnhap : dvt);
   const giavon = Number(row.dataset.giavon) || 0;
   const giaban = Number(row.dataset.giaban) || 0;
   const giavonTheoDonVi = dangChonDonViLon ? giavon * Number(row.dataset.hesoquydoi) : giavon;
   const giabanTheoDonVi = dangChonDonViLon ? giaban * Number(row.dataset.hesoquydoi) : giaban;
   const donGiaNhap = parseSoTien(row.querySelector('.itemGia').value);
-  let html = loai === 'HangHoa' ? `Tồn kho hiện có: <b>${tonKhoKep({ DVT: dvt, DVTNhap: row.dataset.dvtnhap, HeSoQuyDoi: row.dataset.hesoquydoi }, ton)}</b> &nbsp;·&nbsp; ` : '';
+  let html = loai === 'HangHoa' ? `Tồn kho hiện có: <b>${thoat(tonKhoKep({ DVT: dvt, DVTNhap: row.dataset.dvtnhap, HeSoQuyDoi: row.dataset.hesoquydoi }, ton))}</b> &nbsp;·&nbsp; ` : '';
   html += `Giá vốn: <b>${fmtMoney(giavonTheoDonVi)}</b>/${donViHienThi} &nbsp;·&nbsp; Giá bán tham khảo: <b>${fmtMoney(giabanTheoDonVi)}</b>/${donViHienThi}`;
   if (dangChonDonViLon) {
-    html += ` &nbsp;·&nbsp; <span class="muted">(1 ${row.dataset.dvtnhap} = ${row.dataset.hesoquydoi} ${dvt} — giá gợi ý tự quy đổi tuyến tính, sửa lại nếu giá thực tế theo ${row.dataset.dvtnhap} khác)</span>`;
+    html += ` &nbsp;·&nbsp; <span class="muted">(1 ${thoat(row.dataset.dvtnhap)} = ${row.dataset.hesoquydoi} ${thoat(dvt)} — giá gợi ý tự quy đổi tuyến tính, sửa lại nếu giá thực tế theo ${thoat(row.dataset.dvtnhap)} khác)</span>`;
   }
   if ((mode === 'gia_ban' || mode === 'bao_gia') && giavonTheoDonVi > 0 && donGiaNhap > 0) {
     if (donGiaNhap < giavonTheoDonVi) html += ` &nbsp;— <span class="warnGia">⚠ Đang bán thấp hơn giá vốn (lỗ ${fmtMoney(giavonTheoDonVi - donGiaNhap)}/${donViHienThi})!</span>`;
@@ -294,6 +324,7 @@ function recalcGrandTotalGeneric(containerId) {
   if (grandEl) grandEl.innerHTML = fmtMoney(truoc + thue);
   if (grandTruocEl) grandTruocEl.innerHTML = fmtMoney(truoc);
   if (grandThueEl) grandThueEl.innerHTML = fmtMoney(thue);
+  nhacThue8();
   return truoc + thue;
 }
 function readItemsFrom(containerId) {
